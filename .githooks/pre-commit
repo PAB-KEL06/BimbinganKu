@@ -1,0 +1,4 @@
+#!/bin/sh
+# Hook pre-commit: wajib lolos analyze & test sebelum commit dibuat.
+
+exec "$(dirname "$0")/run-checks.sh" "COMMIT"
