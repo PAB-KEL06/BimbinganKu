@@ -72,6 +72,42 @@ void main() {
     expect(find.text('00'), findsNWidgets(2));
   });
 
+  testWidgets('Navigasi Beranda membuka riwayat, profil, dan pembaruan status', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 760);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/slot') return _respons([_slot(1)]);
+      return _respons([_bimbingan(1, 'diajukan')]);
+    });
+
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    expect(find.text('Halo, Mahasiswa! 👋'), findsOneWidget);
+    expect(find.text('Jadwal Aktif'), findsOneWidget);
+    expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 0);
+
+    await tester.tap(find.text('Riwayat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Riwayat Bimbingan'), findsOneWidget);
+    expect(find.text('Revisi Bab 3'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profil Mahasiswa'), findsOneWidget);
+    expect(find.text('Mahasiswa Contoh'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Notifikasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Notifikasi'), findsOneWidget);
+    expect(find.text('Revisi Bab 3'), findsOneWidget);
+  });
+
   testWidgets('Banner tampil selama dua detik setelah pengajuan berhasil', (tester) async {
     var percobaan = 0;
     final client = MockClient((request) async {

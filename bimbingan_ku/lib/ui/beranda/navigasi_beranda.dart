@@ -1,0 +1,180 @@
+import 'package:bimbingan_ku/app/format_jadwal.dart';
+import 'package:bimbingan_ku/app/tema.dart';
+import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+Color latarBeranda(ThemeData tema) =>
+    tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface;
+
+class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
+  const HeaderBeranda({super.key});
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final warna = tema.colorScheme;
+    return AppBar(
+      backgroundColor: latarBeranda(tema),
+      scrolledUnderElevation: 0,
+      titleSpacing: 18,
+      title: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: warna.primary,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Text(
+              'BK',
+              style: tema.textTheme.labelMedium?.copyWith(
+                color: warna.onPrimary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 9),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'BimbinganKu',
+                  style: tema.textTheme.labelLarge?.copyWith(
+                    color: warna.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'Beranda Mahasiswa',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tema.textTheme.titleLarge?.copyWith(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: IconButton(
+            tooltip: 'Notifikasi',
+            color: warna.primary,
+            icon: const Icon(Icons.notifications_none_rounded, size: 22),
+            onPressed: () => _bukaDaftarBimbingan(context, notifikasi: true),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class NavigasiBeranda extends StatelessWidget {
+  const NavigasiBeranda({super.key, required this.onBeranda});
+
+  final VoidCallback onBeranda;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(18, 0, 18, 64),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: tema.brightness == Brightness.light
+                    ? Warna.garis
+                    : tema.colorScheme.outlineVariant,
+              ),
+            ),
+            child: BottomNavigationBar(
+              elevation: 0,
+              backgroundColor: latarBeranda(tema),
+              currentIndex: 0,
+              iconSize: 18,
+              selectedFontSize: 11,
+              unselectedFontSize: 11,
+              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+              selectedItemColor: tema.colorScheme.primary,
+              unselectedItemColor: tema.colorScheme.onSurfaceVariant,
+              items: const [
+                BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Beranda'),
+                BottomNavigationBarItem(icon: Icon(Icons.grid_view_rounded), label: 'Riwayat'),
+                BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), label: 'Profil'),
+              ],
+              onTap: (indeks) {
+                switch (indeks) {
+                  case 0:
+                    onBeranda();
+                  case 1:
+                    _bukaDaftarBimbingan(context);
+                  case 2:
+                    final store = context.read<BimbinganStore>();
+                    _bukaPanel(context, 'Profil Mahasiswa', [
+                      ListTile(title: const Text('Nama'), subtitle: Text(store.mahasiswa)),
+                      ListTile(title: const Text('NIM'), subtitle: Text(store.nim)),
+                    ]);
+                }
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _bukaDaftarBimbingan(BuildContext context, {bool notifikasi = false}) {
+  final daftar = [...context.read<BimbinganStore>().daftar]
+    ..sort(
+      (a, b) =>
+          notifikasi ? b.diubah.compareTo(a.diubah) : b.slot.tanggal.compareTo(a.slot.tanggal),
+    );
+  _bukaPanel(context, notifikasi ? 'Notifikasi' : 'Riwayat Bimbingan', [
+    if (daftar.isEmpty)
+      ListTile(
+        title: Text(notifikasi ? 'Belum ada pembaruan bimbingan.' : 'Belum ada riwayat bimbingan.'),
+      ),
+    for (final item in daftar)
+      ListTile(
+        title: Text(item.topik),
+        subtitle: Text(formatJadwal(item.slot.tanggal, item.slot.jamMulai, item.slot.jamSelesai)),
+        trailing: ChipStatusBimbingan(status: item.status),
+      ),
+  ]);
+}
+
+void _bukaPanel(BuildContext context, String judul, List<Widget> isi) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        children: [
+          ListTile(title: Text(judul, style: Theme.of(context).textTheme.titleLarge)),
+          ...isi,
+        ],
+      ),
+    ),
+  );
+}
