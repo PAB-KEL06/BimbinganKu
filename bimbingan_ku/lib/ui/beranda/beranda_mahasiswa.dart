@@ -5,6 +5,8 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -77,30 +79,20 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
     final terakhir = selesai.firstOrNull;
     final tertunda = selesai.expand((item) => item.tindakLanjut).where((item) => !item.selesai);
     final dosen = store.slot.where((item) => item.id == berikutnya?.slotId).firstOrNull?.dosen;
-    final teks = Theme.of(context).textTheme;
+    final memuatPertama = store.memuat && store.daftar.isEmpty;
+    final tampilkanIsi = store.error == null || store.daftar.isNotEmpty;
+    final tema = Theme.of(context);
+    final judulBagian = tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 16,
-        title: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              child: const Text('BK'),
-            ),
-            const SizedBox(width: 12),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('BimbinganKu', style: teks.labelMedium),
-                  Text('Beranda Mahasiswa', style: teks.titleLarge),
-                ],
-              ),
-            ),
-          ],
-        ),
+      backgroundColor: latarBeranda(tema),
+      appBar: const HeaderBeranda(),
+      bottomNavigationBar: NavigasiBeranda(
+        onBeranda: () {
+          if (_gulir.hasClients) {
+            _gulir.animateTo(0, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
+          }
+        },
       ),
       body: SafeArea(
         child: Center(
@@ -111,13 +103,17 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
               child: ListView(
                 controller: _gulir,
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
                 children: [
                   if (_tampilkanBanner) const BannerPengajuan(),
-                  Text('Halo, ${store.mahasiswa.split(' ').first}!', style: teks.headlineSmall),
-                  const Text('Semangat menyelesaikan tugas akhirmu.'),
-                  const SizedBox(height: 16),
-                  if (store.memuat && store.daftar.isEmpty)
+                  RingkasanBeranda(
+                    nama: store.mahasiswa.trim().split(' ').first,
+                    jadwalAktif: aktif.length,
+                    tindakLanjut: tertunda.length,
+                    tampilkanKartu: !memuatPertama && tampilkanIsi,
+                  ),
+                  const SizedBox(height: 14),
+                  if (memuatPertama)
                     const Center(child: CircularProgressIndicator())
                   else ...[
                     if (store.error case final pesan?)
@@ -125,16 +121,21 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
                         title: Text(pesan),
                         trailing: TextButton(onPressed: store.muat, child: const Text('Coba lagi')),
                       ),
-                    if (store.error == null || store.daftar.isNotEmpty) ...[
-                      RingkasanBeranda(jadwalAktif: aktif.length, tindakLanjut: tertunda.length),
-                      const SizedBox(height: 16),
-                      Text('Bimbingan berikutnya', style: teks.titleMedium),
+                    if (tampilkanIsi) ...[
+                      Text('Bimbingan berikutnya', style: judulBagian),
+                      const SizedBox(height: 8),
                       KartuBimbinganBerikutnya(bimbingan: berikutnya, dosen: dosen),
-                      const SizedBox(height: 12),
-                      Text('Tindak lanjut terakhir', style: teks.titleMedium),
+                      const SizedBox(height: 10),
+                      Text('Tindak lanjut terakhir', style: judulBagian),
+                      const SizedBox(height: 8),
                       KartuTindakLanjut(bimbingan: terakhir),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                         onPressed: store.memuat || store.menyimpan ? null : _bukaForm,
                         child: const Text('Ajukan Bimbingan'),
                       ),

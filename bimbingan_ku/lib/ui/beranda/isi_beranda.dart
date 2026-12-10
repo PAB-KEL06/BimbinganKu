@@ -1,8 +1,10 @@
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
+import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -28,60 +30,6 @@ class BannerPengajuan extends StatelessWidget {
   }
 }
 
-class RingkasanBeranda extends StatelessWidget {
-  const RingkasanBeranda({super.key, required this.jadwalAktif, required this.tindakLanjut});
-
-  final int jadwalAktif;
-  final int tindakLanjut;
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _Statistik(label: 'Jadwal aktif', jumlah: jadwalAktif),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _Statistik(label: 'Tindak lanjut belum selesai', jumlah: tindakLanjut),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Statistik extends StatelessWidget {
-  const _Statistik({required this.label, required this.jumlah});
-
-  final String label;
-  final int jumlah;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      child: SizedBox(
-        width: double.infinity,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: tema.textTheme.labelMedium),
-              const Spacer(),
-              Text(jumlah.toString().padLeft(2, '0'), style: tema.textTheme.headlineSmall),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class KartuBimbinganBerikutnya extends StatelessWidget {
   const KartuBimbinganBerikutnya({super.key, required this.bimbingan, this.dosen});
 
@@ -91,33 +39,71 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final item = bimbingan;
-    if (item == null) return const ListTile(title: Text('Belum ada jadwal bimbingan berikutnya.'));
-
+    if (item == null) {
+      return const _PanelBeranda(child: Text('Belum ada jadwal bimbingan berikutnya.'));
+    }
     final jadwal = item.slot;
-    final teks = Theme.of(context).textTheme;
-    final status = item.status.name;
-    final (warnaTeks, latar) = warnaStatus(status);
+    final tahunWib = DateTime.now().toUtc().add(const Duration(hours: 7)).year;
+    final tema = Theme.of(context);
+    final teksIsi = tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
     return Card.outlined(
+      margin: EdgeInsets.zero,
+      color: tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: tema.brightness == Brightness.light
+              ? Warna.garis
+              : tema.colorScheme.outlineVariant,
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(dosen ?? item.topik, style: teks.titleSmall),
-            Text(formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai)),
-            Text(jadwal.lokasi),
-            const SizedBox(height: 6),
-            DecoratedBox(
-              decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(16)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                child: Text(
-                  '${status[0].toUpperCase()}${status.substring(1)}',
-                  style: teks.labelMedium?.copyWith(color: warnaTeks),
-                ),
-              ),
+            Text(
+              dosen ?? item.topik,
+              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
             ),
+            const SizedBox(height: 3),
+            Text(
+              formatJadwal(
+                jadwal.tanggal,
+                jadwal.jamMulai,
+                jadwal.jamSelesai,
+                tampilkanTahun: DateTime.parse(jadwal.tanggal).year != tahunWib,
+              ),
+              style: teksIsi,
+            ),
+            Text(jadwal.lokasi, style: teksIsi),
+            const SizedBox(height: 6),
+            ChipStatusBimbingan(status: item.status),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class ChipStatusBimbingan extends StatelessWidget {
+  const ChipStatusBimbingan({super.key, required this.status});
+
+  final StatusBimbingan status;
+
+  @override
+  Widget build(BuildContext context) {
+    final nama = status.name;
+    final (teks, latar) = warnaStatus(nama);
+    return DecoratedBox(
+      decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(20)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        child: Text(
+          '${nama[0].toUpperCase()}${nama.substring(1)}',
+          style: Theme.of(
+            context,
+          ).textTheme.labelSmall?.copyWith(color: teks, fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -133,16 +119,24 @@ class KartuTindakLanjut extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = bimbingan;
     if (item == null || item.tindakLanjut.isEmpty) {
-      return const ListTile(title: Text('Belum ada tindak lanjut dari bimbingan terakhir.'));
+      return const _PanelBeranda(child: Text('Belum ada tindak lanjut dari bimbingan terakhir.'));
     }
 
     final store = context.watch<BimbinganStore>();
-    return Card.outlined(
+    return _PanelBeranda(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         children: [
           for (final (indeks, butir) in item.tindakLanjut.indexed)
             CheckboxListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
               dense: true,
+              minTileHeight: 32,
+              minVerticalPadding: 3,
+              horizontalTitleGap: 8,
+              checkboxScaleFactor: 0.88,
+              checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(butir.teks),
               value: butir.selesai,
@@ -166,6 +160,24 @@ class KartuTindakLanjut extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _PanelBeranda extends StatelessWidget {
+  const _PanelBeranda({required this.child, this.padding = const EdgeInsets.all(14)});
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return Material(
+      color: panelBeranda(tema),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: padding, child: child),
     );
   }
 }
