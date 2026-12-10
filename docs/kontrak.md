@@ -27,12 +27,12 @@ Perpindahan lain ditolak server dengan **400**. Pembatalan memakai `PATCH` statu
 tetap tersimpan. Mahasiswa hanya dapat membatalkan pengajuan miliknya selama status `diajukan`. Hanya dosen pemilik slot yang boleh menyetujui, menolak, dan mencatat.
 
 Menyetujui dan menolak: `PATCH` dengan `{"status": "disetujui" | "ditolak", "dosen": "...", "alasanTolak": "..."}`.
-`dosen` wajib dan harus sama dengan dosen pemilik slot (sementara, sampai token pada tahap P14); `alasanTolak` wajib saat menolak.
+`dosen` wajib dan harus sama dengan dosen pemilik slot (sementara: token belum mengikat identitas, lihat Bagian 4); `alasanTolak` wajib saat menolak.
 Menyelesaikan: `{"status": "selesai", "dosen": "...", "catatan": "...", "tindakLanjut": ["teks", ...]}`; `catatan` wajib,
 `tindakLanjut` opsional (daftar teks; tiap butir dibuat dengan `selesai` = false).
 Mencentang: `{"nim": "...", "butir": 0, "selesai": true}` (tanpa `status`); `butir` adalah nomor urut mulai 0, hanya untuk bimbingan
 berstatus `selesai`. Pelaku boleh mahasiswa pengaju (`nim`) atau dosen pemilik slot (`dosen`); field yang dikirim harus cocok, jika tidak 403.
-Membatalkan: `{"status": "dibatalkan", "nim": "..."}`; `nim` harus sama dengan NIM pengaju (sementara, sampai token).
+Membatalkan: `{"status": "dibatalkan", "nim": "..."}`; `nim` harus sama dengan NIM pengaju (sementara: token belum mengikat identitas).
 Pengajuan yang ditolak atau dibatalkan membuat slotnya terbuka lagi (`terisi` = false); yang selesai tetap terisi.
 
 ## 3. Format respons
@@ -44,6 +44,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | 200 / 201 | Berhasil / dibuat |
 | 204 | Dihapus, tanpa isi |
 | 400 | Data tidak valid atau perpindahan status tidak sah |
+| 401 | Login gagal, atau permintaan `/api/...` tanpa token sesi yang berlaku |
 | 403 | Bukan dosen pemilik slot atau bukan mahasiswa pengaju |
 | 404 | Id tidak ditemukan |
 | 409 | Slot bentrok atau sudah terisi |
@@ -52,6 +53,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 
 | Endpoint | Fungsi | Kode khusus |
 |---|---|---|
+| `POST /api/login` | Masuk dengan `{"username", "password"}` (NIM atau NIP); respons `{token, kedaluwarsa, pengguna: {username, nama, peran}}` | 400 jika kosong; 401 jika salah |
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
 | `POST /api/slot` | Buka slot | 409 bentrok dengan slot dosen yang sama |
 | `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok |
@@ -59,6 +61,9 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi |
 | `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot atau bukan mahasiswa pengaju |
+
+Semua endpoint `/api/...` selain `POST /api/login` wajib membawa header `Authorization: Bearer <token>` (berlaku 24 jam); tanpa token yang berlaku server menolak dengan **401**.
+Token baru menjadi gerbang masuk: field `dosen` dan `nim` di isi permintaan tetap dipakai seperti Bagian 2.
 
 ## 5. Antarmuka Flutter
 

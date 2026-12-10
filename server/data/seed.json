@@ -16,5 +16,10 @@
       "dibuat": "2026-12-09T09:00:00Z",
       "diubah": "2026-12-09T09:00:00Z"
     }
+  ],
+  "pengguna": [
+    {"id": 1, "username": "0000000000", "nama": "Mahasiswa Contoh", "peran": "mahasiswa", "hashPassword": "pbkdf2-sha256$100000$asQwZ8o9FUxXe/VMORvChg==$qVKZfoyXllaVL1sECehMv76PIbqcB27dFEP8RXreFoU="},
+    {"id": 2, "username": "198001012005011001", "nama": "Dosen Contoh A", "peran": "dosen", "hashPassword": "pbkdf2-sha256$100000$2jgpmSVZckmsebFaBMpC9A==$BDJQS7/5H5x5b/RvtZZtWmvuqIYTntSdyrKG5SIlVnY="},
+    {"id": 3, "username": "198101012006011002", "nama": "Dosen Contoh B", "peran": "dosen", "hashPassword": "pbkdf2-sha256$100000$6Q07jWeuUbemSzjEgybasQ==$wWw5Jk7nngWVcKjfWrl8VJNsTQkLmc1CUN7P/J/C89c="}
   ]
 }

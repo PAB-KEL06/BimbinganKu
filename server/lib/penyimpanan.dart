@@ -29,6 +29,18 @@ CREATE TABLE IF NOT EXISTS bimbingan (
   dibuat TEXT NOT NULL,
   diubah TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS pengguna (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT NOT NULL UNIQUE, -- NIM mahasiswa atau NIP dosen
+  nama TEXT NOT NULL,
+  peran TEXT NOT NULL CHECK (peran IN ('mahasiswa', 'dosen')),
+  hashPassword TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sesi (
+  token TEXT PRIMARY KEY, -- SHA-256 dari token, bukan token aslinya
+  penggunaId INTEGER NOT NULL REFERENCES pengguna (id),
+  kedaluwarsa TEXT NOT NULL
+);
 ''';
 
 /// Membuka basis data, membuat tabel, dan mengisi data awal jika tabel slot masih kosong.
