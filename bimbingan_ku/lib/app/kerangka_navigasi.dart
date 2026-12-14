@@ -4,6 +4,7 @@ import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/riwayat/riwayat_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -74,7 +75,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       ikon: Icons.home_outlined,
       halaman: BerandaMahasiswa(tampilkanNavigasi: false),
     ),
-    _TabNavigasi(label: 'Riwayat', ikon: Icons.grid_view_rounded, halaman: _HalamanRiwayat()),
+    _TabNavigasi(label: 'Riwayat', ikon: Icons.grid_view_rounded, halaman: LayarRiwayatBimbingan()),
     _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
@@ -89,7 +90,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       ikon: Icons.calendar_today_outlined,
       halaman: _HalamanSlotDosen(),
     ),
-    _TabNavigasi(label: 'Riwayat', ikon: Icons.grid_view_rounded, halaman: _HalamanRiwayat()),
+    _TabNavigasi(label: 'Riwayat', ikon: Icons.grid_view_rounded, halaman: LayarRiwayatBimbingan()),
     _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
@@ -157,32 +158,6 @@ class _HalamanSlotDosen extends StatelessWidget {
                   title: Text('${s.tanggal} • ${s.jamMulai}-${s.jamSelesai}'),
                   subtitle: Text(s.lokasi),
                   trailing: Text(s.terisi ? 'Terisi' : 'Tersedia'),
-                );
-              },
-            ),
-    );
-  }
-}
-
-class _HalamanRiwayat extends StatelessWidget {
-  const _HalamanRiwayat();
-
-  @override
-  Widget build(BuildContext context) {
-    final daftar = [...context.watch<BimbinganStore>().daftar]
-      ..sort((a, b) => b.slot.tanggal.compareTo(a.slot.tanggal));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Bimbingan')),
-      body: daftar.isEmpty
-          ? const Center(child: Text('Belum ada riwayat bimbingan.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: daftar.length,
-              itemBuilder: (_, i) {
-                final b = daftar[i];
-                return ListTile(
-                  title: Text(b.topik),
-                  subtitle: Text('${b.slot.tanggal} • ${b.status.name}'),
                 );
               },
             ),
