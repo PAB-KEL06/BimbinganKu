@@ -1,4 +1,4 @@
-﻿import 'package:bimbingan_ku/data/models/slot.dart';
+import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:flutter/foundation.dart';
