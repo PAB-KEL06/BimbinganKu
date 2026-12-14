@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/slot.dart';
+import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:http/http.dart' as http;
 
 class ApiException implements Exception {
@@ -63,6 +64,41 @@ class ApiBimbingan {
     );
     return Bimbingan.fromJson(data as Map<String, dynamic>);
   }
+
+  Future<Bimbingan> ubahStatus({
+    required int id,
+    required StatusBimbingan status,
+    String? dosen,
+    String? nim,
+    String? alasanTolak,
+    String? catatan,
+    List<String> tindakLanjut = const [],
+  }) async {
+    final isi = <String, Object?>{'status': status.toJson()};
+    if (dosen != null) isi['dosen'] = dosen;
+    if (nim != null) isi['nim'] = nim;
+    if (alasanTolak != null) isi['alasanTolak'] = alasanTolak;
+    if (catatan != null) isi['catatan'] = catatan;
+    if (tindakLanjut.isNotEmpty) isi['tindakLanjut'] = tindakLanjut;
+    final data = await _minta('PATCH', '/api/bimbingan/$id', isi: isi);
+    return Bimbingan.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<Bimbingan> batalkan({required int id, required String nim}) =>
+      ubahStatus(id: id, status: StatusBimbingan.dibatalkan, nim: nim);
+
+  Future<Bimbingan> simpanCatatan({
+    required int id,
+    required String dosen,
+    required String catatan,
+    List<String> tindakLanjut = const [],
+  }) => ubahStatus(
+    id: id,
+    status: StatusBimbingan.selesai,
+    dosen: dosen,
+    catatan: catatan,
+    tindakLanjut: tindakLanjut,
+  );
 
   Future<Object?> _minta(
     String metode,
