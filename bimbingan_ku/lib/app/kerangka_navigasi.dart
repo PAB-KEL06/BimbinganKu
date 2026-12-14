@@ -111,10 +111,13 @@ class _HalamanBerandaDosen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final daftar = context.watch<BimbinganStore>().daftar;
+    final store = context.watch<BimbinganStore>();
+    final daftar = store.daftar;
     return Scaffold(
       appBar: AppBar(title: const Text('Beranda Dosen')),
-      body: daftar.isEmpty
+      body: store.error != null && daftar.isEmpty
+          ? Center(child: Text(store.error!))
+          : daftar.isEmpty
           ? const Center(child: Text('Belum ada pengajuan bimbingan.'))
           : ListView.builder(
               padding: const EdgeInsets.all(16),
@@ -137,10 +140,13 @@ class _HalamanSlotDosen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final slot = context.watch<SlotStore>().daftar;
+    final store = context.watch<SlotStore>();
+    final slot = store.daftar;
     return Scaffold(
       appBar: AppBar(title: const Text('Slot Saya')),
-      body: slot.isEmpty
+      body: store.error != null && slot.isEmpty
+          ? Center(child: Text(store.error!))
+          : slot.isEmpty
           ? const Center(child: Text('Belum ada slot bimbingan.'))
           : ListView.builder(
               padding: const EdgeInsets.all(16),

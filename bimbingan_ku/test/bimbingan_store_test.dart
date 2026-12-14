@@ -1,7 +1,11 @@
+import 'dart:convert';
+
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   test('muat() tanpa API mengisi data contoh dengan 5 status dan field kesiapan', () async {
@@ -162,5 +166,59 @@ void main() {
     final diajukan = store.daftar.firstWhere((b) => b.status == StatusBimbingan.diajukan);
     expect(diajukan.kesiapan?.selesai, 2);
     expect(diajukan.kesiapan?.total, 2);
+  });
+
+  test('BimbinganStore dengan ApiBimbingan memuat dari server dan menyimpan error HTTP', () async {
+    final bimbinganJson = {
+      'id': 50,
+      'slotId': 1,
+      'slot': {
+        'tanggal': '2026-12-20',
+        'jamMulai': '09.00',
+        'jamSelesai': '10.00',
+        'lokasi': 'Ruang IS-204',
+      },
+      'mahasiswa': 'Aulia Rahman',
+      'nim': '4522210001',
+      'topik': 'Dari Server',
+      'tautanDokumen': null,
+      'status': 'diajukan',
+      'alasanTolak': null,
+      'catatan': null,
+      'tindakLanjut': [],
+      'dibuat': '2026-12-14T00:00:00Z',
+      'diubah': '2026-12-14T00:00:00Z',
+      'kesiapan': null,
+    };
+    var gagal = false;
+    final client = MockClient((request) async {
+      if (gagal) {
+        return http.Response(jsonEncode({'error': 'Server error 500'}), 500);
+      }
+      if (request.url.path == '/api/slot') {
+        return http.Response(jsonEncode({'data': []}), 200);
+      }
+      if (request.method == 'GET') {
+        return http.Response(jsonEncode({'data': [bimbinganJson]}), 200);
+      }
+      return http.Response(jsonEncode({'data': {...bimbinganJson, 'status': 'disetujui'}}), 200);
+    });
+
+    final store = BimbinganStore(
+      ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client),
+    );
+    await store.muat();
+    expect(store.daftar.length, 1);
+    expect(store.daftar.first.topik, 'Dari Server');
+
+    expect(await store.ubahStatus(id: 50, status: StatusBimbingan.disetujui), isTrue);
+    expect(store.daftar.first.status, StatusBimbingan.disetujui);
+
+    gagal = true;
+    expect(
+      await store.simpanCatatan(id: 50, catatan: 'Catatan uji'),
+      isFalse,
+    );
+    expect(store.error, 'Server error 500');
   });
 }
