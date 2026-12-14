@@ -1,7 +1,9 @@
-import 'package:bimbingan_ku/app/tema.dart';
+import 'package:bimbingan_ku/app/aplikasi.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
+import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
-import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
+import 'package:bimbingan_ku/state/pengaturan.dart';
+import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -12,9 +14,10 @@ void main() {
 }
 
 class BimbinganKuApp extends StatelessWidget {
-  const BimbinganKuApp({super.key, this.client});
+  const BimbinganKuApp({super.key, this.client, this.peranAwal = PeranPengguna.mahasiswa});
 
   final http.Client? client;
+  final PeranPengguna peranAwal;
 
   @override
   Widget build(BuildContext context) {
@@ -27,20 +30,25 @@ class BimbinganKuApp extends StatelessWidget {
     final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? '10.0.2.2'
         : '127.0.0.1';
+    final uri = Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat);
 
-    return ChangeNotifierProvider(
-      create: (_) => BimbinganStore(
-        ApiBimbingan(Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat), client: client),
-        mahasiswa: mahasiswa,
-        nim: nim,
-      )..muat(),
-      child: MaterialApp(
-        title: 'BimbinganKu',
-        debugShowCheckedModeBanner: false,
-        theme: buatTema(Brightness.light),
-        darkTheme: buatTema(Brightness.dark),
-        home: const BerandaMahasiswa(),
-      ),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => Pengaturan(peran: peranAwal, nama: mahasiswa),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => SlotStore(SlotService(uri, client: client))..muat(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => BimbinganStore(
+            ApiBimbingan(uri, client: client),
+            mahasiswa: mahasiswa,
+            nim: nim,
+          )..muat(),
+        ),
+      ],
+      child: const AplikasiBimbinganKu(),
     );
   }
 }

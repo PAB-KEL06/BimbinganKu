@@ -12,7 +12,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class BerandaMahasiswa extends StatefulWidget {
-  const BerandaMahasiswa({super.key});
+  const BerandaMahasiswa({super.key, this.tampilkanNavigasi = true});
+
+  final bool tampilkanNavigasi;
 
   @override
   State<BerandaMahasiswa> createState() => _BerandaMahasiswaState();
@@ -87,13 +89,19 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
     return Scaffold(
       backgroundColor: latarBeranda(tema),
       appBar: const HeaderBeranda(),
-      bottomNavigationBar: NavigasiBeranda(
-        onBeranda: () {
-          if (_gulir.hasClients) {
-            _gulir.animateTo(0, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
-          }
-        },
-      ),
+      bottomNavigationBar: widget.tampilkanNavigasi
+          ? NavigasiBeranda(
+              onBeranda: () {
+                if (_gulir.hasClients) {
+                  _gulir.animateTo(
+                    0,
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                  );
+                }
+              },
+            )
+          : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
