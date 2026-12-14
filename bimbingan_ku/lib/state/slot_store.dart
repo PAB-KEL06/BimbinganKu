@@ -1,4 +1,4 @@
-﻿import 'package:bimbingan_ku/data/models/slot.dart';
+import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:flutter/foundation.dart';
@@ -77,47 +77,70 @@ class SlotStore extends ChangeNotifier {
     }
   }
 
-  Future<void> tambah({
+  Future<bool> buka({
     required String dosen,
     required String tanggal,
     required String jamMulai,
     required String jamSelesai,
     required String lokasi,
-  }) async {
-    final service = _service;
-    if (service == null) return;
-    if (_memuat || _menyimpan) throw const ApiException('Tunggu hingga proses sebelumnya selesai.');
-    _menyimpan = true;
-    notifyListeners();
+  }) => _simpan((service) async {
+    final baru = await service.bukaSlot(
+      dosen: dosen,
+      tanggal: tanggal,
+      jamMulai: jamMulai,
+      jamSelesai: jamSelesai,
+      lokasi: lokasi,
+    );
+    _daftar = List.unmodifiable([..._daftar, baru]);
+  });
 
-    try {
-      final baru = await service.bukaSlot(
-        dosen: dosen,
-        tanggal: tanggal,
-        jamMulai: jamMulai,
-        jamSelesai: jamSelesai,
-        lokasi: lokasi,
-      );
-      _daftar = List.unmodifiable([..._daftar, baru]);
-    } finally {
-      _menyimpan = false;
+  Future<bool> ubah({
+    required int id,
+    required String dosen,
+    required String tanggal,
+    required String jamMulai,
+    required String jamSelesai,
+    required String lokasi,
+  }) => _simpan((service) async {
+    final diperbarui = await service.ubahSlot(
+      id: id,
+      dosen: dosen,
+      tanggal: tanggal,
+      jamMulai: jamMulai,
+      jamSelesai: jamSelesai,
+      lokasi: lokasi,
+    );
+    _daftar = List.unmodifiable([
+      for (final item in _daftar) item.id == id ? diperbarui : item,
+    ]);
+  });
+
+  Future<bool> hapus(int id) => _simpan((service) async {
+    await service.hapusSlot(id);
+    _daftar = List.unmodifiable([
+      for (final item in _daftar)
+        if (item.id != id) item,
+    ]);
+  });
+
+  Future<bool> _simpan(Future<void> Function(SlotService service) aksi) async {
+    final service = _service;
+    if (service == null) return false;
+    if (_memuat || _menyimpan) {
+      _error = 'Tunggu hingga proses sebelumnya selesai.';
       if (!_disposed) notifyListeners();
+      return false;
     }
-  }
-
-  Future<void> hapus(int id) async {
-    final service = _service;
-    if (service == null) return;
-    if (_memuat || _menyimpan) throw const ApiException('Tunggu hingga proses sebelumnya selesai.');
     _menyimpan = true;
+    _error = null;
     notifyListeners();
 
     try {
-      await service.hapusSlot(id);
-      _daftar = List.unmodifiable([
-        for (final item in _daftar)
-          if (item.id != id) item,
-      ]);
+      await aksi(service);
+      return true;
+    } on ApiException catch (e) {
+      _error = e.pesan;
+      return false;
     } finally {
       _menyimpan = false;
       if (!_disposed) notifyListeners();
