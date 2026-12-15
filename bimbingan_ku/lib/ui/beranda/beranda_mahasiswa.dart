@@ -7,6 +7,7 @@ import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/catatan/catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/detail/detail_bimbingan.dart';
 import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
 import 'package:material_ui/material_ui.dart';
@@ -158,7 +159,18 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
                               ),
                       ),
                       const SizedBox(height: 10),
-                      Text('Tindak lanjut terakhir', style: judulBagian),
+                      Row(
+                        children: [
+                          Expanded(child: Text('Tindak lanjut terakhir', style: judulBagian)),
+                          if (terakhir != null)
+                            TextButton(
+                              onPressed: () => _bukaLayar(
+                                CatatanBimbingan(id: terakhir.id, onPilihTab: widget.onPilihTab),
+                              ),
+                              child: const Text('Lihat Catatan'),
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 8),
                       KartuTindakLanjut(bimbingan: terakhir),
                       const SizedBox(height: 14),

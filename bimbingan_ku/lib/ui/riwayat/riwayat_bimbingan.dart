@@ -4,6 +4,7 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/catatan/catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/detail/detail_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -36,9 +37,11 @@ class LayarRiwayatBimbingan extends StatefulWidget {
 class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
   FilterRiwayat _filter = FilterRiwayat.semua;
 
-  Future<void> _bukaDetail(int id) async {
+  Future<void> _bukaBimbingan(Bimbingan bimbingan) async {
     final rute = MaterialPageRoute<bool>(
-      builder: (_) => DetailBimbingan(id: id, indeksTab: 1, onPilihTab: widget.onPilihTab),
+      builder: (_) => bimbingan.status == StatusBimbingan.selesai
+          ? CatatanBimbingan(id: bimbingan.id, onPilihTab: widget.onPilihTab)
+          : DetailBimbingan(id: bimbingan.id, indeksTab: 1, onPilihTab: widget.onPilihTab),
     );
     final terkirim = await Navigator.of(context).push(rute);
     if (terkirim != true) return;
@@ -130,7 +133,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) => _KartuRiwayat(
           bimbingan: tampil[i],
-          onTap: widget.bisaBukaDetail ? () => _bukaDetail(tampil[i].id) : null,
+          onTap: widget.bisaBukaDetail ? () => _bukaBimbingan(tampil[i]) : null,
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/baris_tindak_lanjut.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -159,18 +160,9 @@ class KartuTindakLanjut extends StatelessWidget {
               ),
             ),
           for (final (indeks, butir) in item.tindakLanjut.indexed)
-            CheckboxListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              dense: true,
-              minTileHeight: 32,
-              minVerticalPadding: 3,
-              horizontalTitleGap: 8,
-              checkboxScaleFactor: 0.88,
-              checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(butir.teks),
-              value: butir.selesai,
+            BarisTindakLanjut(
+              teks: butir.teks,
+              selesai: butir.selesai,
               onChanged: !aktif || store.menyimpan || store.memuat
                   ? null
                   : (nilai) async {

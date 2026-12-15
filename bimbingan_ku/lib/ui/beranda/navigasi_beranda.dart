@@ -9,10 +9,16 @@ Color latarBeranda(ThemeData tema) =>
     tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface;
 
 class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
-  const HeaderBeranda({super.key, this.judul = 'Beranda Mahasiswa', this.aksi});
+  const HeaderBeranda({
+    super.key,
+    this.judul = 'Beranda Mahasiswa',
+    this.aksi,
+    this.sesuaikanJudul = false,
+  });
 
   final String judul;
   final Widget? aksi;
+  final bool sesuaikanJudul;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -21,6 +27,12 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final warna = tema.colorScheme;
+    final teksJudul = Text(
+      judul,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: tema.textTheme.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
+    );
     return AppBar(
       automaticallyImplyLeading: false,
       backgroundColor: latarBeranda(tema),
@@ -56,15 +68,14 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                Text(
-                  judul,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tema.textTheme.titleLarge?.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                if (sesuaikanJudul)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: teksJudul,
+                  )
+                else
+                  teksJudul,
               ],
             ),
           ),
