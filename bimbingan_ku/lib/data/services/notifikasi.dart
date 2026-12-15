@@ -68,13 +68,10 @@ class NotifikasiCatat extends LayananNotifikasi {
 class NotifikasiLokal extends LayananNotifikasi {
   NotifikasiLokal({
     FlutterLocalNotificationsPlugin? plugin,
-    Future<void> Function()? siapkanPlugin,
-    Future<void> Function()? mintaIzin,
-    Future<void> Function(int id, String judul, String isi)? kirim,
-  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin(),
-       _siapkanPlugin = siapkanPlugin,
-       _mintaIzin = mintaIzin,
-       _kirim = kirim;
+    this._siapkanPlugin,
+    this._mintaIzin,
+    this._kirim,
+  }) : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   static const String saluranId = 'bimbingan_ku_status';
   static const String saluranNama = 'Status Bimbingan';

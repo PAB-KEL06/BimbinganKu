@@ -7,16 +7,12 @@ enum PeranPengguna { mahasiswa, dosen }
 /// State pengaturan lokal pengguna: peran, nama, dan preferensi notifikasi.
 class Pengaturan extends ChangeNotifier {
   Pengaturan({
-    PeranPengguna peran = PeranPengguna.mahasiswa,
-    String nama = 'Mahasiswa Contoh',
-    bool notifikasiStatus = true,
-    bool pengingatH1 = true,
-    SharedPreferences? prefs,
-  }) : _peran = peran,
-       _nama = nama,
-       _notifikasiStatus = notifikasiStatus,
-       _pengingatH1 = pengingatH1,
-       _prefs = prefs;
+    this._peran = PeranPengguna.mahasiswa,
+    this._nama = 'Mahasiswa Contoh',
+    this._notifikasiStatus = true,
+    this._pengingatH1 = true,
+    this._prefs,
+  });
 
   static const kunciPeran = 'pengaturan.peran';
   static const kunciNama = 'pengaturan.nama';
