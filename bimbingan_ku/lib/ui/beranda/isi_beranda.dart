@@ -14,11 +14,11 @@ class BannerPengajuan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: Ruang.l),
       child: Semantics(
         liveRegion: true,
         child: const ListTile(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Ruang.l))),
           tileColor: Warna.disetujuiLatar,
           textColor: Warna.disetujuiTeks,
           iconColor: Warna.disetujuiTeks,
@@ -48,24 +48,17 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
     final teksIsi = tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
     return Card.outlined(
       margin: EdgeInsets.zero,
-      color: tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface,
+      color: permukaanAplikasi(tema),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-          color: tema.brightness == Brightness.light
-              ? Warna.garis
-              : tema.colorScheme.outlineVariant,
-        ),
+        side: BorderSide(color: garisAplikasi(tema)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: Ruang.isiKartu,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              dosen ?? item.topik,
-              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
+            Text(dosen ?? item.topik, style: tema.textTheme.titleSmall),
             const SizedBox(height: 3),
             Text(
               formatJadwal(
@@ -94,16 +87,14 @@ class ChipStatusBimbingan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nama = status.name;
-    final (teks, latar) = warnaStatus(nama);
+    final (teks, latar) = warnaStatusBimbingan(status);
     return DecoratedBox(
-      decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(Ruang.sudutChip)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        padding: Ruang.isiChip,
         child: Text(
           '${nama[0].toUpperCase()}${nama.substring(1)}',
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: teks, fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: teks),
         ),
       ),
     );
@@ -129,7 +120,7 @@ class KartuTindakLanjut extends StatelessWidget {
         children: [
           for (final (indeks, butir) in item.tindakLanjut.indexed)
             CheckboxListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              contentPadding: const EdgeInsets.symmetric(horizontal: Ruang.l),
               dense: true,
               minTileHeight: 32,
               minVerticalPadding: 3,
@@ -165,7 +156,7 @@ class KartuTindakLanjut extends StatelessWidget {
 }
 
 class _PanelBeranda extends StatelessWidget {
-  const _PanelBeranda({required this.child, this.padding = const EdgeInsets.all(14)});
+  const _PanelBeranda({required this.child, this.padding = Ruang.isiKartu});
 
   final Widget child;
   final EdgeInsets padding;
@@ -175,7 +166,7 @@ class _PanelBeranda extends StatelessWidget {
     final tema = Theme.of(context);
     return Material(
       color: panelBeranda(tema),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(Ruang.sudut),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
     );

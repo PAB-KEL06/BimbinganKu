@@ -1,4 +1,5 @@
 import 'package:bimbingan_ku/app/format_jadwal.dart';
+import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:material_ui/material_ui.dart';
@@ -63,7 +64,8 @@ class _FormAjukanState extends State<FormAjukan> {
     if (_mengirim && dipilih != null && !slotTersedia.any((slot) => slot.id == dipilih)) {
       slotTersedia.addAll(store.slot.where((slot) => slot.id == dipilih));
     }
-    final warna = Theme.of(context).colorScheme;
+    final tema = Theme.of(context);
+    final warna = tema.colorScheme;
 
     return PopScope(
       canPop: !_mengirim,
@@ -76,7 +78,7 @@ class _FormAjukanState extends State<FormAjukan> {
               child: Form(
                 key: _form,
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(Ruang.xl),
                   children: [
                     if (slotTersedia.isEmpty) ...[
                       const Text('Belum ada slot yang tersedia.'),
@@ -107,7 +109,7 @@ class _FormAjukanState extends State<FormAjukan> {
                         onChanged: _mengirim ? null : (_) {},
                         validator: (nilai) => nilai == null ? 'Pilih slot bimbingan.' : null,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: Ruang.l),
                       TextFormField(
                         controller: _topik,
                         readOnly: _mengirim,
@@ -117,7 +119,7 @@ class _FormAjukanState extends State<FormAjukan> {
                         ),
                         validator: (nilai) => nilai!.trim().isEmpty ? 'Isi topik bimbingan.' : null,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: Ruang.l),
                       TextFormField(
                         controller: _tautan,
                         readOnly: _mengirim,
@@ -130,8 +132,8 @@ class _FormAjukanState extends State<FormAjukan> {
                       ),
                     ],
                     if (_error ?? store.error case final pesan?) ...[
-                      const SizedBox(height: 12),
-                      Text(pesan, style: TextStyle(color: warna.error)),
+                      const SizedBox(height: Ruang.l),
+                      Text(pesan, style: tema.textTheme.bodyMedium?.copyWith(color: warna.error)),
                     ],
                     const SizedBox(height: 12),
                     FilledButton(

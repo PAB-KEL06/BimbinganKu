@@ -39,13 +39,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
           child: DecoratedBox(
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: tema.brightness == Brightness.light
-                      ? Warna.garis
-                      : tema.colorScheme.outlineVariant,
-                ),
-              ),
+              border: Border(top: BorderSide(color: garisAplikasi(tema))),
             ),
             child: BottomNavigationBar(
               type: BottomNavigationBarType.fixed,
@@ -53,9 +47,8 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
               backgroundColor: latarBeranda(tema),
               currentIndex: indeksAktif,
               iconSize: 20,
-              selectedFontSize: 11,
-              unselectedFontSize: 11,
-              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+              selectedLabelStyle: labelNavigasi(tema, aktif: true),
+              unselectedLabelStyle: labelNavigasi(tema, aktif: false),
               selectedItemColor: tema.colorScheme.primary,
               unselectedItemColor: tema.colorScheme.onSurfaceVariant,
               items: [
@@ -121,7 +114,7 @@ class _HalamanBerandaDosen extends StatelessWidget {
           : daftar.isEmpty
           ? const Center(child: Text('Belum ada pengajuan bimbingan.'))
           : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(Ruang.xl),
               itemCount: daftar.length,
               itemBuilder: (_, i) {
                 final b = daftar[i];
@@ -150,7 +143,7 @@ class _HalamanSlotDosen extends StatelessWidget {
           : slot.isEmpty
           ? const Center(child: Text('Belum ada slot bimbingan.'))
           : ListView.builder(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(Ruang.xl),
               itemCount: slot.length,
               itemBuilder: (_, i) {
                 final s = slot[i];
@@ -177,7 +170,7 @@ class _HalamanProfil extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(isDosen ? 'Profil Dosen' : 'Profil Mahasiswa')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Ruang.xl),
         children: [
           ListTile(
             title: const Text('Nama'),

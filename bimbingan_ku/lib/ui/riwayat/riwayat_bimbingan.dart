@@ -52,7 +52,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.symmetric(horizontal: Ruang.xl, vertical: Ruang.m),
             child: Row(
               children: [
                 for (final opsi in FilterRiwayat.values) ...[
@@ -61,14 +61,12 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
                     selected: _filter == opsi,
                     onSelected: (_) => setState(() => _filter = opsi),
                   ),
-                  if (opsi != FilterRiwayat.values.last) const SizedBox(width: 8),
+                  if (opsi != FilterRiwayat.values.last) const SizedBox(width: Ruang.m),
                 ],
               ],
             ),
           ),
-          Expanded(
-            child: _isi(context, store, tampil),
-          ),
+          Expanded(child: _isi(context, store, tampil)),
         ],
       ),
     );
@@ -81,7 +79,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
     if (store.error != null && store.daftar.isEmpty) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(Ruang.xxl),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -107,7 +105,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
       onRefresh: store.muat,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: Ruang.daftar,
         itemCount: tampil.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) => _KartuRiwayat(bimbingan: tampil[i]),
@@ -128,31 +126,22 @@ class _KartuRiwayat extends StatelessWidget {
     return Card.outlined(
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: tema.brightness == Brightness.light
-              ? Warna.garis
-              : tema.colorScheme.outlineVariant,
-        ),
+        borderRadius: BorderRadius.circular(Ruang.sudut),
+        side: BorderSide(color: garisAplikasi(tema)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: Ruang.isiKartu,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    bimbingan.topik,
-                    style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                const SizedBox(width: 8),
+                Expanded(child: Text(bimbingan.topik, style: tema.textTheme.titleSmall)),
+                const SizedBox(width: Ruang.m),
                 ChipStatusBimbingan(status: bimbingan.status),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Ruang.s),
             Text(
               formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai),
               style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
@@ -181,7 +170,7 @@ class _SkeletonRiwayat extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (_, _) => Container(
         height: 84,
-        decoration: BoxDecoration(color: warna, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: warna, borderRadius: BorderRadius.circular(Ruang.sudut)),
       ),
     );
   }

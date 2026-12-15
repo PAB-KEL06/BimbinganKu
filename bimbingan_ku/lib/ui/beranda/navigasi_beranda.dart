@@ -5,8 +5,8 @@ import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-Color latarBeranda(ThemeData tema) =>
-    tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface;
+/// Kompatibel untuk pemanggil lama; warna diambil dari tema terpusat.
+Color latarBeranda(ThemeData tema) => latarAplikasi(tema);
 
 class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
   const HeaderBeranda({super.key});
@@ -21,7 +21,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       backgroundColor: latarBeranda(tema),
       scrolledUnderElevation: 0,
-      titleSpacing: 18,
+      titleSpacing: Ruang.tepi,
       title: Row(
         children: [
           Container(
@@ -32,13 +32,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
               color: warna.primary,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Text(
-              'BK',
-              style: tema.textTheme.labelMedium?.copyWith(
-                color: warna.onPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            child: Text('BK', style: tema.textTheme.labelMedium?.copyWith(color: warna.onPrimary)),
           ),
           const SizedBox(width: 9),
           Flexible(
@@ -47,19 +41,13 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 Text(
                   'BimbinganKu',
-                  style: tema.textTheme.labelLarge?.copyWith(
-                    color: warna.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: tema.textTheme.titleSmall?.copyWith(color: warna.primary),
                 ),
                 Text(
                   'Beranda Mahasiswa',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: tema.textTheme.titleLarge?.copyWith(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: tema.textTheme.titleLarge,
                 ),
               ],
             ),
@@ -68,7 +56,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 12),
+          padding: const EdgeInsets.only(right: Ruang.l),
           child: IconButton(
             tooltip: 'Notifikasi',
             color: warna.primary,
@@ -98,21 +86,14 @@ class NavigasiBeranda extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 600),
           child: DecoratedBox(
             position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: tema.brightness == Brightness.light
-                    ? Warna.garis
-                    : tema.colorScheme.outlineVariant,
-              ),
-            ),
+            decoration: BoxDecoration(border: Border.all(color: garisAplikasi(tema))),
             child: BottomNavigationBar(
               elevation: 0,
               backgroundColor: latarBeranda(tema),
               currentIndex: 0,
               iconSize: 18,
-              selectedFontSize: 11,
-              unselectedFontSize: 11,
-              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+              selectedLabelStyle: labelNavigasi(tema, aktif: true),
+              unselectedLabelStyle: labelNavigasi(tema, aktif: false),
               selectedItemColor: tema.colorScheme.primary,
               unselectedItemColor: tema.colorScheme.onSurfaceVariant,
               items: const [
