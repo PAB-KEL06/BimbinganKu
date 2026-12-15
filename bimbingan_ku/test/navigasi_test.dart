@@ -55,7 +55,9 @@ void main() {
     expect(navBar.currentIndex, 0);
     expect(find.text('Beranda Dosen'), findsOneWidget);
 
-    await tester.tap(find.text('Slot Saya'));
+    await tester.tap(
+      find.descendant(of: find.byType(BottomNavigationBar), matching: find.text('Slot Saya')),
+    );
     await tester.pumpAndSettle();
     expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 1);
 

@@ -60,11 +60,11 @@ class RingkasanBeranda extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Expanded(
-                      child: _Statistik(label: 'Jadwal Aktif', jumlah: jadwalAktif),
+                      child: KartuStatistikBeranda(label: 'Jadwal Aktif', jumlah: jadwalAktif),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: _Statistik(
+                      child: KartuStatistikBeranda(
                         label: 'Tindak Lanjut',
                         labelSemantik: 'Tindak lanjut belum selesai',
                         jumlah: tindakLanjut,
@@ -80,19 +80,26 @@ class RingkasanBeranda extends StatelessWidget {
   }
 }
 
-class _Statistik extends StatelessWidget {
-  const _Statistik({required this.label, required this.jumlah, this.labelSemantik});
+class KartuStatistikBeranda extends StatelessWidget {
+  const KartuStatistikBeranda({
+    super.key,
+    required this.label,
+    required this.jumlah,
+    this.labelSemantik,
+    this.bergaris = false,
+  });
 
   final String label;
-  final int jumlah;
+  final int? jumlah;
   final String? labelSemantik;
+  final bool bergaris;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     final warna = tema.colorScheme;
     return Semantics(
-      label: '${labelSemantik ?? label}, $jumlah',
+      label: '${labelSemantik ?? label}, ${jumlah ?? 'data belum tersedia'}',
       excludeSemantics: true,
       child: Container(
         constraints: const BoxConstraints(minHeight: 72),
@@ -100,6 +107,7 @@ class _Statistik extends StatelessWidget {
         decoration: BoxDecoration(
           color: panelBeranda(tema),
           borderRadius: BorderRadius.circular(14),
+          border: bergaris ? Border.all(color: warna.outlineVariant) : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +115,7 @@ class _Statistik extends StatelessWidget {
             Text(label, style: tema.textTheme.labelSmall?.copyWith(color: warna.onSurfaceVariant)),
             const Spacer(),
             Text(
-              jumlah.toString().padLeft(2, '0'),
+              jumlah?.toString().padLeft(2, '0') ?? '—',
               style: tema.textTheme.headlineSmall?.copyWith(
                 color: warna.primary,
                 fontWeight: FontWeight.w800,
