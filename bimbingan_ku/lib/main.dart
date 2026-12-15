@@ -1,5 +1,7 @@
 import 'package:bimbingan_ku/app/aplikasi.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
+import 'package:bimbingan_ku/data/services/notifikasi.dart';
+import 'package:bimbingan_ku/data/services/pengawas_notifikasi.dart';
 import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
@@ -9,15 +11,26 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-void main() {
-  runApp(const BimbinganKuApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final layanan = NotifikasiLokal();
+  await layanan.siapkan();
+  runApp(BimbinganKuApp(layananNotifikasi: layanan));
 }
 
 class BimbinganKuApp extends StatelessWidget {
-  const BimbinganKuApp({super.key, this.client, this.peranAwal = PeranPengguna.mahasiswa});
+  const BimbinganKuApp({
+    super.key,
+    this.client,
+    this.peranAwal = PeranPengguna.mahasiswa,
+    this.layananNotifikasi,
+  });
 
   final http.Client? client;
   final PeranPengguna peranAwal;
+
+  /// Jika null, pemuatan data tidak mengirim notifikasi (dipakai pengujian widget).
+  final LayananNotifikasi? layananNotifikasi;
 
   @override
   Widget build(BuildContext context) {
@@ -32,20 +45,28 @@ class BimbinganKuApp extends StatelessWidget {
         : '127.0.0.1';
     final uri = Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat);
 
+    final layanan = layananNotifikasi;
+    Pengaturan? pengaturan;
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => Pengaturan(peran: peranAwal, nama: mahasiswa),
+          create: (_) => pengaturan = Pengaturan(peran: peranAwal, nama: mahasiswa),
         ),
         ChangeNotifierProvider(
           create: (_) => SlotStore(SlotService(uri, client: client))..muat(),
         ),
         ChangeNotifierProvider(
-          create: (_) => BimbinganStore(
-            ApiBimbingan(uri, client: client),
-            mahasiswa: mahasiswa,
-            nim: nim,
-          )..muat(),
+          create: (_) {
+            final penjaga = layanan == null
+                ? null
+                : PengawasNotifikasiBimbingan(layanan: layanan, pengaturan: pengaturan);
+            return BimbinganStore(
+              ApiBimbingan(uri, client: client),
+              mahasiswa: mahasiswa,
+              nim: nim,
+              saatDimuat: penjaga?.perbarui,
+            )..muat();
+          },
         ),
       ],
       child: const AplikasiBimbinganKu(),

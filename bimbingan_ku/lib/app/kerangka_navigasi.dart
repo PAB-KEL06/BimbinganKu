@@ -185,6 +185,16 @@ class _HalamanProfil extends StatelessWidget {
             onChanged: (aktif) =>
                 pengaturan.ubahPeran(aktif ? PeranPengguna.dosen : PeranPengguna.mahasiswa),
           ),
+          SwitchListTile(
+            title: const Text('Notifikasi Perubahan Status'),
+            value: pengaturan.notifikasiStatus,
+            onChanged: pengaturan.aturNotifikasiStatus,
+          ),
+          SwitchListTile(
+            title: const Text('Pengingat Bimbingan H-1'),
+            value: pengaturan.pengingatH1,
+            onChanged: pengaturan.aturPengingatH1,
+          ),
         ],
       ),
     );
