@@ -61,7 +61,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
               items: [
                 for (final t in tab) BottomNavigationBarItem(icon: Icon(t.ikon), label: t.label),
               ],
-              onTap: (baru) => setState(() => _indeks = baru),
+              onTap: _pilihTab,
             ),
           ),
         ),
@@ -69,14 +69,20 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     );
   }
 
-  List<_TabNavigasi> _tabMahasiswa() => const [
+  void _pilihTab(int indeks) => setState(() => _indeks = indeks);
+
+  List<_TabNavigasi> _tabMahasiswa() => [
     _TabNavigasi(
       label: 'Beranda',
       ikon: Icons.home_outlined,
-      halaman: BerandaMahasiswa(tampilkanNavigasi: false),
+      halaman: BerandaMahasiswa(tampilkanNavigasi: false, onPilihTab: _pilihTab),
     ),
-    _TabNavigasi(label: 'Riwayat', ikon: Icons.grid_view_rounded, halaman: LayarRiwayatBimbingan()),
-    _TabNavigasi(
+    const _TabNavigasi(
+      label: 'Riwayat',
+      ikon: Icons.grid_view_rounded,
+      halaman: LayarRiwayatBimbingan(),
+    ),
+    const _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
       halaman: _HalamanProfil(isDosen: false),
