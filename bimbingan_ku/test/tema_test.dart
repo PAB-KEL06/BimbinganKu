@@ -1,7 +1,7 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
-import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

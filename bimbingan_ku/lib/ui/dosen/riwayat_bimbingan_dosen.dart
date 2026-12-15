@@ -3,7 +3,7 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
-import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -73,32 +73,17 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
 
   Widget _isi(BuildContext context, BimbinganStore store, List<Bimbingan> tampil) {
     if (store.memuat && store.daftar.isEmpty) {
-      return const _SkeletonRiwayatDosen();
+      return const TampilanMemuat(keyWidget: Key('riwayat-dosen-memuat'));
     }
     if (store.error != null && store.daftar.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Ruang.xxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(store.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: store.muat, child: const Text('Coba lagi')),
-            ],
-          ),
-        ),
-      );
+      return TampilanError(pesan: store.error!, onCobaLagi: store.muat);
     }
     if (tampil.isEmpty) {
-      return Center(
+      return TampilanKosong(
         key: const Key('riwayat-dosen-kosong'),
-        child: Text(
-          _filter == FilterRiwayatDosen.semua
-              ? 'Belum ada riwayat bimbingan.'
-              : 'Tidak ada riwayat pada filter ${_filter.label}.',
-          textAlign: TextAlign.center,
-        ),
+        pesan: _filter == FilterRiwayatDosen.semua
+            ? 'Belum ada riwayat bimbingan.'
+            : 'Tidak ada riwayat pada filter ${_filter.label}.',
       );
     }
 
@@ -148,25 +133,6 @@ class _KartuRiwayatDosen extends StatelessWidget {
             ChipStatusBimbingan(status: bimbingan.status),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _SkeletonRiwayatDosen extends StatelessWidget {
-  const _SkeletonRiwayatDosen();
-
-  @override
-  Widget build(BuildContext context) {
-    final warna = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ListView.separated(
-      key: const Key('riwayat-dosen-memuat'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: 3,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (_, _) => Container(
-        height: 84,
-        decoration: BoxDecoration(color: warna, borderRadius: BorderRadius.circular(Ruang.sudut)),
       ),
     );
   }

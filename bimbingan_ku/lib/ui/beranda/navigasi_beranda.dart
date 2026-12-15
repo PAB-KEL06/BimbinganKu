@@ -2,6 +2,7 @@ import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 

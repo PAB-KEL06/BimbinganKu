@@ -1,12 +1,14 @@
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
-import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
+export 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 
 class BannerPengajuan extends StatelessWidget {
   const BannerPengajuan({super.key});
@@ -73,28 +75,6 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
             const SizedBox(height: 6),
             ChipStatusBimbingan(status: item.status),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class ChipStatusBimbingan extends StatelessWidget {
-  const ChipStatusBimbingan({super.key, required this.status});
-
-  final StatusBimbingan status;
-
-  @override
-  Widget build(BuildContext context) {
-    final nama = status.name;
-    final (teks, latar) = warnaStatusBimbingan(status);
-    return DecoratedBox(
-      decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(Ruang.sudutChip)),
-      child: Padding(
-        padding: Ruang.isiChip,
-        child: Text(
-          '${nama[0].toUpperCase()}${nama.substring(1)}',
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: teks),
         ),
       ),
     );

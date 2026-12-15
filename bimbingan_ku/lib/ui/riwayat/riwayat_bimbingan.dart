@@ -1,9 +1,8 @@
-import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
-import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -74,30 +73,16 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
 
   Widget _isi(BuildContext context, BimbinganStore store, List<Bimbingan> tampil) {
     if (store.memuat && store.daftar.isEmpty) {
-      return const _SkeletonRiwayat();
+      return const TampilanMemuat(keyWidget: Key('riwayat-memuat'));
     }
     if (store.error != null && store.daftar.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(Ruang.xxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(store.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: store.muat, child: const Text('Coba lagi')),
-            ],
-          ),
-        ),
-      );
+      return TampilanError(pesan: store.error!, onCobaLagi: store.muat);
     }
     if (tampil.isEmpty) {
-      return Center(
-        child: Text(
-          _filter == FilterRiwayat.semua
-              ? 'Belum ada riwayat bimbingan.'
-              : 'Tidak ada riwayat pada filter ${_filter.label}.',
-        ),
+      return TampilanKosong(
+        pesan: _filter == FilterRiwayat.semua
+            ? 'Belum ada riwayat bimbingan.'
+            : 'Tidak ada riwayat pada filter ${_filter.label}.',
       );
     }
 
@@ -108,69 +93,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
         padding: Ruang.daftar,
         itemCount: tampil.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (_, i) => _KartuRiwayat(bimbingan: tampil[i]),
-      ),
-    );
-  }
-}
-
-class _KartuRiwayat extends StatelessWidget {
-  const _KartuRiwayat({required this.bimbingan});
-
-  final Bimbingan bimbingan;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final jadwal = bimbingan.slot;
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Ruang.sudut),
-        side: BorderSide(color: garisAplikasi(tema)),
-      ),
-      child: Padding(
-        padding: Ruang.isiKartu,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(bimbingan.topik, style: tema.textTheme.titleSmall)),
-                const SizedBox(width: Ruang.m),
-                ChipStatusBimbingan(status: bimbingan.status),
-              ],
-            ),
-            const SizedBox(height: Ruang.s),
-            Text(
-              formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai),
-              style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-            ),
-            Text(
-              jadwal.lokasi,
-              style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SkeletonRiwayat extends StatelessWidget {
-  const _SkeletonRiwayat();
-
-  @override
-  Widget build(BuildContext context) {
-    final warna = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ListView.separated(
-      key: const Key('riwayat-memuat'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: 3,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (_, _) => Container(
-        height: 84,
-        decoration: BoxDecoration(color: warna, borderRadius: BorderRadius.circular(Ruang.sudut)),
+        itemBuilder: (_, i) => KartuBimbingan(bimbingan: tampil[i]),
       ),
     );
   }

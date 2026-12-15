@@ -6,6 +6,8 @@ import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/riwayat_bimbingan_dosen.dart';
 import 'package:bimbingan_ku/ui/riwayat/riwayat_bimbingan.dart';
+import 'package:bimbingan_ku/ui/widgets/bottom_nav_bimbingan.dart';
+import 'package:bimbingan_ku/ui/widgets/tampilan_state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -35,29 +37,10 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       child: Scaffold(
         backgroundColor: latarBeranda(tema),
         body: tab[indeksAktif].halaman,
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: garisAplikasi(tema))),
-            ),
-            child: BottomNavigationBar(
-              type: BottomNavigationBarType.fixed,
-              elevation: 0,
-              backgroundColor: latarBeranda(tema),
-              currentIndex: indeksAktif,
-              iconSize: 20,
-              selectedLabelStyle: labelNavigasi(tema, aktif: true),
-              unselectedLabelStyle: labelNavigasi(tema, aktif: false),
-              selectedItemColor: tema.colorScheme.primary,
-              unselectedItemColor: tema.colorScheme.onSurfaceVariant,
-              items: [
-                for (final t in tab) BottomNavigationBarItem(icon: Icon(t.ikon), label: t.label),
-              ],
-              onTap: (baru) => setState(() => _indeks = baru),
-            ),
-          ),
+        bottomNavigationBar: BottomNavBimbingan(
+          items: [for (final t in tab) NavItemBimbingan(label: t.label, icon: t.ikon)],
+          currentIndex: indeksAktif,
+          onTap: (baru) => setState(() => _indeks = baru),
         ),
       ),
     );
@@ -114,21 +97,28 @@ class _HalamanBerandaDosen extends StatelessWidget {
     final daftar = store.daftar;
     return Scaffold(
       appBar: AppBar(title: const Text('Beranda Dosen')),
-      body: store.error != null && daftar.isEmpty
-          ? Center(child: Text(store.error!))
+      body: store.memuat && daftar.isEmpty
+          ? const TampilanMemuat(keyWidget: Key('beranda-dosen-memuat'))
+          : store.error != null && daftar.isEmpty
+          ? TampilanError(pesan: store.error!, onCobaLagi: store.muat)
           : daftar.isEmpty
-          ? const Center(child: Text('Belum ada pengajuan bimbingan.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(Ruang.xl),
-              itemCount: daftar.length,
-              itemBuilder: (_, i) {
-                final b = daftar[i];
-                return ListTile(
-                  title: Text(b.topik),
-                  subtitle: Text('${b.mahasiswa} • ${b.slot.tanggal}'),
-                  trailing: Text(b.status.name),
-                );
-              },
+          ? const TampilanKosong(pesan: 'Belum ada pengajuan bimbingan.')
+          : RefreshIndicator(
+              onRefresh: store.muat,
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(Ruang.xl),
+                itemCount: daftar.length,
+                separatorBuilder: (_, _) => const SizedBox(height: Ruang.m),
+                itemBuilder: (_, i) {
+                  final b = daftar[i];
+                  return ListTile(
+                    title: Text(b.topik),
+                    subtitle: Text('${b.mahasiswa} - ${b.slot.tanggal}'),
+                    trailing: Text(b.status.name),
+                  );
+                },
+              ),
             ),
     );
   }
@@ -143,21 +133,28 @@ class _HalamanSlotDosen extends StatelessWidget {
     final slot = store.daftar;
     return Scaffold(
       appBar: AppBar(title: const Text('Slot Saya')),
-      body: store.error != null && slot.isEmpty
-          ? Center(child: Text(store.error!))
+      body: store.memuat && slot.isEmpty
+          ? const TampilanMemuat(keyWidget: Key('slot-dosen-memuat'))
+          : store.error != null && slot.isEmpty
+          ? TampilanError(pesan: store.error!, onCobaLagi: store.muat)
           : slot.isEmpty
-          ? const Center(child: Text('Belum ada slot bimbingan.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(Ruang.xl),
-              itemCount: slot.length,
-              itemBuilder: (_, i) {
-                final s = slot[i];
-                return ListTile(
-                  title: Text('${s.tanggal} • ${s.jamMulai}-${s.jamSelesai}'),
-                  subtitle: Text(s.lokasi),
-                  trailing: Text(s.terisi ? 'Terisi' : 'Tersedia'),
-                );
-              },
+          ? const TampilanKosong(pesan: 'Belum ada slot bimbingan.')
+          : RefreshIndicator(
+              onRefresh: store.muat,
+              child: ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(Ruang.xl),
+                itemCount: slot.length,
+                separatorBuilder: (_, _) => const SizedBox(height: Ruang.m),
+                itemBuilder: (_, i) {
+                  final s = slot[i];
+                  return ListTile(
+                    title: Text('${s.tanggal} - ${s.jamMulai}-${s.jamSelesai}'),
+                    subtitle: Text(s.lokasi),
+                    trailing: Text(s.terisi ? 'Terisi' : 'Tersedia'),
+                  );
+                },
+              ),
             ),
     );
   }
