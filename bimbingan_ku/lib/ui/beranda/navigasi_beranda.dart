@@ -93,12 +93,14 @@ class NavigasiBeranda extends StatelessWidget {
     required this.onBeranda,
     this.onPilihTab,
     this.aktif = true,
+    this.indeksAktif = 0,
     this.padding = const EdgeInsets.fromLTRB(18, 0, 18, 64),
   });
 
   final VoidCallback onBeranda;
   final ValueChanged<int>? onPilihTab;
   final bool aktif;
+  final int indeksAktif;
   final EdgeInsets padding;
 
   @override
@@ -125,7 +127,7 @@ class NavigasiBeranda extends StatelessWidget {
             child: BottomNavigationBar(
               elevation: 0,
               backgroundColor: latarBeranda(tema),
-              currentIndex: 0,
+              currentIndex: indeksAktif,
               iconSize: 18,
               selectedFontSize: 11,
               unselectedFontSize: 11,

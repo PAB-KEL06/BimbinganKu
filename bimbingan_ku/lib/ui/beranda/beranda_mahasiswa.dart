@@ -7,15 +7,22 @@ import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/detail/detail_bimbingan.dart';
 import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class BerandaMahasiswa extends StatefulWidget {
-  const BerandaMahasiswa({super.key, this.tampilkanNavigasi = true, this.onPilihTab});
+  const BerandaMahasiswa({
+    super.key,
+    this.tampilkanNavigasi = true,
+    this.onPilihTab,
+    this.pengajuanTerkirimAwal = false,
+  });
 
   final bool tampilkanNavigasi;
   final ValueChanged<int>? onPilihTab;
+  final bool pengajuanTerkirimAwal;
 
   @override
   State<BerandaMahasiswa> createState() => _BerandaMahasiswaState();
@@ -35,18 +42,26 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
         if (ModalRoute.isCurrentOf(context) == true) context.read<BimbinganStore>().muat();
       },
     );
+    if (widget.pengajuanTerkirimAwal) {
+      _tampilkanBanner = true;
+      _jadwalkanTutupBanner();
+    }
   }
 
-  Future<void> _bukaForm() async {
-    final rute = MaterialPageRoute<bool>(builder: (_) => FormAjukan(onPilihTab: widget.onPilihTab));
+  Future<void> _bukaLayar(Widget layar) async {
+    final rute = MaterialPageRoute<bool>(builder: (_) => layar);
     final terkirim = await Navigator.of(context).push(rute);
     if (terkirim != true) return;
     await rute.completed;
     if (!mounted) return;
 
-    _timerBanner?.cancel();
     if (_gulir.hasClients) _gulir.jumpTo(0);
     setState(() => _tampilkanBanner = true);
+    _jadwalkanTutupBanner();
+  }
+
+  void _jadwalkanTutupBanner() {
+    _timerBanner?.cancel();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _timerBanner = Timer(const Duration(seconds: 2), () {
@@ -133,7 +148,15 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
                     if (tampilkanIsi) ...[
                       Text('Bimbingan berikutnya', style: judulBagian),
                       const SizedBox(height: 8),
-                      KartuBimbinganBerikutnya(bimbingan: berikutnya, dosen: dosen),
+                      KartuBimbinganBerikutnya(
+                        bimbingan: berikutnya,
+                        dosen: dosen,
+                        onTap: berikutnya == null
+                            ? null
+                            : () => _bukaLayar(
+                                DetailBimbingan(id: berikutnya.id, onPilihTab: widget.onPilihTab),
+                              ),
+                      ),
                       const SizedBox(height: 10),
                       Text('Tindak lanjut terakhir', style: judulBagian),
                       const SizedBox(height: 8),
@@ -145,7 +168,9 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           textStyle: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        onPressed: store.memuat || store.menyimpan ? null : _bukaForm,
+                        onPressed: store.memuat || store.menyimpan
+                            ? null
+                            : () => _bukaLayar(FormAjukan(onPilihTab: widget.onPilihTab)),
                         child: const Text('Ajukan Bimbingan'),
                       ),
                     ],

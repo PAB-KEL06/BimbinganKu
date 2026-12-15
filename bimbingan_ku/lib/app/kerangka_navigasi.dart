@@ -18,6 +18,7 @@ class KerangkaNavigasi extends StatefulWidget {
 
 class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
   int _indeks = 0;
+  bool _pengajuanTerkirim = false;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +30,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     return PopScope(
       canPop: indeksAktif == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && indeksAktif != 0) setState(() => _indeks = 0);
+        if (!didPop && indeksAktif != 0) _pilihTab(0);
       },
       child: Scaffold(
         backgroundColor: latarBeranda(tema),
@@ -69,18 +70,33 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     );
   }
 
-  void _pilihTab(int indeks) => setState(() => _indeks = indeks);
+  void _pilihTab(int indeks) => setState(() {
+    _indeks = indeks;
+    _pengajuanTerkirim = false;
+  });
+
+  void _kembaliKeBerandaSetelahPengajuan() => setState(() {
+    _indeks = 0;
+    _pengajuanTerkirim = true;
+  });
 
   List<_TabNavigasi> _tabMahasiswa() => [
     _TabNavigasi(
       label: 'Beranda',
       ikon: Icons.home_outlined,
-      halaman: BerandaMahasiswa(tampilkanNavigasi: false, onPilihTab: _pilihTab),
+      halaman: BerandaMahasiswa(
+        tampilkanNavigasi: false,
+        onPilihTab: _pilihTab,
+        pengajuanTerkirimAwal: _pengajuanTerkirim,
+      ),
     ),
-    const _TabNavigasi(
+    _TabNavigasi(
       label: 'Riwayat',
       ikon: Icons.grid_view_rounded,
-      halaman: LayarRiwayatBimbingan(),
+      halaman: LayarRiwayatBimbingan(
+        onPilihTab: _pilihTab,
+        onPengajuanTerkirim: _kembaliKeBerandaSetelahPengajuan,
+      ),
     ),
     const _TabNavigasi(
       label: 'Profil',
@@ -96,7 +112,11 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       ikon: Icons.calendar_today_outlined,
       halaman: _HalamanSlotDosen(),
     ),
-    _TabNavigasi(label: 'Riwayat', ikon: Icons.grid_view_rounded, halaman: LayarRiwayatBimbingan()),
+    _TabNavigasi(
+      label: 'Riwayat',
+      ikon: Icons.grid_view_rounded,
+      halaman: LayarRiwayatBimbingan(bisaBukaDetail: false),
+    ),
     _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
