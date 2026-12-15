@@ -15,7 +15,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final layanan = NotifikasiLokal();
   await layanan.siapkan();
-  runApp(BimbinganKuApp(layananNotifikasi: layanan));
+  const mahasiswa = String.fromEnvironment(
+    'BIMBINGAN_MAHASISWA',
+    defaultValue: 'Mahasiswa Contoh',
+  );
+  final pengaturan = await Pengaturan.muat(namaDefault: mahasiswa);
+  runApp(BimbinganKuApp(layananNotifikasi: layanan, pengaturanAwal: pengaturan));
 }
 
 class BimbinganKuApp extends StatelessWidget {
@@ -24,6 +29,7 @@ class BimbinganKuApp extends StatelessWidget {
     this.client,
     this.peranAwal = PeranPengguna.mahasiswa,
     this.layananNotifikasi,
+    this.pengaturanAwal,
   });
 
   final http.Client? client;
@@ -31,6 +37,9 @@ class BimbinganKuApp extends StatelessWidget {
 
   /// Jika null, pemuatan data tidak mengirim notifikasi (dipakai pengujian widget).
   final LayananNotifikasi? layananNotifikasi;
+
+  /// Opsional untuk pengujian atau inisialisasi dari `SharedPreferences`.
+  final Pengaturan? pengaturanAwal;
 
   @override
   Widget build(BuildContext context) {
@@ -46,12 +55,10 @@ class BimbinganKuApp extends StatelessWidget {
     final uri = Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat);
 
     final layanan = layananNotifikasi;
-    Pengaturan? pengaturan;
+    final pengaturan = pengaturanAwal ?? Pengaturan(peran: peranAwal, nama: mahasiswa);
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(
-          create: (_) => pengaturan = Pengaturan(peran: peranAwal, nama: mahasiswa),
-        ),
+        ChangeNotifierProvider.value(value: pengaturan),
         ChangeNotifierProvider(
           create: (_) => SlotStore(SlotService(uri, client: client))..muat(),
         ),

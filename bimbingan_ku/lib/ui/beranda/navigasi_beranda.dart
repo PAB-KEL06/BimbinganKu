@@ -2,6 +2,7 @@ import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
 import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -131,6 +132,22 @@ void _bukaDaftarBimbingan(BuildContext context, {bool notifikasi = false}) {
           notifikasi ? b.diubah.compareTo(a.diubah) : b.slot.tanggal.compareTo(a.slot.tanggal),
     );
   _bukaPanel(context, notifikasi ? 'Notifikasi' : 'Riwayat Bimbingan', [
+    if (notifikasi)
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          icon: const Icon(Icons.tune_rounded, size: 18),
+          label: const Text('Atur Notifikasi'),
+          onPressed: () {
+            Navigator.of(context).pop();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LayarProfil(tampilkanTombolKembali: true),
+              ),
+            );
+          },
+        ),
+      ),
     if (daftar.isEmpty)
       ListTile(
         title: Text(notifikasi ? 'Belum ada pembaruan bimbingan.' : 'Belum ada riwayat bimbingan.'),

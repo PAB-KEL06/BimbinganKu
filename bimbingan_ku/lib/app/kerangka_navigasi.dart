@@ -5,6 +5,7 @@ import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/riwayat_bimbingan_dosen.dart';
+import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
 import 'package:bimbingan_ku/ui/riwayat/riwayat_bimbingan.dart';
 import 'package:bimbingan_ku/ui/widgets/bottom_nav_bimbingan.dart';
 import 'package:bimbingan_ku/ui/widgets/tampilan_state.dart';
@@ -56,7 +57,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
-      halaman: _HalamanProfil(isDosen: false),
+      halaman: LayarProfil(),
     ),
   ];
 
@@ -75,7 +76,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
-      halaman: _HalamanProfil(isDosen: true),
+      halaman: LayarProfil(),
     ),
   ];
 }
@@ -96,7 +97,20 @@ class _HalamanBerandaDosen extends StatelessWidget {
     final store = context.watch<BimbinganStore>();
     final daftar = store.daftar;
     return Scaffold(
-      appBar: AppBar(title: const Text('Beranda Dosen')),
+      appBar: AppBar(
+        title: const Text('Beranda Dosen'),
+        actions: [
+          IconButton(
+            tooltip: 'Notifikasi',
+            icon: const Icon(Icons.notifications_none_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LayarProfil(tampilkanTombolKembali: true),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: store.memuat && daftar.isEmpty
           ? const TampilanMemuat(keyWidget: Key('beranda-dosen-memuat'))
           : store.error != null && daftar.isEmpty
@@ -156,47 +170,6 @@ class _HalamanSlotDosen extends StatelessWidget {
                 },
               ),
             ),
-    );
-  }
-}
-
-class _HalamanProfil extends StatelessWidget {
-  const _HalamanProfil({required this.isDosen});
-
-  final bool isDosen;
-
-  @override
-  Widget build(BuildContext context) {
-    final bimbingan = context.watch<BimbinganStore>();
-    final pengaturan = context.watch<Pengaturan>();
-    return Scaffold(
-      appBar: AppBar(title: Text(isDosen ? 'Profil Dosen' : 'Profil Mahasiswa')),
-      body: ListView(
-        padding: const EdgeInsets.all(Ruang.xl),
-        children: [
-          ListTile(
-            title: const Text('Nama'),
-            subtitle: Text(isDosen ? pengaturan.nama : bimbingan.mahasiswa),
-          ),
-          if (!isDosen) ListTile(title: const Text('NIM'), subtitle: Text(bimbingan.nim)),
-          SwitchListTile(
-            title: const Text('Mode Dosen'),
-            value: pengaturan.peran == PeranPengguna.dosen,
-            onChanged: (aktif) =>
-                pengaturan.ubahPeran(aktif ? PeranPengguna.dosen : PeranPengguna.mahasiswa),
-          ),
-          SwitchListTile(
-            title: const Text('Notifikasi Perubahan Status'),
-            value: pengaturan.notifikasiStatus,
-            onChanged: pengaturan.aturNotifikasiStatus,
-          ),
-          SwitchListTile(
-            title: const Text('Pengingat Bimbingan H-1'),
-            value: pengaturan.pengingatH1,
-            onChanged: pengaturan.aturPengingatH1,
-          ),
-        ],
-      ),
     );
   }
 }
