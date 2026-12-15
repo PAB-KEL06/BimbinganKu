@@ -1,9 +1,10 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
-import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/dosen/beranda_dosen.dart';
+import 'package:bimbingan_ku/ui/dosen/kelola_slot_bimbingan.dart';
 import 'package:bimbingan_ku/ui/riwayat/riwayat_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -80,6 +81,11 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     _pengajuanTerkirim = true;
   });
 
+  void _ubahPeran(PeranPengguna peran) {
+    _pilihTab(0);
+    context.read<Pengaturan>().ubahPeran(peran);
+  }
+
   List<_TabNavigasi> _tabMahasiswa() => [
     _TabNavigasi(
       label: 'Beranda',
@@ -98,21 +104,25 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
         onPengajuanTerkirim: _kembaliKeBerandaSetelahPengajuan,
       ),
     ),
-    const _TabNavigasi(
+    _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
-      halaman: _HalamanProfil(isDosen: false),
+      halaman: _HalamanProfil(isDosen: false, onUbahPeran: _ubahPeran),
     ),
   ];
 
-  List<_TabNavigasi> _tabDosen() => const [
-    _TabNavigasi(label: 'Beranda', ikon: Icons.home_outlined, halaman: _HalamanBerandaDosen()),
+  List<_TabNavigasi> _tabDosen() => [
     _TabNavigasi(
+      label: 'Beranda',
+      ikon: Icons.home_outlined,
+      halaman: BerandaDosen(onKelolaSlot: () => _pilihTab(1), onPengaturan: () => _pilihTab(3)),
+    ),
+    const _TabNavigasi(
       label: 'Slot Saya',
       ikon: Icons.calendar_today_outlined,
-      halaman: _HalamanSlotDosen(),
+      halaman: KelolaSlotBimbingan(),
     ),
-    _TabNavigasi(
+    const _TabNavigasi(
       label: 'Riwayat',
       ikon: Icons.grid_view_rounded,
       halaman: LayarRiwayatBimbingan(bisaBukaDetail: false),
@@ -120,7 +130,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
-      halaman: _HalamanProfil(isDosen: true),
+      halaman: _HalamanProfil(isDosen: true, onUbahPeran: _ubahPeran),
     ),
   ];
 }
@@ -133,68 +143,11 @@ class _TabNavigasi {
   final Widget halaman;
 }
 
-class _HalamanBerandaDosen extends StatelessWidget {
-  const _HalamanBerandaDosen();
-
-  @override
-  Widget build(BuildContext context) {
-    final store = context.watch<BimbinganStore>();
-    final daftar = store.daftar;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Beranda Dosen')),
-      body: store.error != null && daftar.isEmpty
-          ? Center(child: Text(store.error!))
-          : daftar.isEmpty
-          ? const Center(child: Text('Belum ada pengajuan bimbingan.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: daftar.length,
-              itemBuilder: (_, i) {
-                final b = daftar[i];
-                return ListTile(
-                  title: Text(b.topik),
-                  subtitle: Text('${b.mahasiswa} • ${b.slot.tanggal}'),
-                  trailing: Text(b.status.name),
-                );
-              },
-            ),
-    );
-  }
-}
-
-class _HalamanSlotDosen extends StatelessWidget {
-  const _HalamanSlotDosen();
-
-  @override
-  Widget build(BuildContext context) {
-    final store = context.watch<SlotStore>();
-    final slot = store.daftar;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Slot Saya')),
-      body: store.error != null && slot.isEmpty
-          ? Center(child: Text(store.error!))
-          : slot.isEmpty
-          ? const Center(child: Text('Belum ada slot bimbingan.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: slot.length,
-              itemBuilder: (_, i) {
-                final s = slot[i];
-                return ListTile(
-                  title: Text('${s.tanggal} • ${s.jamMulai}-${s.jamSelesai}'),
-                  subtitle: Text(s.lokasi),
-                  trailing: Text(s.terisi ? 'Terisi' : 'Tersedia'),
-                );
-              },
-            ),
-    );
-  }
-}
-
 class _HalamanProfil extends StatelessWidget {
-  const _HalamanProfil({required this.isDosen});
+  const _HalamanProfil({required this.isDosen, required this.onUbahPeran});
 
   final bool isDosen;
+  final ValueChanged<PeranPengguna> onUbahPeran;
 
   @override
   Widget build(BuildContext context) {
@@ -207,14 +160,14 @@ class _HalamanProfil extends StatelessWidget {
         children: [
           ListTile(
             title: const Text('Nama'),
-            subtitle: Text(isDosen ? pengaturan.nama : bimbingan.mahasiswa),
+            subtitle: Text(isDosen ? bimbingan.dosen : bimbingan.mahasiswa),
           ),
           if (!isDosen) ListTile(title: const Text('NIM'), subtitle: Text(bimbingan.nim)),
           SwitchListTile(
             title: const Text('Mode Dosen'),
             value: pengaturan.peran == PeranPengguna.dosen,
             onChanged: (aktif) =>
-                pengaturan.ubahPeran(aktif ? PeranPengguna.dosen : PeranPengguna.mahasiswa),
+                onUbahPeran(aktif ? PeranPengguna.dosen : PeranPengguna.mahasiswa),
           ),
         ],
       ),

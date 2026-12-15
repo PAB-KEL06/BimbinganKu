@@ -27,6 +27,7 @@ class BimbinganKuApp extends StatelessWidget {
       defaultValue: 'Mahasiswa Contoh',
     );
     const nim = String.fromEnvironment('BIMBINGAN_NIM', defaultValue: '0000000000');
+    const dosen = String.fromEnvironment('BIMBINGAN_DOSEN', defaultValue: 'Dr. Rina Amelia');
     final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
         ? '10.0.2.2'
         : '127.0.0.1';
@@ -45,6 +46,7 @@ class BimbinganKuApp extends StatelessWidget {
             ApiBimbingan(uri, client: client),
             mahasiswa: mahasiswa,
             nim: nim,
+            dosen: dosen,
           )..muat(),
         ),
       ],
