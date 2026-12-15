@@ -14,10 +14,22 @@ const _bulan = [
   'Desember',
 ];
 
-String formatJadwal(String tanggal, String mulai, String selesai, {bool tampilkanTahun = true}) {
+String formatJadwal(
+  String tanggal,
+  String mulai,
+  String selesai, {
+  bool tampilkanTahun = true,
+  bool ringkas = false,
+}) {
   final hari = DateTime.parse(tanggal);
+  final namaHari = _hari[hari.weekday - 1];
+  final namaBulan = _bulan[hari.month - 1];
+  if (ringkas) {
+    return '${namaHari.substring(0, 3)}, ${hari.day} ${namaBulan.substring(0, 3)}'
+        ' • $mulai–$selesai';
+  }
   final tahun = tampilkanTahun ? ' ${hari.year}' : '';
-  return '${_hari[hari.weekday - 1]}, ${hari.day} ${_bulan[hari.month - 1]}$tahun'
+  return '$namaHari, ${hari.day} $namaBulan$tahun'
       ' • $mulai–$selesai WIB';
 }
 

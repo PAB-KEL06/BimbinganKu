@@ -9,7 +9,10 @@ Color latarBeranda(ThemeData tema) =>
     tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface;
 
 class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
-  const HeaderBeranda({super.key});
+  const HeaderBeranda({super.key, this.judul = 'Beranda Mahasiswa', this.aksi});
+
+  final String judul;
+  final Widget? aksi;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -19,6 +22,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
     final tema = Theme.of(context);
     final warna = tema.colorScheme;
     return AppBar(
+      automaticallyImplyLeading: false,
       backgroundColor: latarBeranda(tema),
       scrolledUnderElevation: 0,
       titleSpacing: 18,
@@ -53,7 +57,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
                 Text(
-                  'Beranda Mahasiswa',
+                  judul,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: tema.textTheme.titleLarge?.copyWith(
@@ -69,12 +73,14 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: 12),
-          child: IconButton(
-            tooltip: 'Notifikasi',
-            color: warna.primary,
-            icon: const Icon(Icons.notifications_none_rounded, size: 22),
-            onPressed: () => _bukaDaftarBimbingan(context, notifikasi: true),
-          ),
+          child:
+              aksi ??
+              IconButton(
+                tooltip: 'Notifikasi',
+                color: warna.primary,
+                icon: const Icon(Icons.notifications_none_rounded, size: 22),
+                onPressed: () => _bukaDaftarBimbingan(context, notifikasi: true),
+              ),
         ),
       ],
     );
@@ -82,16 +88,25 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class NavigasiBeranda extends StatelessWidget {
-  const NavigasiBeranda({super.key, required this.onBeranda});
+  const NavigasiBeranda({
+    super.key,
+    required this.onBeranda,
+    this.onPilihTab,
+    this.aktif = true,
+    this.padding = const EdgeInsets.fromLTRB(18, 0, 18, 64),
+  });
 
   final VoidCallback onBeranda;
+  final ValueChanged<int>? onPilihTab;
+  final bool aktif;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(18, 0, 18, 64),
+      minimum: padding,
       child: Center(
         heightFactor: 1,
         child: ConstrainedBox(
@@ -99,10 +114,12 @@ class NavigasiBeranda extends StatelessWidget {
           child: DecoratedBox(
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
-              border: Border.all(
-                color: tema.brightness == Brightness.light
-                    ? Warna.garis
-                    : tema.colorScheme.outlineVariant,
+              border: Border(
+                top: BorderSide(
+                  color: tema.brightness == Brightness.light
+                      ? Warna.garis
+                      : tema.colorScheme.outlineVariant,
+                ),
               ),
             ),
             child: BottomNavigationBar(
@@ -120,20 +137,26 @@ class NavigasiBeranda extends StatelessWidget {
                 BottomNavigationBarItem(icon: Icon(Icons.grid_view_rounded), label: 'Riwayat'),
                 BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), label: 'Profil'),
               ],
-              onTap: (indeks) {
-                switch (indeks) {
-                  case 0:
-                    onBeranda();
-                  case 1:
-                    _bukaDaftarBimbingan(context);
-                  case 2:
-                    final store = context.read<BimbinganStore>();
-                    _bukaPanel(context, 'Profil Mahasiswa', [
-                      ListTile(title: const Text('Nama'), subtitle: Text(store.mahasiswa)),
-                      ListTile(title: const Text('NIM'), subtitle: Text(store.nim)),
-                    ]);
-                }
-              },
+              onTap: !aktif
+                  ? null
+                  : onPilihTab ??
+                        (indeks) {
+                          switch (indeks) {
+                            case 0:
+                              onBeranda();
+                            case 1:
+                              _bukaDaftarBimbingan(context);
+                            case 2:
+                              final store = context.read<BimbinganStore>();
+                              _bukaPanel(context, 'Profil Mahasiswa', [
+                                ListTile(
+                                  title: const Text('Nama'),
+                                  subtitle: Text(store.mahasiswa),
+                                ),
+                                ListTile(title: const Text('NIM'), subtitle: Text(store.nim)),
+                              ]);
+                          }
+                        },
             ),
           ),
         ),
