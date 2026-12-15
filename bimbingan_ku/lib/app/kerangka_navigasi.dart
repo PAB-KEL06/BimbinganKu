@@ -38,23 +38,55 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       child: Scaffold(
         backgroundColor: latarBeranda(tema),
         body: tab[indeksAktif].halaman,
-        bottomNavigationBar: BottomNavBimbingan(
-          items: [for (final t in tab) NavItemBimbingan(label: t.label, icon: t.ikon)],
-          currentIndex: indeksAktif,
-          onTap: (baru) => setState(() => _indeks = baru),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: tema.brightness == Brightness.light
+                      ? Warna.garis
+                      : tema.colorScheme.outlineVariant,
+                ),
+              ),
+            ),
+            child: BottomNavigationBar(
+              type: BottomNavigationBarType.fixed,
+              elevation: 0,
+              backgroundColor: latarBeranda(tema),
+              currentIndex: indeksAktif,
+              iconSize: 20,
+              selectedFontSize: 11,
+              unselectedFontSize: 11,
+              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+              selectedItemColor: tema.colorScheme.primary,
+              unselectedItemColor: tema.colorScheme.onSurfaceVariant,
+              items: [
+                for (final t in tab) BottomNavigationBarItem(icon: Icon(t.ikon), label: t.label),
+              ],
+              onTap: _pilihTab,
+            ),
+          ),
         ),
       ),
     );
   }
 
-  List<_TabNavigasi> _tabMahasiswa() => const [
+  void _pilihTab(int indeks) => setState(() => _indeks = indeks);
+
+  List<_TabNavigasi> _tabMahasiswa() => [
     _TabNavigasi(
       label: 'Beranda',
       ikon: Icons.home_outlined,
-      halaman: BerandaMahasiswa(tampilkanNavigasi: false),
+      halaman: BerandaMahasiswa(tampilkanNavigasi: false, onPilihTab: _pilihTab),
     ),
-    _TabNavigasi(label: 'Riwayat', ikon: Icons.grid_view_rounded, halaman: LayarRiwayatBimbingan()),
-    _TabNavigasi(
+    const _TabNavigasi(
+      label: 'Riwayat',
+      ikon: Icons.grid_view_rounded,
+      halaman: LayarRiwayatBimbingan(),
+    ),
+    const _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
       halaman: LayarProfil(),

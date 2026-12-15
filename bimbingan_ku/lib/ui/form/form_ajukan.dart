@@ -2,11 +2,19 @@ import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/state/slot_store.dart';
+import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/form/bidang_ajukan.dart';
+import 'package:bimbingan_ku/ui/form/kesiapan_bimbingan.dart';
+import 'package:bimbingan_ku/ui/form/pilihan_jadwal.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class FormAjukan extends StatefulWidget {
-  const FormAjukan({super.key});
+  const FormAjukan({super.key, this.onPilihTab});
+
+  final ValueChanged<int>? onPilihTab;
 
   @override
   State<FormAjukan> createState() => _FormAjukanState();
@@ -14,33 +22,58 @@ class FormAjukan extends StatefulWidget {
 
 class _FormAjukanState extends State<FormAjukan> {
   final _form = GlobalKey<FormState>();
-  final _pilihanSlot = GlobalKey<FormFieldState<int>>();
+  final _bidangTopik = GlobalKey<FormFieldState<String>>();
   final _topik = TextEditingController();
   final _tautan = TextEditingController();
+  String? _dosen;
+  int? _idSlot;
+  bool _validasiAktif = false;
   bool _mengirim = false;
   String? _error;
 
-  Future<void> _kirim() async {
-    if (_mengirim || !_form.currentState!.validate()) return;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<SlotStore>().muat();
+    });
+  }
+
+  Future<void> _kirim(Slot? slot) async {
+    if (_mengirim) return;
+    setState(() => _validasiAktif = true);
+    final slotValid =
+        slot != null && jadwalBelumBerakhir(slot.tanggal, slot.jamSelesai, DateTime.now());
+    final formValid = _form.currentState!.validate();
+    if (!formValid || !slotValid) {
+      if (_bidangTopik.currentState!.hasError) {
+        Scrollable.ensureVisible(_bidangTopik.currentContext!, alignment: 0.4);
+      }
+      return;
+    }
+
     final store = context.read<BimbinganStore>();
+    final slotStore = context.read<SlotStore>();
+    final tautan = _tautan.text.trim();
+    FocusScope.of(context).unfocus();
     setState(() {
       _mengirim = true;
       _error = null;
     });
     try {
       await store.ajukan(
-        slotId: _pilihanSlot.currentState!.value!,
+        slotId: slot.id,
         topik: _topik.text.trim(),
-        tautanDokumen: _tautan.text.trim().isEmpty ? null : _tautan.text.trim(),
+        tautanDokumen: tautan.isEmpty ? null : tautan,
       );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.pesan);
-      if (e.statusCode == 409) {
-        _pilihanSlot.currentState?.didChange(null);
-        await store.muat();
-      }
+      setState(() {
+        _error = e.pesan;
+        if (e.statusCode == 409) _idSlot = null;
+      });
+      if (e.statusCode == 409) await slotStore.muat();
       if (mounted) setState(() => _mengirim = false);
     }
   }
@@ -55,9 +88,22 @@ class _FormAjukanState extends State<FormAjukan> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<BimbinganStore>();
+    final slotStore = context.watch<SlotStore>();
     final sekarang = DateTime.now();
-    final slotTersedia = store.slotTersedia
-        .where((slot) => jadwalBelumBerakhir(slot.tanggal, slot.jamSelesai, sekarang))
+    final terpakai = {
+      for (final bimbingan in store.daftar)
+        if (switch (bimbingan.status) {
+          StatusBimbingan.diajukan || StatusBimbingan.disetujui || StatusBimbingan.selesai => true,
+          _ => false,
+        })
+          bimbingan.slotId,
+    };
+    final tersedia = slotStore.slotTerbuka
+        .where(
+          (slot) =>
+              !terpakai.contains(slot.id) &&
+              jadwalBelumBerakhir(slot.tanggal, slot.jamSelesai, sekarang),
+        )
         .toList();
     final dipilih = _pilihanSlot.currentState?.value;
     // Pertahankan nilai dropdown selama animasi kembali setelah slot berhasil dipesan.
@@ -70,9 +116,28 @@ class _FormAjukanState extends State<FormAjukan> {
     return PopScope(
       canPop: !_mengirim,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Ajukan Bimbingan')),
+        backgroundColor: latarBeranda(tema),
+        appBar: HeaderBeranda(
+          judul: 'Ajukan Bimbingan',
+          aksi: TextButton(
+            onPressed: _mengirim ? null : () => Navigator.of(context).maybePop(),
+            child: const Text('‹ Kembali'),
+          ),
+        ),
+        bottomNavigationBar: NavigasiBeranda(
+          onBeranda: () => Navigator.of(context).pop(),
+          onPilihTab: widget.onPilihTab == null
+              ? null
+              : (indeks) {
+                  Navigator.of(context).pop();
+                  widget.onPilihTab!(indeks);
+                },
+          aktif: !_mengirim,
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+        ),
         body: SafeArea(
-          child: Center(
+          child: Align(
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 600),
               child: Form(
@@ -86,28 +151,19 @@ class _FormAjukanState extends State<FormAjukan> {
                         onPressed: _mengirim || store.memuat ? null : store.muat,
                         child: const Text('Muat ulang slot'),
                       ),
-                    ] else ...[
-                      DropdownButtonFormField<int>(
-                        key: _pilihanSlot,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Slot bimbingan',
-                          border: OutlineInputBorder(),
+                      BidangAjukan(
+                        label: 'Topik Bimbingan *',
+                        input: TextFormField(
+                          key: _bidangTopik,
+                          controller: _topik,
+                          readOnly: _mengirim,
+                          textInputAction: TextInputAction.next,
+                          autovalidateMode: _validasiAktif
+                              ? AutovalidateMode.onUserInteraction
+                              : null,
+                          decoration: dekorasiAjukan(tema, petunjuk: 'Tulis topik bimbingan'),
+                          validator: (nilai) => nilai!.trim().isEmpty ? 'Topik wajib diisi' : null,
                         ),
-                        items: [
-                          for (final slot in slotTersedia)
-                            DropdownMenuItem(
-                              value: slot.id,
-                              child: Text(
-                                '${slot.dosen}\n'
-                                '${formatJadwal(slot.tanggal, slot.jamMulai, slot.jamSelesai)}',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                        ],
-                        onChanged: _mengirim ? null : (_) {},
-                        validator: (nilai) => nilai == null ? 'Pilih slot bimbingan.' : null,
                       ),
                       const SizedBox(height: Ruang.l),
                       TextFormField(
@@ -117,7 +173,6 @@ class _FormAjukanState extends State<FormAjukan> {
                           labelText: 'Topik Bimbingan',
                           border: OutlineInputBorder(),
                         ),
-                        validator: (nilai) => nilai!.trim().isEmpty ? 'Isi topik bimbingan.' : null,
                       ),
                       const SizedBox(height: Ruang.l),
                       TextFormField(
@@ -128,7 +183,18 @@ class _FormAjukanState extends State<FormAjukan> {
                           labelText: 'Tautan Dokumen (opsional)',
                           border: OutlineInputBorder(),
                         ),
-                        validator: _validasiTautan,
+                      if (_error case final pesan?)
+                        Text(pesan, style: TextStyle(color: tema.colorScheme.error)),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          textStyle: tema.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        onPressed: aktif && tersedia.isNotEmpty ? () => _kirim(slot) : null,
+                        child: Text(_mengirim ? 'Mengirim…' : 'Kirim Pengajuan'),
                       ),
                     ],
                     if (_error ?? store.error case final pesan?) ...[
@@ -149,14 +215,4 @@ class _FormAjukanState extends State<FormAjukan> {
       ),
     );
   }
-}
-
-String? _validasiTautan(String? nilai) {
-  final teks = nilai!.trim();
-  if (teks.isEmpty) return null;
-  final uri = Uri.tryParse(teks);
-  if (uri != null && (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty) {
-    return null;
-  }
-  return 'Gunakan tautan http atau https.';
 }
