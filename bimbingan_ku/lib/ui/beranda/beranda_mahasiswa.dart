@@ -13,9 +13,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class BerandaMahasiswa extends StatefulWidget {
-  const BerandaMahasiswa({super.key, this.tampilkanNavigasi = true});
+  const BerandaMahasiswa({super.key, this.tampilkanNavigasi = true, this.onPilihTab});
 
   final bool tampilkanNavigasi;
+  final ValueChanged<int>? onPilihTab;
 
   @override
   State<BerandaMahasiswa> createState() => _BerandaMahasiswaState();
@@ -38,7 +39,7 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
   }
 
   Future<void> _bukaForm() async {
-    final rute = MaterialPageRoute<bool>(builder: (_) => const FormAjukan());
+    final rute = MaterialPageRoute<bool>(builder: (_) => FormAjukan(onPilihTab: widget.onPilihTab));
     final terkirim = await Navigator.of(context).push(rute);
     if (terkirim != true) return;
     await rute.completed;

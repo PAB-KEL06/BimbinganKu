@@ -131,15 +131,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ajukan Bimbingan'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.text('Ruang 1'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Dosen 1').last);
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, 'Revisi Bab 3');
 
     final kirim = find.text('Kirim Pengajuan');
+    await tester.enterText(find.byType(TextFormField).first, '   ');
+    await tester.ensureVisible(kirim);
     await tester.tap(kirim);
     await tester.pumpAndSettle();
+    expect(find.text('Topik wajib diisi'), findsOneWidget);
+    expect(percobaan, 0);
+
+    await tester.enterText(find.byType(TextFormField).first, '  Revisi Bab 3  ');
+    await tester.ensureVisible(kirim);
+    await tester.tap(kirim);
+    await tester.pumpAndSettle();
+    expect(find.text('Topik wajib diisi'), findsNothing);
     expect(find.text('Server sedang sibuk'), findsOneWidget);
     expect(find.byType(BannerPengajuan), findsNothing);
 

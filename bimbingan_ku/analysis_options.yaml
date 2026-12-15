@@ -9,3 +9,4 @@ formatter:
 analyzer:
   exclude:
     - build/**
+    - android/**

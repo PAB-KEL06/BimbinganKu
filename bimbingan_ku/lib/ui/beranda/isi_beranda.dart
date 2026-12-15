@@ -82,9 +82,11 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
 }
 
 class KartuTindakLanjut extends StatelessWidget {
-  const KartuTindakLanjut({super.key, required this.bimbingan});
+  const KartuTindakLanjut({super.key, required this.bimbingan, this.judul, this.aktif = true});
 
   final Bimbingan? bimbingan;
+  final String? judul;
+  final bool aktif;
 
   @override
   Widget build(BuildContext context) {
@@ -94,10 +96,34 @@ class KartuTindakLanjut extends StatelessWidget {
     }
 
     final store = context.watch<BimbinganStore>();
+    final tema = Theme.of(context);
+    final selesai = item.tindakLanjut.where((butir) => butir.selesai).length;
+    final total = item.tindakLanjut.length;
+    final judulKartu = judul;
     return _PanelBeranda(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (judulKartu != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    judulKartu,
+                    style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    '$selesai dari $total selesai',
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           for (final (indeks, butir) in item.tindakLanjut.indexed)
             CheckboxListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: Ruang.l),
@@ -111,15 +137,20 @@ class KartuTindakLanjut extends StatelessWidget {
               controlAffinity: ListTileControlAffinity.leading,
               title: Text(butir.teks),
               value: butir.selesai,
-              onChanged: store.menyimpan || store.memuat
+              onChanged: !aktif || store.menyimpan || store.memuat
                   ? null
                   : (nilai) async {
                       try {
-                        await store.centangTindakLanjut(
+                        final tersimpan = await store.centangTindakLanjut(
                           id: item.id,
                           butir: indeks,
                           selesai: nilai!,
                         );
+                        if (!tersimpan && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(store.error ?? 'Tindak lanjut gagal disimpan.')),
+                          );
+                        }
                       } on ApiException catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(
