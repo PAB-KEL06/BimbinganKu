@@ -1,0 +1,136 @@
+import 'package:bimbingan_ku/data/models/bimbingan.dart';
+import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/detail/isi_detail_bimbingan.dart';
+import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+class DetailBimbingan extends StatefulWidget {
+  const DetailBimbingan({super.key, required this.id, this.indeksTab = 0, this.onPilihTab});
+
+  final int id;
+  final int indeksTab;
+  final ValueChanged<int>? onPilihTab;
+
+  @override
+  State<DetailBimbingan> createState() => _DetailBimbinganState();
+}
+
+class _DetailBimbinganState extends State<DetailBimbingan> {
+  bool _membatalkan = false;
+  String? _errorPembatalan;
+
+  Future<void> _batalkan(BimbinganStore store) async {
+    if (_membatalkan || store.memuat || store.menyimpan) return;
+    setState(() {
+      _membatalkan = true;
+      _errorPembatalan = null;
+    });
+    final berhasil = await store.batalkan(widget.id);
+    if (!mounted) return;
+    setState(() {
+      _membatalkan = false;
+      if (!berhasil) _errorPembatalan = store.error ?? 'Pengajuan gagal dibatalkan. Coba lagi.';
+    });
+  }
+
+  Future<void> _ajukanUlang(Bimbingan bimbingan, String? dosen) async {
+    final navigator = Navigator.of(context);
+    final rute = MaterialPageRoute<bool>(
+      builder: (_) => FormAjukan(
+        topikAwal: bimbingan.topik,
+        tautanAwal: bimbingan.tautanDokumen,
+        dosenAwal: dosen,
+        onPilihTab: widget.onPilihTab == null ? null : _pindahTab,
+      ),
+    );
+    final terkirim = await navigator.push(rute);
+    if (terkirim != true) return;
+    await rute.completed;
+    if (mounted) navigator.pop(true);
+  }
+
+  void _pindahTab(int indeks) {
+    Navigator.of(context).pop();
+    widget.onPilihTab!(indeks);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<BimbinganStore>();
+    final bimbingan = store.daftar
+        .where((item) => item.id == widget.id && item.nim == store.nim)
+        .firstOrNull;
+    final dosen = store.slot.where((item) => item.id == bimbingan?.slotId).firstOrNull?.dosen;
+    final tema = Theme.of(context);
+    final status = bimbingan?.status;
+    final error = status == StatusBimbingan.diajukan
+        ? _errorPembatalan ?? store.error
+        : store.error;
+
+    return Scaffold(
+      backgroundColor: latarBeranda(tema),
+      appBar: HeaderBeranda(
+        judul: 'Detail Bimbingan',
+        aksi: TextButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+          child: const Text('‹ Kembali'),
+        ),
+      ),
+      bottomNavigationBar: NavigasiBeranda(
+        indeksAktif: widget.indeksTab,
+        onBeranda: () => Navigator.of(context).pop(),
+        onPilihTab: widget.onPilihTab == null ? null : _pindahTab,
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: RefreshIndicator(
+              onRefresh: () async {
+                setState(() => _errorPembatalan = null);
+                await store.muat();
+              },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
+                children: [
+                  if (bimbingan == null && store.memuat)
+                    const Center(child: CircularProgressIndicator())
+                  else if (bimbingan == null && error == null)
+                    const Text('Detail bimbingan tidak tersedia.')
+                  else if (bimbingan != null)
+                    IsiDetailBimbingan(
+                      bimbingan: bimbingan,
+                      dosen: dosen,
+                      membatalkan: _membatalkan,
+                      onBatalkan: store.memuat || store.menyimpan || _membatalkan
+                          ? null
+                          : () => _batalkan(store),
+                      onAjukanUlang: () => _ajukanUlang(bimbingan, dosen),
+                    ),
+                  if (error != null) ...[
+                    const SizedBox(height: 8),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(error, style: TextStyle(color: tema.colorScheme.error)),
+                    ),
+                    if (bimbingan == null)
+                      TextButton(
+                        onPressed: store.memuat ? null : store.muat,
+                        child: const Text('Coba lagi'),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -5,6 +5,7 @@ import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/baris_tindak_lanjut.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -31,10 +32,11 @@ class BannerPengajuan extends StatelessWidget {
 }
 
 class KartuBimbinganBerikutnya extends StatelessWidget {
-  const KartuBimbinganBerikutnya({super.key, required this.bimbingan, this.dosen});
+  const KartuBimbinganBerikutnya({super.key, required this.bimbingan, this.dosen, this.onTap});
 
   final Bimbingan? bimbingan;
   final String? dosen;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +50,7 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
     final teksIsi = tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
     return Card.outlined(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       color: tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -57,29 +60,32 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
               : tema.colorScheme.outlineVariant,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              dosen ?? item.topik,
-              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              formatJadwal(
-                jadwal.tanggal,
-                jadwal.jamMulai,
-                jadwal.jamSelesai,
-                tampilkanTahun: DateTime.parse(jadwal.tanggal).year != tahunWib,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dosen ?? item.topik,
+                style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
-              style: teksIsi,
-            ),
-            Text(jadwal.lokasi, style: teksIsi),
-            const SizedBox(height: 6),
-            ChipStatusBimbingan(status: item.status),
-          ],
+              const SizedBox(height: 3),
+              Text(
+                formatJadwal(
+                  jadwal.tanggal,
+                  jadwal.jamMulai,
+                  jadwal.jamSelesai,
+                  tampilkanTahun: DateTime.parse(jadwal.tanggal).year != tahunWib,
+                ),
+                style: teksIsi,
+              ),
+              Text(jadwal.lokasi, style: teksIsi),
+              const SizedBox(height: 6),
+              ChipStatusBimbingan(status: item.status),
+            ],
+          ),
         ),
       ),
     );
@@ -154,18 +160,9 @@ class KartuTindakLanjut extends StatelessWidget {
               ),
             ),
           for (final (indeks, butir) in item.tindakLanjut.indexed)
-            CheckboxListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              dense: true,
-              minTileHeight: 32,
-              minVerticalPadding: 3,
-              horizontalTitleGap: 8,
-              checkboxScaleFactor: 0.88,
-              checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(butir.teks),
-              value: butir.selesai,
+            BarisTindakLanjut(
+              teks: butir.teks,
+              selesai: butir.selesai,
               onChanged: !aktif || store.menyimpan || store.memuat
                   ? null
                   : (nilai) async {

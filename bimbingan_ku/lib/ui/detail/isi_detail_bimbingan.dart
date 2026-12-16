@@ -1,0 +1,146 @@
+import 'package:bimbingan_ku/app/format_jadwal.dart';
+import 'package:bimbingan_ku/app/tema.dart';
+import 'package:bimbingan_ku/data/models/bimbingan.dart';
+import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:material_ui/material_ui.dart';
+
+class IsiDetailBimbingan extends StatelessWidget {
+  const IsiDetailBimbingan({
+    super.key,
+    required this.bimbingan,
+    required this.dosen,
+    required this.membatalkan,
+    required this.onBatalkan,
+    required this.onAjukanUlang,
+  });
+
+  final Bimbingan bimbingan;
+  final String? dosen;
+  final bool membatalkan;
+  final VoidCallback? onBatalkan;
+  final VoidCallback onAjukanUlang;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final jadwal = bimbingan.slot;
+    final status = bimbingan.status;
+    final alasan = bimbingan.alasanTolak?.trim();
+    final (judulStatus, pesanStatus) = switch (status) {
+      StatusBimbingan.diajukan => (
+        'Menunggu persetujuan dosen',
+        'Status akan berubah setelah dosen menyetujui atau menolak.',
+      ),
+      StatusBimbingan.disetujui => (
+        'Bimbingan disetujui',
+        'Bimbingan berlangsung sesuai jadwal dan lokasi yang tertera.',
+      ),
+      StatusBimbingan.ditolak => (
+        'Pengajuan ditolak',
+        alasan == null || alasan.isEmpty
+            ? 'Alasan penolakan tidak tersedia.'
+            : 'Alasan dosen: $alasan',
+      ),
+      StatusBimbingan.dibatalkan => ('Pengajuan dibatalkan', 'Slot bimbingan sudah dilepas.'),
+      StatusBimbingan.selesai => ('Bimbingan selesai', 'Pertemuan bimbingan telah selesai.'),
+    };
+    final (aksen, _) = warnaStatus(status.name);
+    final gayaAksi = tema.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
+    final bentukAksi = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ChipStatusBimbingan(status: status),
+        ),
+        Text(
+          'Bimbingan ${bimbingan.id.toString().padLeft(2, '0')} – ${bimbingan.topik}',
+          style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        _KartuInfo(
+          judul: 'Jadwal',
+          isi: formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai),
+        ),
+        _KartuInfo(judul: 'Lokasi', isi: jadwal.lokasi),
+        _KartuInfo(judul: 'Dosen Pembimbing', isi: dosen ?? 'Data dosen tidak tersedia.'),
+        _KartuInfo(judul: 'Topik', isi: bimbingan.topik),
+        _KartuInfo(
+          judul: 'Tautan Dokumen',
+          isi: bimbingan.tautanDokumen ?? 'Belum ada tautan dokumen.',
+          bisaDisalin: bimbingan.tautanDokumen != null,
+        ),
+        Semantics(
+          liveRegion: true,
+          child: _KartuInfo(judul: judulStatus, isi: pesanStatus, aksen: aksen),
+        ),
+        if (status == StatusBimbingan.diajukan)
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              shape: bentukAksi,
+              textStyle: gayaAksi,
+            ),
+            onPressed: onBatalkan,
+            child: Text(membatalkan ? 'Membatalkan…' : 'Batalkan Pengajuan'),
+          ),
+        if (status == StatusBimbingan.ditolak)
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              shape: bentukAksi,
+              textStyle: gayaAksi,
+            ),
+            onPressed: onAjukanUlang,
+            child: const Text('Ajukan Ulang'),
+          ),
+      ],
+    );
+  }
+}
+
+class _KartuInfo extends StatelessWidget {
+  const _KartuInfo({required this.judul, required this.isi, this.aksen, this.bisaDisalin = false});
+
+  final String judul;
+  final String isi;
+  final Color? aksen;
+  final bool bisaDisalin;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final warna = tema.colorScheme;
+    final terang = tema.brightness == Brightness.light;
+    final gayaIsi = tema.textTheme.bodySmall?.copyWith(color: warna.onSurfaceVariant);
+
+    return Card.outlined(
+      margin: EdgeInsets.zero,
+      color: terang ? Warna.latar : warna.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: terang ? aksen ?? warna.outlineVariant : warna.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(
+              judul,
+              style: tema.textTheme.titleSmall?.copyWith(
+                color: terang ? aksen : warna.onSurface,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (bisaDisalin) SelectableText(isi, style: gayaIsi) else Text(isi, style: gayaIsi),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -17,20 +17,21 @@ const _bulan = [
 String formatJadwal(
   String tanggal,
   String mulai,
-  String selesai, {
+  String? selesai, {
   bool tampilkanTahun = true,
   bool ringkas = false,
 }) {
   final hari = DateTime.parse(tanggal);
   final namaHari = _hari[hari.weekday - 1];
   final namaBulan = _bulan[hari.month - 1];
+  final jam = selesai == null ? mulai : '$mulai–$selesai';
   if (ringkas) {
     return '${namaHari.substring(0, 3)}, ${hari.day} ${namaBulan.substring(0, 3)}'
-        ' • $mulai–$selesai';
+        ' • $jam';
   }
   final tahun = tampilkanTahun ? ' ${hari.year}' : '';
   return '$namaHari, ${hari.day} $namaBulan$tahun'
-      ' • $mulai–$selesai WIB';
+      ' • $jam WIB';
 }
 
 bool jadwalBelumBerakhir(String tanggal, String selesai, DateTime sekarang) {
