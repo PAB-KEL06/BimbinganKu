@@ -118,7 +118,6 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       label: 'Riwayat',
       ikon: Icons.grid_view_rounded,
       halaman: LayarRiwayatBimbinganDosen(),
-      halaman: LayarRiwayatBimbingan(bisaBukaDetail: false),
     ),
     _TabNavigasi(
       label: 'Profil',

@@ -1,11 +1,11 @@
+import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
-import 'package:bimbingan_ku/ui/widgets/widgets.dart';
-import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/catatan/catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/detail/detail_bimbingan.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -117,7 +117,6 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
         padding: Ruang.daftar,
         itemCount: tampil.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (_, i) => KartuBimbingan(bimbingan: tampil[i]),
         itemBuilder: (_, i) => _KartuRiwayat(
           bimbingan: tampil[i],
           onTap: widget.bisaBukaDetail ? () => _bukaBimbingan(tampil[i]) : null,
@@ -179,25 +178,6 @@ class _KartuRiwayat extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SkeletonRiwayat extends StatelessWidget {
-  const _SkeletonRiwayat();
-
-  @override
-  Widget build(BuildContext context) {
-    final warna = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ListView.separated(
-      key: const Key('riwayat-memuat'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: 3,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (_, _) => Container(
-        height: 84,
-        decoration: BoxDecoration(color: warna, borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

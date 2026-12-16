@@ -4,8 +4,8 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
-import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:bimbingan_ku/ui/widgets/baris_tindak_lanjut.dart';
+import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -54,24 +54,10 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: permukaanAplikasi(tema),
       clipBehavior: Clip.antiAlias,
-      color: tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: garisAplikasi(tema)),
       ),
-      child: Padding(
-        padding: Ruang.isiKartu,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(dosen ?? item.topik, style: tema.textTheme.titleSmall),
-            const SizedBox(height: 3),
-            Text(
-              formatJadwal(
-                jadwal.tanggal,
-                jadwal.jamMulai,
-                jadwal.jamSelesai,
-                tampilkanTahun: DateTime.parse(jadwal.tanggal).year != tahunWib,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -148,18 +134,6 @@ class KartuTindakLanjut extends StatelessWidget {
               ),
             ),
           for (final (indeks, butir) in item.tindakLanjut.indexed)
-            CheckboxListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: Ruang.l),
-              dense: true,
-              minTileHeight: 32,
-              minVerticalPadding: 3,
-              horizontalTitleGap: 8,
-              checkboxScaleFactor: 0.88,
-              checkboxShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: Text(butir.teks),
-              value: butir.selesai,
             BarisTindakLanjut(
               teks: butir.teks,
               selesai: butir.selesai,
