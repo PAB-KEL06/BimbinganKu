@@ -3,9 +3,9 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
-import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/catatan/catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/detail/detail_bimbingan.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -75,7 +75,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            padding: const EdgeInsets.symmetric(horizontal: Ruang.xl, vertical: Ruang.m),
             child: Row(
               children: [
                 for (final opsi in FilterRiwayat.values) ...[
@@ -84,7 +84,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
                     selected: _filter == opsi,
                     onSelected: (_) => setState(() => _filter = opsi),
                   ),
-                  if (opsi != FilterRiwayat.values.last) const SizedBox(width: 8),
+                  if (opsi != FilterRiwayat.values.last) const SizedBox(width: Ruang.m),
                 ],
               ],
             ),
@@ -97,30 +97,16 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
 
   Widget _isi(BuildContext context, BimbinganStore store, List<Bimbingan> tampil) {
     if (store.memuat && store.daftar.isEmpty) {
-      return const _SkeletonRiwayat();
+      return const TampilanMemuat(keyWidget: Key('riwayat-memuat'));
     }
     if (store.error != null && store.daftar.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(store.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: store.muat, child: const Text('Coba lagi')),
-            ],
-          ),
-        ),
-      );
+      return TampilanError(pesan: store.error!, onCobaLagi: store.muat);
     }
     if (tampil.isEmpty) {
-      return Center(
-        child: Text(
-          _filter == FilterRiwayat.semua
-              ? 'Belum ada riwayat bimbingan.'
-              : 'Tidak ada riwayat pada filter ${_filter.label}.',
-        ),
+      return TampilanKosong(
+        pesan: _filter == FilterRiwayat.semua
+            ? 'Belum ada riwayat bimbingan.'
+            : 'Tidak ada riwayat pada filter ${_filter.label}.',
       );
     }
 
@@ -128,7 +114,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
       onRefresh: store.muat,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: Ruang.daftar,
         itemCount: tampil.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) => _KartuRiwayat(
@@ -192,25 +178,6 @@ class _KartuRiwayat extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SkeletonRiwayat extends StatelessWidget {
-  const _SkeletonRiwayat();
-
-  @override
-  Widget build(BuildContext context) {
-    final warna = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ListView.separated(
-      key: const Key('riwayat-memuat'),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-      itemCount: 3,
-      separatorBuilder: (_, _) => const SizedBox(height: 10),
-      itemBuilder: (_, _) => Container(
-        height: 84,
-        decoration: BoxDecoration(color: warna, borderRadius: BorderRadius.circular(14)),
       ),
     );
   }

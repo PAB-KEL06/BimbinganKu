@@ -2,11 +2,12 @@ import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-Color latarBeranda(ThemeData tema) =>
-    tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface;
+/// Kompatibel untuk pemanggil lama; warna diambil dari tema terpusat.
+Color latarBeranda(ThemeData tema) => latarAplikasi(tema);
 
 class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
   const HeaderBeranda({
@@ -37,7 +38,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
       automaticallyImplyLeading: false,
       backgroundColor: latarBeranda(tema),
       scrolledUnderElevation: 0,
-      titleSpacing: 18,
+      titleSpacing: Ruang.tepi,
       title: Row(
         children: [
           Container(
@@ -48,13 +49,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
               color: warna.primary,
               borderRadius: BorderRadius.circular(11),
             ),
-            child: Text(
-              'BK',
-              style: tema.textTheme.labelMedium?.copyWith(
-                color: warna.onPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+            child: Text('BK', style: tema.textTheme.labelMedium?.copyWith(color: warna.onPrimary)),
           ),
           const SizedBox(width: 9),
           Flexible(
@@ -63,10 +58,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 Text(
                   'BimbinganKu',
-                  style: tema.textTheme.labelLarge?.copyWith(
-                    color: warna.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: tema.textTheme.titleSmall?.copyWith(color: warna.primary),
                 ),
                 if (sesuaikanJudul)
                   FittedBox(
@@ -140,9 +132,8 @@ class NavigasiBeranda extends StatelessWidget {
               backgroundColor: latarBeranda(tema),
               currentIndex: indeksAktif,
               iconSize: 18,
-              selectedFontSize: 11,
-              unselectedFontSize: 11,
-              selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700),
+              selectedLabelStyle: labelNavigasi(tema, aktif: true),
+              unselectedLabelStyle: labelNavigasi(tema, aktif: false),
               selectedItemColor: tema.colorScheme.primary,
               unselectedItemColor: tema.colorScheme.onSurfaceVariant,
               items: const [
