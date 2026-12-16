@@ -13,9 +13,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class FormAjukan extends StatefulWidget {
-  const FormAjukan({super.key, this.onPilihTab});
+  const FormAjukan({super.key, this.onPilihTab, this.topikAwal, this.tautanAwal, this.dosenAwal});
 
   final ValueChanged<int>? onPilihTab;
+  final String? topikAwal;
+  final String? tautanAwal;
+  final String? dosenAwal;
 
   @override
   State<FormAjukan> createState() => _FormAjukanState();
@@ -24,8 +27,8 @@ class FormAjukan extends StatefulWidget {
 class _FormAjukanState extends State<FormAjukan> {
   final _form = GlobalKey<FormState>();
   final _bidangTopik = GlobalKey<FormFieldState<String>>();
-  final _topik = TextEditingController();
-  final _tautan = TextEditingController();
+  late final _topik = TextEditingController(text: widget.topikAwal);
+  late final _tautan = TextEditingController(text: widget.tautanAwal);
   String? _dosen;
   int? _idSlot;
   bool _validasiAktif = false;
@@ -35,14 +38,16 @@ class _FormAjukanState extends State<FormAjukan> {
   @override
   void initState() {
     super.initState();
+    _dosen = widget.dosenAwal;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<SlotStore>().muat();
     });
   }
 
-  Future<void> _kirim(Slot? slot) async {
+  Future<void> _kirim(List<Slot> jadwal) async {
     if (_mengirim) return;
     setState(() => _validasiAktif = true);
+    final slot = jadwal.where((item) => item.id == _idSlot).firstOrNull;
     final slotValid =
         slot != null && jadwalBelumBerakhir(slot.tanggal, slot.jamSelesai, DateTime.now());
     final formValid = _form.currentState!.validate();
@@ -239,7 +244,7 @@ class _FormAjukanState extends State<FormAjukan> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
-                        onPressed: aktif && tersedia.isNotEmpty ? () => _kirim(slot) : null,
+                        onPressed: aktif && tersedia.isNotEmpty ? () => _kirim(jadwal) : null,
                         child: Text(_mengirim ? 'Mengirim…' : 'Kirim Pengajuan'),
                       ),
                     ],
