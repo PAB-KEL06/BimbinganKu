@@ -6,7 +6,6 @@ import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/riwayat_bimbingan_dosen.dart';
 import 'package:bimbingan_ku/ui/riwayat/riwayat_bimbingan.dart';
-import 'package:bimbingan_ku/ui/widgets/bottom_nav_bimbingan.dart';
 import 'package:bimbingan_ku/ui/widgets/tampilan_state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
