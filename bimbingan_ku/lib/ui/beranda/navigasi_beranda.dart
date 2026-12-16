@@ -60,12 +60,6 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
                   'BimbinganKu',
                   style: tema.textTheme.titleSmall?.copyWith(color: warna.primary),
                 ),
-                Text(
-                  judul,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: tema.textTheme.titleLarge,
-                ),
                 if (sesuaikanJudul)
                   FittedBox(
                     fit: BoxFit.scaleDown,
