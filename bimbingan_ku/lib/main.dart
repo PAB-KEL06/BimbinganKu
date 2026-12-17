@@ -120,6 +120,15 @@ class BimbinganKuApp extends StatelessWidget {
               SlotStore(SlotService(uri, client: client, token: token, tidakSah: tidakSah))..muat(),
         ),
         ChangeNotifierProvider(
+          create: (context) => BimbinganStore(
+            ApiBimbingan(uri, client: client, token: token, tidakSah: tidakSah),
+            mahasiswa: mahasiswa,
+            nim: nim,
+            pemeriksa: notifikasi == null
+                ? null
+                : PemeriksaNotifikasi(notifikasi!, context.read<Pengaturan>()),
+            dosen: dosen,
+          )..muat(),
           create: (_) {
             final penjaga = layanan == null
                 ? null
