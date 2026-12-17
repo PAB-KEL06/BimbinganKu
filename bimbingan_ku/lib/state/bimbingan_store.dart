@@ -4,6 +4,7 @@ import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/models/tindak_lanjut.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_contoh.dart';
+import 'package:bimbingan_ku/state/pemeriksa_notifikasi.dart';
 import 'package:flutter/foundation.dart';
 
 class BimbinganStore extends ChangeNotifier {
@@ -12,6 +13,7 @@ class BimbinganStore extends ChangeNotifier {
     this.mahasiswa = 'Aulia Rahman',
     this.nim = '4522210001',
     this.dosen = 'Dr. Rina Amelia',
+    this.pemeriksa,
   });
 
   /// Konstruktor tanpa server untuk pengembangan UI dan pengujian dengan data contoh.
@@ -19,12 +21,14 @@ class BimbinganStore extends ChangeNotifier {
     this.mahasiswa = 'Aulia Rahman',
     this.nim = '4522210001',
     this.dosen = 'Dr. Rina Amelia',
-  }) : _api = null;
+  }) : _api = null,
+       pemeriksa = null;
 
   final ApiBimbingan? _api;
   final String mahasiswa;
   final String nim;
   final String dosen;
+  final PemeriksaNotifikasi? pemeriksa;
 
   List<Bimbingan> _daftar = const [];
   List<Slot> _slot = const [];
@@ -72,6 +76,7 @@ class BimbinganStore extends ChangeNotifier {
       final hasil = await api.daftarBimbingan(mahasiswa);
       _slot = List.unmodifiable(await api.daftarSlot());
       _daftar = List.unmodifiable(hasil.where((bimbingan) => bimbingan.nim == nim));
+      pemeriksa?.periksa(_daftar);
     } on ApiException catch (e) {
       _error = e.pesan;
     } finally {

@@ -1,7 +1,9 @@
 import 'package:bimbingan_ku/app/aplikasi.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
+import 'package:bimbingan_ku/data/services/notifikasi.dart';
 import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/state/pemeriksa_notifikasi.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:flutter/foundation.dart';
@@ -9,15 +11,26 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-void main() {
-  runApp(const BimbinganKuApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final notifikasi = NotifikasiLokal();
+  await notifikasi.siapkan();
+  runApp(BimbinganKuApp(notifikasi: notifikasi));
 }
 
 class BimbinganKuApp extends StatelessWidget {
-  const BimbinganKuApp({super.key, this.client, this.peranAwal = PeranPengguna.mahasiswa});
+  const BimbinganKuApp({
+    super.key,
+    this.client,
+    this.peranAwal = PeranPengguna.mahasiswa,
+    this.notifikasi,
+  });
 
   final http.Client? client;
   final PeranPengguna peranAwal;
+
+  /// Null = tanpa notifikasi (test dan pratinjau).
+  final LayananNotifikasi? notifikasi;
 
   @override
   Widget build(BuildContext context) {
@@ -41,10 +54,13 @@ class BimbinganKuApp extends StatelessWidget {
           create: (_) => SlotStore(SlotService(uri, client: client))..muat(),
         ),
         ChangeNotifierProvider(
-          create: (_) => BimbinganStore(
+          create: (context) => BimbinganStore(
             ApiBimbingan(uri, client: client),
             mahasiswa: mahasiswa,
             nim: nim,
+            pemeriksa: notifikasi == null
+                ? null
+                : PemeriksaNotifikasi(notifikasi!, context.read<Pengaturan>()),
           )..muat(),
         ),
       ],
