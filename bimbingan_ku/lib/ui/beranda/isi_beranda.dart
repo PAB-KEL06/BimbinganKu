@@ -1,13 +1,15 @@
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
-import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:bimbingan_ku/ui/widgets/baris_tindak_lanjut.dart';
+import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
+export 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 
 class BannerPengajuan extends StatelessWidget {
   const BannerPengajuan({super.key});
@@ -15,11 +17,11 @@ class BannerPengajuan extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: Ruang.l),
       child: Semantics(
         liveRegion: true,
         child: const ListTile(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Ruang.l))),
           tileColor: Warna.disetujuiLatar,
           textColor: Warna.disetujuiTeks,
           iconColor: Warna.disetujuiTeks,
@@ -50,15 +52,11 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
     final teksIsi = tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant);
     return Card.outlined(
       margin: EdgeInsets.zero,
+      color: permukaanAplikasi(tema),
       clipBehavior: Clip.antiAlias,
-      color: tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        side: BorderSide(
-          color: tema.brightness == Brightness.light
-              ? Warna.garis
-              : tema.colorScheme.outlineVariant,
-        ),
+        side: BorderSide(color: garisAplikasi(tema)),
       ),
       child: InkWell(
         onTap: onTap,
@@ -86,30 +84,6 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
               ChipStatusBimbingan(status: item.status),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class ChipStatusBimbingan extends StatelessWidget {
-  const ChipStatusBimbingan({super.key, required this.status});
-
-  final StatusBimbingan status;
-
-  @override
-  Widget build(BuildContext context) {
-    final nama = status.name;
-    final (teks, latar) = warnaStatus(nama);
-    return DecoratedBox(
-      decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-        child: Text(
-          '${nama[0].toUpperCase()}${nama.substring(1)}',
-          style: Theme.of(
-            context,
-          ).textTheme.labelSmall?.copyWith(color: teks, fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -193,7 +167,7 @@ class KartuTindakLanjut extends StatelessWidget {
 }
 
 class _PanelBeranda extends StatelessWidget {
-  const _PanelBeranda({required this.child, this.padding = const EdgeInsets.all(14)});
+  const _PanelBeranda({required this.child, this.padding = Ruang.isiKartu});
 
   final Widget child;
   final EdgeInsets padding;
@@ -203,7 +177,7 @@ class _PanelBeranda extends StatelessWidget {
     final tema = Theme.of(context);
     return Material(
       color: panelBeranda(tema),
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(Ruang.sudut),
       clipBehavior: Clip.antiAlias,
       child: Padding(padding: padding, child: child),
     );

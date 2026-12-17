@@ -63,7 +63,7 @@ void main() {
 
     await tester.tap(find.text('Riwayat'));
     await tester.pumpAndSettle();
-    expect(find.text('Riwayat Bimbingan'), findsOneWidget);
+    expect(find.text('Riwayat Bimbingan Dosen'), findsOneWidget);
     expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 2);
 
     await tester.tap(find.text('Profil'));
