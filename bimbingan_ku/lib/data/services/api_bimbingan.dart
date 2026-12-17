@@ -27,8 +27,6 @@ class ApiBimbingan {
   /// Dipanggil saat server menolak token (401), mis. sesi kedaluwarsa.
   final void Function()? tidakSah;
 
-  Future<List<Bimbingan>> daftarBimbingan(String mahasiswa) async {
-    final data = await _minta('GET', '/api/bimbingan', kueri: {'mahasiswa': mahasiswa}) as List;
   Future<List<Bimbingan>> daftarBimbingan(String mahasiswa) =>
       _daftarBimbingan({'mahasiswa': mahasiswa});
 

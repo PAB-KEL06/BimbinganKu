@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.example.bimbingan_ku"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 dan androidx.core 1.19 butuh compileSdk 37; bawaan Flutter masih 36.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
