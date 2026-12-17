@@ -1,9 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 
-import 'package:sqlite3/sqlite3.dart';
-
-const _skema = '''
+const skema = `
 CREATE TABLE IF NOT EXISTS slot (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   dosen TEXT NOT NULL,
@@ -41,28 +39,40 @@ CREATE TABLE IF NOT EXISTS sesi (
   penggunaId INTEGER NOT NULL REFERENCES pengguna (id),
   kedaluwarsa TEXT NOT NULL
 );
-''';
+`;
 
-/// Membuka basis data, membuat tabel, dan mengisi data awal jika tabel slot masih kosong.
-Database bukaPenyimpanan(String jalur, {required String seed}) {
-  final db = sqlite3.open(jalur);
-  db.execute('PRAGMA foreign_keys = ON');
-  db.execute(_skema);
-  if (db.select('SELECT 1 FROM slot LIMIT 1').isEmpty) _isiSeed(db, seed);
+/** Membuka basis data, membuat tabel, dan mengisi data awal jika tabel slot masih kosong. */
+export function bukaPenyimpanan(jalur, { seed }) {
+  const db = new DatabaseSync(jalur);
+  db.exec('PRAGMA foreign_keys = ON');
+  db.exec(skema);
+  if (!db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed);
   return db;
 }
 
-void _isiSeed(Database db, String seed) {
-  final isi = jsonDecode(File(seed).readAsStringSync()) as Map<String, dynamic>;
-  db.execute('BEGIN');
-  for (final MapEntry(key: tabel, value: daftar) in isi.entries) {
-    for (final baris in (daftar as List).cast<Map<String, dynamic>>()) {
-      db.execute(
-        'INSERT INTO $tabel (${baris.keys.join(', ')}) '
-        'VALUES (${List.filled(baris.length, '?').join(', ')})',
-        [for (final nilai in baris.values) nilai is List ? jsonEncode(nilai) : nilai],
-      );
-    }
+/** Menjalankan [kerja] dalam satu transaksi; galat membatalkan semua perubahannya. */
+export function transaksi(db, kerja) {
+  db.exec('BEGIN');
+  try {
+    const hasil = kerja();
+    db.exec('COMMIT');
+    return hasil;
+  } catch (galat) {
+    db.exec('ROLLBACK');
+    throw galat;
   }
-  db.execute('COMMIT');
+}
+
+function isiSeed(db, seed) {
+  const isi = JSON.parse(readFileSync(seed, 'utf8'));
+  transaksi(db, () => {
+    for (const [tabel, daftar] of Object.entries(isi)) {
+      for (const baris of daftar) {
+        const kolom = Object.keys(baris);
+        db.prepare(
+          `INSERT INTO ${tabel} (${kolom.join(', ')}) VALUES (${kolom.map(() => '?').join(', ')})`,
+        ).run(...Object.values(baris).map((nilai) => (Array.isArray(nilai) ? JSON.stringify(nilai) : nilai)));
+      }
+    }
+  });
 }

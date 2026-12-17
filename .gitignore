@@ -27,6 +27,7 @@ test_screen.png
 
 # Data server saat berjalan (seed.json tetap dilacak)
 server/data/*.db
+server/node_modules/
 
 # Claude Code & AI Agent lokal (tidak di-push ke GitHub)
 .claude/

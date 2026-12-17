@@ -1,5 +1,5 @@
-// E2E alur mahasiswa: aplikasi Flutter sungguhan lewat HTTP ke server Dart sungguhan.
-// Jalankan: flutter test test_e2e  (butuh `dart` di PATH; port dipilih bebas, database sementara).
+// E2E alur mahasiswa: aplikasi Flutter sungguhan lewat HTTP ke server Node.js sungguhan.
+// Jalankan: flutter test test_e2e  (butuh `node` di PATH dan `npm install` di server/; port bebas, database sementara).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -63,17 +63,12 @@ void main() {
     final port = soket.port;
     await soket.close();
     _alamat = Uri.parse('http://127.0.0.1:$port');
-    // Tanpa cangkang agar PID yang dimatikan adalah proses dart itu sendiri.
-    final flutterRoot = Platform.environment['FLUTTER_ROOT'];
-    final dart = flutterRoot == null
-        ? 'dart'
-        : '$flutterRoot/bin/cache/dart-sdk/bin/${Platform.isWindows ? 'dart.exe' : 'dart'}';
+    // Tanpa cangkang agar PID yang dimatikan adalah proses node itu sendiri.
     _server = await Process.start(
-      dart,
-      ['$proyek/server/bin/server.dart'],
+      'node',
+      ['--disable-warning=ExperimentalWarning', '$proyek/server/src/server.js'],
       workingDirectory: _kerja.path,
       environment: {'PORT': '$port'},
-      runInShell: flutterRoot == null,
     );
     unawaited(_server.stdout.drain<void>());
     unawaited(_server.stderr.drain<void>());
@@ -92,7 +87,7 @@ void main() {
 
   tearDownAll(() async {
     if (Platform.isWindows) {
-      // /T mematikan juga proses anak (dart.exe memunculkan dartvm.exe).
+      // /T mematikan juga proses anak, jika ada.
       await Process.run('taskkill', ['/PID', '${_server.pid}', '/T', '/F']);
     } else {
       _server.kill();

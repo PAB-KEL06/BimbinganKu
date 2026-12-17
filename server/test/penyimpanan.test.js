@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import { bukaPenyimpanan } from '../src/penyimpanan.js';
+import { seed } from './bantuan.js';
+
+let db;
+beforeEach(() => (db = bukaPenyimpanan(':memory:', { seed })));
+afterEach(() => db.close());
+
+const kolom = (tabel) => db.prepare(`PRAGMA table_info(${tabel})`).all().map((b) => b.name);
+const jumlah = (d, tabel) => d.prepare(`SELECT COUNT(*) AS n FROM ${tabel}`).get().n;
+
+test('SCRUM-10 kolom tabel sesuai docs/kontrak.md Bagian 1, ditambah dihapus', () => {
+  assert.deepEqual(kolom('slot'), ['id', 'dosen', 'tanggal', 'jamMulai', 'jamSelesai', 'lokasi', 'terisi', 'dihapus']);
+  assert.deepEqual(kolom('bimbingan'), [
+    'id', 'slotId', 'mahasiswa', 'nim', 'topik', 'tautanDokumen', 'status',
+    'alasanTolak', 'catatan', 'tindakLanjut', 'dibuat', 'diubah',
+  ]);
+});
+
+test('SCRUM-10 seed mengisi kedua tabel, dan slot terisi punya pengajuan aktif', () => {
+  assert.ok(jumlah(db, 'slot') > 0);
+  assert.ok(jumlah(db, 'bimbingan') > 0);
+  const tidakCocok = db
+    .prepare(
+      `SELECT id FROM slot WHERE terisi != EXISTS (
+         SELECT 1 FROM bimbingan WHERE slotId = slot.id AND status IN ('diajukan', 'disetujui'))`,
+    )
+    .all();
+  assert.equal(tidakCocok.length, 0);
+});
+
+test('SCRUM-10 membuka ulang basis data tidak menggandakan seed', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'bimbingan'));
+  try {
+    const jalur = join(folder, 'uji.db');
+    const pertama = bukaPenyimpanan(jalur, { seed });
+    const awal = jumlah(pertama, 'slot');
+    pertama.close();
+    const kedua = bukaPenyimpanan(jalur, { seed });
+    try {
+      assert.equal(jumlah(kedua, 'slot'), awal);
+    } finally {
+      kedua.close();
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('SCRUM-10 status tak dikenal dan slotId tanpa slot ditolak basis data', () => {
+  assert.throws(() => db.exec("UPDATE bimbingan SET status = 'ngawur'"));
+  assert.throws(() => db.exec('UPDATE bimbingan SET slotId = 999'));
+});
