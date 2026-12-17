@@ -164,6 +164,76 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     expect(banner, findsNothing);
   });
+
+  for (final ukuran in [const Size(360, 760), const Size(800, 1200)]) {
+    testWidgets(
+      'Alur gabungan mahasiswa dan dosen berjalan lancar pada ukuran ${ukuran.width.toInt()}x${ukuran.height.toInt()}',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = ukuran;
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+
+        final client = MockClient((request) async {
+          if (request.url.path == '/api/slot') return _respons([_slot(1)]);
+          return _respons([_bimbingan(1, 'disetujui')]);
+        });
+
+        await tester.pumpWidget(BimbinganKuApp(client: client));
+        await tester.pumpAndSettle();
+
+        // 1. Alur Mahasiswa: Beranda -> Riwayat -> Profil
+        expect(find.text('Beranda Mahasiswa'), findsOneWidget);
+        await tester.tap(find.text('Riwayat'));
+        await tester.pumpAndSettle();
+        expect(find.text('Riwayat Bimbingan'), findsOneWidget);
+        expect(find.text('Revisi Bab 3'), findsOneWidget);
+
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        expect(find.text('Profil Mahasiswa'), findsOneWidget);
+
+        // 2. Ganti peran ke Dosen dan simpan
+        await tester.tap(find.text('Dosen'));
+        await tester.enterText(find.byKey(const Key('input-nama-pengguna')), 'Dr. Rina');
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('tombol-simpan-profil')));
+        await tester.pumpAndSettle();
+
+        // 3. Alur Dosen: Beranda -> Slot Saya -> Riwayat -> Profil
+        await tester.tap(find.text('Beranda'));
+        await tester.pumpAndSettle();
+        expect(find.text('Beranda Dosen'), findsOneWidget);
+        expect(find.text('Revisi Bab 3'), findsOneWidget);
+
+        await tester.tap(find.text('Slot Saya'));
+        await tester.pumpAndSettle();
+        expect(find.text('Slot Saya'), findsWidgets);
+        expect(find.text('Ruang 1'), findsOneWidget);
+
+        await tester.tap(find.text('Riwayat'));
+        await tester.pumpAndSettle();
+        expect(find.text('Riwayat Bimbingan Dosen'), findsOneWidget);
+        expect(find.text('Bimbingan 1 • Mahasiswa Contoh'), findsOneWidget);
+        expect(find.textContaining('Revisi Bab 3'), findsOneWidget);
+
+        await tester.tap(find.text('Profil'));
+        await tester.pumpAndSettle();
+        expect(find.text('Profil Dosen'), findsOneWidget);
+        expect(find.text('Peran aktif: Dosen Pembimbing'), findsOneWidget);
+
+        // 4. Kembali ke Mahasiswa
+        await tester.tap(find.text('Mahasiswa'));
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('tombol-simpan-profil')));
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).items.length, 3);
+      },
+    );
+  }
 }
 
 http.Response _respons(Object data, {int status = 200}) =>
