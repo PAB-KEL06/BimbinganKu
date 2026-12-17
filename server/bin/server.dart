@@ -26,6 +26,7 @@ Future<void> main() async {
   // Jalur relatif: jalankan dari folder server/.
   final db = bukaPenyimpanan('data/bimbingan.db', seed: 'data/seed.json');
   final handler = const Pipeline().addMiddleware(logRequests()).addHandler(buatRouter(db));
-  final server = await io.serve(handler, InternetAddress.anyIPv4, 8080);
+  final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
+  final server = await io.serve(handler, InternetAddress.anyIPv4, port);
   stdout.writeln('BimbinganKu API berjalan di http://${server.address.host}:${server.port}');
 }

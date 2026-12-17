@@ -45,6 +45,7 @@ class BimbinganKuApp extends StatelessWidget {
     this.layananNotifikasi,
     this.pengaturanAwal,
     this.sesi,
+    this.alamatApi,
   });
 
   final http.Client? client;
@@ -58,6 +59,9 @@ class BimbinganKuApp extends StatelessWidget {
 
   /// Null = tanpa login (test dan pengembangan): identitas dari BIMBINGAN_MAHASISWA/BIMBINGAN_NIM.
   final SesiLogin? sesi;
+
+  /// Mengganti alamat server (uji E2E); null memakai BIMBINGAN_API_URL atau alamat bawaan.
+  final Uri? alamatApi;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +109,7 @@ class BimbinganKuApp extends StatelessWidget {
     String? Function()? token,
     void Function()? tidakSah,
   }) {
-    final uri = _alamatApi();
+    final uri = alamatApi ?? _alamatApi();
     final layanan = layananNotifikasi;
     final pengaturan = pengaturanAwal ?? Pengaturan(peran: peran, nama: mahasiswa);
     if (pengaturanAwal != null && token != null) {
