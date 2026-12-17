@@ -6,10 +6,13 @@ import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:http/http.dart' as http;
 
 class SlotService {
-  SlotService(this.alamat, {http.Client? client}) : _client = client ?? http.Client();
+  SlotService(this.alamat, {http.Client? client, this.token}) : _client = client ?? http.Client();
 
   final Uri alamat;
   final http.Client _client;
+
+  /// Token Bearer sesi login; null untuk pengembangan tanpa login.
+  final String? Function()? token;
 
   Future<List<Slot>> daftarSlot({String? dosen, bool? terbuka}) async {
     final kueri = <String, String>{};
@@ -78,6 +81,7 @@ class SlotService {
     Map<String, Object?>? isi,
   }) async {
     final permintaan = http.Request(metode, alamat.replace(path: jalur, queryParameters: kueri));
+    if (token?.call() case final t?) permintaan.headers['Authorization'] = 'Bearer $t';
     if (isi != null) {
       permintaan.headers['Content-Type'] = 'application/json; charset=utf-8';
       permintaan.body = jsonEncode(isi);

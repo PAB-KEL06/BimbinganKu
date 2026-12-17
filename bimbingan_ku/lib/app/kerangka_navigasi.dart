@@ -1,6 +1,7 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
+import 'package:bimbingan_ku/state/sesi_login.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
@@ -242,6 +243,12 @@ class _HalamanProfil extends StatelessWidget {
             value: pengaturan.pengingatH1,
             onChanged: pengaturan.aturPengingatH1,
           ),
+          if (context.read<SesiLogin?>() case final sesi?)
+            ListTile(
+              leading: const Icon(Icons.logout),
+              title: const Text('Keluar'),
+              onTap: sesi.keluar,
+            ),
         ],
       ),
     );

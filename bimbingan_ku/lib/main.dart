@@ -5,7 +5,9 @@ import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pemeriksa_notifikasi.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
+import 'package:bimbingan_ku/state/sesi_login.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
+import 'package:bimbingan_ku/ui/login/halaman_login.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +17,17 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final notifikasi = NotifikasiLokal();
   await notifikasi.siapkan();
-  runApp(BimbinganKuApp(notifikasi: notifikasi));
+  final sesi = SesiLogin(_alamatApi());
+  await sesi.muat();
+  runApp(BimbinganKuApp(notifikasi: notifikasi, sesi: sesi));
+}
+
+Uri _alamatApi() {
+  const alamat = String.fromEnvironment('BIMBINGAN_API_URL');
+  final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+      ? '10.0.2.2'
+      : '127.0.0.1';
+  return Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat);
 }
 
 class BimbinganKuApp extends StatelessWidget {
@@ -24,6 +36,7 @@ class BimbinganKuApp extends StatelessWidget {
     this.client,
     this.peranAwal = PeranPengguna.mahasiswa,
     this.notifikasi,
+    this.sesi,
   });
 
   final http.Client? client;
@@ -32,30 +45,65 @@ class BimbinganKuApp extends StatelessWidget {
   /// Null = tanpa notifikasi (test dan pratinjau).
   final LayananNotifikasi? notifikasi;
 
+  /// Null = tanpa login (test dan pengembangan): identitas dari BIMBINGAN_MAHASISWA/BIMBINGAN_NIM.
+  final SesiLogin? sesi;
+
   @override
   Widget build(BuildContext context) {
-    const alamat = String.fromEnvironment('BIMBINGAN_API_URL');
-    const mahasiswa = String.fromEnvironment(
-      'BIMBINGAN_MAHASISWA',
-      defaultValue: 'Mahasiswa Contoh',
+    final sesi = this.sesi;
+    if (sesi == null) {
+      return InheritedProvider<SesiLogin?>.value(
+        value: null,
+        child: _isi(
+          mahasiswa: const String.fromEnvironment(
+            'BIMBINGAN_MAHASISWA',
+            defaultValue: 'Mahasiswa Contoh',
+          ),
+          nim: const String.fromEnvironment('BIMBINGAN_NIM', defaultValue: '0000000000'),
+          peran: peranAwal,
+        ),
+      );
+    }
+    return InheritedProvider<SesiLogin?>.value(
+      value: sesi,
+      child: ListenableBuilder(
+        listenable: sesi,
+        builder: (_, _) => sesi.sudahMasuk
+            ? KeyedSubtree(
+                key: ValueKey(sesi.token),
+                child: _isi(
+                  mahasiswa: sesi.nama,
+                  nim: sesi.username,
+                  peran: sesi.peran,
+                  token: () => sesi.token,
+                ),
+              )
+            : ChangeNotifierProvider.value(
+                value: sesi,
+                child: const AplikasiBimbinganKu(home: HalamanLogin()),
+              ),
+      ),
     );
-    const nim = String.fromEnvironment('BIMBINGAN_NIM', defaultValue: '0000000000');
-    final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-        ? '10.0.2.2'
-        : '127.0.0.1';
-    final uri = Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat);
+  }
 
+  Widget _isi({
+    required String mahasiswa,
+    required String nim,
+    required PeranPengguna peran,
+    String? Function()? token,
+  }) {
+    final uri = _alamatApi();
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(
-          create: (_) => Pengaturan(peran: peranAwal, nama: mahasiswa),
+          create: (_) => Pengaturan(peran: peran, nama: mahasiswa),
         ),
         ChangeNotifierProvider(
-          create: (_) => SlotStore(SlotService(uri, client: client))..muat(),
+          create: (_) => SlotStore(SlotService(uri, client: client, token: token))..muat(),
         ),
         ChangeNotifierProvider(
           create: (context) => BimbinganStore(
-            ApiBimbingan(uri, client: client),
+            ApiBimbingan(uri, client: client, token: token),
             mahasiswa: mahasiswa,
             nim: nim,
             pemeriksa: notifikasi == null

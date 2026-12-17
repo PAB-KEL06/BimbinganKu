@@ -15,10 +15,14 @@ class ApiException implements Exception {
 }
 
 class ApiBimbingan {
-  ApiBimbingan(this.alamat, {http.Client? client}) : _client = client ?? http.Client();
+  ApiBimbingan(this.alamat, {http.Client? client, this.token})
+    : _client = client ?? http.Client();
 
   final Uri alamat;
   final http.Client _client;
+
+  /// Token Bearer sesi login; null untuk pengembangan tanpa login.
+  final String? Function()? token;
 
   Future<List<Bimbingan>> daftarBimbingan(String mahasiswa) async {
     final data = await _minta('GET', '/api/bimbingan', kueri: {'mahasiswa': mahasiswa}) as List;
@@ -107,6 +111,7 @@ class ApiBimbingan {
     Map<String, Object?>? isi,
   }) async {
     final permintaan = http.Request(metode, alamat.replace(path: jalur, queryParameters: kueri));
+    if (token?.call() case final t?) permintaan.headers['Authorization'] = 'Bearer $t';
     if (isi != null) {
       permintaan.headers['Content-Type'] = 'application/json; charset=utf-8';
       permintaan.body = jsonEncode(isi);
