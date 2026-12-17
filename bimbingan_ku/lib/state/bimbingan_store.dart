@@ -14,6 +14,7 @@ class BimbinganStore extends ChangeNotifier {
     this.nim = '4522210001',
     this.dosen = 'Dr. Rina Amelia',
     this.pemeriksa,
+    this.saatDimuat,
   });
 
   /// Konstruktor tanpa server untuk pengembangan UI dan pengujian dengan data contoh.
@@ -23,6 +24,8 @@ class BimbinganStore extends ChangeNotifier {
     this.dosen = 'Dr. Rina Amelia',
   }) : _api = null,
        pemeriksa = null;
+    this.saatDimuat,
+  }) : _api = null;
 
   final ApiBimbingan? _api;
   final String mahasiswa;
@@ -30,18 +33,29 @@ class BimbinganStore extends ChangeNotifier {
   final String dosen;
   final PemeriksaNotifikasi? pemeriksa;
 
+  /// Dipanggil setelah pemuatan berhasil, dengan daftar bimbingan terbaru.
+  ///
+  /// Dipakai pengawas notifikasi. Tidak dipanggil saat pemuatan gagal.
+  final Future<void> Function(List<Bimbingan> daftar)? saatDimuat;
+
   List<Bimbingan> _daftar = const [];
   List<Slot> _slot = const [];
   bool _memuat = false;
   bool _menyimpan = false;
   bool _disposed = false;
   String? _error;
+  List<Bimbingan> _permintaanDosen = const [];
+  bool _memuatPermintaanDosen = false;
+  String? _errorPermintaanDosen;
 
   List<Bimbingan> get daftar => _daftar;
   List<Slot> get slot => _slot;
   bool get memuat => _memuat;
   bool get menyimpan => _menyimpan;
   String? get error => _error;
+  List<Bimbingan> get permintaanDosen => _permintaanDosen;
+  bool get memuatPermintaanDosen => _memuatPermintaanDosen;
+  String? get errorPermintaanDosen => _errorPermintaanDosen;
 
   Iterable<Slot> get slotTersedia {
     final slotTerisi = {
@@ -66,6 +80,7 @@ class BimbinganStore extends ChangeNotifier {
     final api = _api;
     if (api == null) {
       muatDataContoh();
+      await saatDimuat?.call(_daftar);
       return;
     }
     if (_memuat || _menyimpan) return;
@@ -81,6 +96,47 @@ class BimbinganStore extends ChangeNotifier {
       _error = e.pesan;
     } finally {
       _memuat = false;
+      if (!_disposed) notifyListeners();
+    }
+    if (!_disposed && _error == null) {
+      await saatDimuat?.call(_daftar);
+    }
+  }
+
+  Future<void> muatPermintaanDosen() async {
+    if (_memuatPermintaanDosen || _disposed) return;
+    _memuatPermintaanDosen = true;
+    _errorPermintaanDosen = null;
+    notifyListeners();
+    try {
+      final api = _api;
+      final hasil = api == null
+          ? buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim)
+          : await api.daftarPermintaanDosen(dosen);
+      _permintaanDosen = List.unmodifiable(hasil);
+    } on ApiException catch (e) {
+      _errorPermintaanDosen = e.pesan;
+    } finally {
+      _memuatPermintaanDosen = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<void> muatPermintaanDosen() async {
+    if (_memuatPermintaanDosen || _disposed) return;
+    _memuatPermintaanDosen = true;
+    _errorPermintaanDosen = null;
+    notifyListeners();
+    try {
+      final api = _api;
+      final hasil = api == null
+          ? buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim)
+          : await api.daftarPermintaanDosen(dosen);
+      _permintaanDosen = List.unmodifiable(hasil);
+    } on ApiException catch (e) {
+      _errorPermintaanDosen = e.pesan;
+    } finally {
+      _memuatPermintaanDosen = false;
       if (!_disposed) notifyListeners();
     }
   }
