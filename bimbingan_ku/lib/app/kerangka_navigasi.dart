@@ -5,6 +5,7 @@ import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/riwayat_bimbingan_dosen.dart';
+import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
 import 'package:bimbingan_ku/ui/riwayat/riwayat_bimbingan.dart';
 import 'package:bimbingan_ku/ui/widgets/tampilan_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -103,7 +104,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     const _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
-      halaman: _HalamanProfil(isDosen: false),
+      halaman: LayarProfil(),
     ),
   ];
 
@@ -118,11 +119,12 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       label: 'Riwayat',
       ikon: Icons.grid_view_rounded,
       halaman: LayarRiwayatBimbinganDosen(),
+      halaman: LayarRiwayatBimbingan(bisaBukaDetail: false),
     ),
     _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
-      halaman: _HalamanProfil(isDosen: true),
+      halaman: LayarProfil(),
     ),
   ];
 }
@@ -143,6 +145,20 @@ class _HalamanBerandaDosen extends StatelessWidget {
     final store = context.watch<BimbinganStore>();
     final daftar = store.daftar;
     return Scaffold(
+      appBar: AppBar(
+        title: const Text('Beranda Dosen'),
+        actions: [
+          IconButton(
+            tooltip: 'Notifikasi',
+            icon: const Icon(Icons.notifications_none_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LayarProfil(tampilkanTombolKembali: true),
+              ),
+            ),
+          ),
+        ],
+      ),
       appBar: AppBar(title: const Text('Beranda Dosen')),
       body: store.memuat && daftar.isEmpty
           ? const TampilanMemuat(keyWidget: Key('beranda-dosen-memuat'))
