@@ -112,7 +112,9 @@ class _FormAjukanState extends State<FormAjukan> {
         )
         .toList();
     final pilihanDosen = slotStore.daftar.map((slot) => slot.dosen).toSet();
-    final dosenAwal = pilihanDosen.contains(store.dosen) ? store.dosen : pilihanDosen.singleOrNull;
+    final dosenAwal = pilihanDosen.contains(store.dosen)
+        ? store.dosen
+        : (tersedia.firstOrNull?.dosen ?? pilihanDosen.firstOrNull);
     final dosen = pilihanDosen.contains(_dosen) ? _dosen : dosenAwal;
     final jadwal = tersedia.where((slot) => slot.dosen == dosen).toList()
       ..sort((a, b) {

@@ -159,6 +159,7 @@ class _HalamanBerandaDosen extends StatelessWidget {
           ),
         ],
       ),
+      appBar: AppBar(title: const Text('Beranda Dosen')),
       body: store.memuat && daftar.isEmpty
           ? const TampilanMemuat(keyWidget: Key('beranda-dosen-memuat'))
           : store.error != null && daftar.isEmpty
@@ -218,6 +219,37 @@ class _HalamanSlotDosen extends StatelessWidget {
                 },
               ),
             ),
+    );
+  }
+}
+
+class _HalamanProfil extends StatelessWidget {
+  const _HalamanProfil({required this.isDosen});
+
+  final bool isDosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final bimbingan = context.watch<BimbinganStore>();
+    final pengaturan = context.watch<Pengaturan>();
+    return Scaffold(
+      appBar: AppBar(title: Text(isDosen ? 'Profil Dosen' : 'Profil Mahasiswa')),
+      body: ListView(
+        padding: const EdgeInsets.all(Ruang.xl),
+        children: [
+          ListTile(
+            title: const Text('Nama'),
+            subtitle: Text(isDosen ? pengaturan.nama : bimbingan.mahasiswa),
+          ),
+          if (!isDosen) ListTile(title: const Text('NIM'), subtitle: Text(bimbingan.nim)),
+          SwitchListTile(
+            title: const Text('Mode Dosen'),
+            value: pengaturan.peran == PeranPengguna.dosen,
+            onChanged: (aktif) =>
+                pengaturan.ubahPeran(aktif ? PeranPengguna.dosen : PeranPengguna.mahasiswa),
+          ),
+        ],
+      ),
     );
   }
 }

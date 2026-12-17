@@ -6,6 +6,7 @@ import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:bimbingan_ku/ui/widgets/baris_tindak_lanjut.dart';
+import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -54,7 +55,6 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
       margin: EdgeInsets.zero,
       color: permukaanAplikasi(tema),
       clipBehavior: Clip.antiAlias,
-      color: tema.brightness == Brightness.light ? Colors.white : tema.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(color: garisAplikasi(tema)),
