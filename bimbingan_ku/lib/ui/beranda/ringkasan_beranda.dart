@@ -39,11 +39,8 @@ class RingkasanBeranda extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Halo, $nama! 👋',
-                      style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 2),
+                    Text('Halo, $nama! 👋', style: tema.textTheme.titleLarge),
+                    const SizedBox(height: Ruang.xs),
                     Text(
                       'Semangat menyelesaikan tugas akhirmu.',
                       style: tema.textTheme.bodySmall?.copyWith(
@@ -103,11 +100,12 @@ class KartuStatistikBeranda extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         constraints: const BoxConstraints(minHeight: 72),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: Ruang.kartu, vertical: 10),
         decoration: BoxDecoration(
           color: panelBeranda(tema),
           borderRadius: BorderRadius.circular(14),
           border: bergaris ? Border.all(color: warna.outlineVariant) : null,
+          borderRadius: BorderRadius.circular(Ruang.sudut),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,6 +118,8 @@ class KartuStatistikBeranda extends StatelessWidget {
                 color: warna.primary,
                 fontWeight: FontWeight.w800,
               ),
+              jumlah.toString().padLeft(2, '0'),
+              style: tema.textTheme.headlineSmall?.copyWith(color: warna.primary),
             ),
           ],
         ),
@@ -128,8 +128,8 @@ class KartuStatistikBeranda extends StatelessWidget {
   }
 }
 
-Color panelBeranda(ThemeData tema) =>
-    tema.brightness == Brightness.light ? Warna.latar : tema.colorScheme.surfaceContainerHigh;
+/// Kompatibel untuk pemanggil lama; warna diambil dari tema terpusat.
+Color panelBeranda(ThemeData tema) => panelAplikasi(tema);
 
 class _Pita extends CustomPainter {
   const _Pita(this.warna);
