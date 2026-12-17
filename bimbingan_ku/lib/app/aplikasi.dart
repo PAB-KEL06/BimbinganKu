@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 /// Widget akar aplikasi BimbinganKu yang menerapkan tema dari `tema.dart`.
 class AplikasiBimbinganKu extends StatelessWidget {
-  const AplikasiBimbinganKu({super.key});
+  const AplikasiBimbinganKu({super.key, this.home = const KerangkaNavigasi()});
+
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +15,7 @@ class AplikasiBimbinganKu extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buatTema(Brightness.light),
       darkTheme: buatTema(Brightness.dark),
-      home: const KerangkaNavigasi(),
+      home: home,
     );
   }
 }

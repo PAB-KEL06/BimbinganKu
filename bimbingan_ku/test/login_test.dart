@@ -1,0 +1,110 @@
+import 'dart:convert';
+
+import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
+import 'package:bimbingan_ku/main.dart';
+import 'package:bimbingan_ku/state/sesi_login.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final _alamat = Uri.parse('http://server.uji');
+
+http.Response _json(int status, Object isi) =>
+    http.Response(jsonEncode(isi), status, headers: {'content-type': 'application/json'});
+
+Object _login({String peran = 'mahasiswa', String? kedaluwarsa}) => {
+  'data': {
+    'token': 'token-uji',
+    'kedaluwarsa': kedaluwarsa ?? DateTime.now().add(const Duration(hours: 24)).toIso8601String(),
+    'pengguna': {'username': '0000000000', 'nama': 'Mahasiswa Contoh', 'peran': peran},
+  },
+};
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('SCRUM-40 login benar menyimpan token dan pengguna, lalu pulih setelah restart', () async {
+    final sesi = SesiLogin(
+      _alamat,
+      client: MockClient((r) async {
+        expect(r.url.path, '/api/login');
+        expect(jsonDecode(r.body), {'username': '0000000000', 'password': 'sandi'});
+        return _json(200, _login());
+      }),
+    );
+    await sesi.masuk(' 0000000000 ', 'sandi');
+    expect(sesi.sudahMasuk, isTrue);
+    expect(sesi.token, 'token-uji');
+    expect(sesi.nama, 'Mahasiswa Contoh');
+
+    final pulih = SesiLogin(_alamat, client: MockClient((_) async => _json(500, {})));
+    await pulih.muat();
+    expect(pulih.token, 'token-uji');
+  });
+
+  test('SCRUM-40 login salah melempar ApiException 401 dan tidak menyimpan token', () async {
+    final sesi = SesiLogin(
+      _alamat,
+      client: MockClient((_) async => _json(401, {'error': 'NIM/NIP atau kata sandi salah'})),
+    );
+    await expectLater(
+      sesi.masuk('0000000000', 'salah'),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 401)),
+    );
+    expect(sesi.sudahMasuk, isFalse);
+    expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+  });
+
+  test('SCRUM-40 sesi kedaluwarsa tidak dipulihkan; keluar menghapus token', () async {
+    SharedPreferences.setMockInitialValues({
+      'sesi.token': 'lama',
+      'sesi.kedaluwarsa': DateTime.now().subtract(const Duration(minutes: 1)).toIso8601String(),
+    });
+    final sesi = SesiLogin(_alamat, client: MockClient((_) async => _json(200, _login())));
+    await sesi.muat();
+    expect(sesi.sudahMasuk, isFalse);
+
+    await sesi.masuk('0000000000', 'sandi');
+    await sesi.keluar();
+    expect(sesi.sudahMasuk, isFalse);
+    expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+  });
+
+  testWidgets('SCRUM-40 layar login: validasi, galat server, lalu masuk membawa Bearer ke API', (
+    tester,
+  ) async {
+    final header = <String?>[];
+    final client = MockClient((r) async {
+      if (r.url.path == '/api/login') {
+        return jsonDecode(r.body)['password'] == 'benar'
+            ? _json(200, _login())
+            : _json(401, {'error': 'NIM/NIP atau kata sandi salah'});
+      }
+      header.add(r.headers['Authorization']);
+      return _json(200, {'data': <Object>[]});
+    });
+    final sesi = SesiLogin(_alamat, client: client);
+    await tester.pumpWidget(BimbinganKuApp(client: client, sesi: sesi));
+
+    await tester.tap(find.text('Masuk'));
+    await tester.pump();
+    expect(find.text('NIM atau NIP wajib diisi'), findsOneWidget);
+    expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '0000000000');
+    await tester.enterText(find.byType(TextFormField).last, 'salah');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+    expect(find.text('NIM/NIP atau kata sandi salah'), findsOneWidget);
+    expect(header, isEmpty);
+
+    await tester.enterText(find.byType(TextFormField).last, 'benar');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+    expect(find.text('Beranda Mahasiswa'), findsOneWidget);
+    expect(header, isNotEmpty);
+    expect(header.toSet(), {'Bearer token-uji'});
+  });
+}
