@@ -1,0 +1,85 @@
+import { bacaObjek, idDariJalur, kueri } from './permintaan.js';
+import { gagal, sukses } from './respons.js';
+import { validasiSlot } from './validasi.js';
+
+export function pasangRuteSlot(app, db) {
+  app.get('/api/slot', (req, res) => {
+    const dosen = kueri(req, 'dosen');
+    const baris = db
+      .prepare(
+        "SELECT * FROM slot WHERE dihapus = 0 AND (? = '' OR dosen = ?) " +
+          'AND (? = 0 OR terisi = 0) ORDER BY tanggal, jamMulai, id',
+      )
+      .all(dosen, dosen, kueri(req, 'terbuka') === 'true' ? 1 : 0);
+    sukses(res, baris.map(slot));
+  });
+
+  app.post('/api/slot', (req, res) => simpan(db, req, res));
+  app.put('/api/slot/:id', (req, res, next) => {
+    const id = idDariJalur(req.params.id);
+    if (id === undefined) return next('route');
+    const ada = cariId(db, id);
+    return ada === null ? tidakAda(res) : simpan(db, req, res, ada);
+  });
+  app.delete('/api/slot/:id', (req, res, next) => {
+    const id = idDariJalur(req.params.id);
+    return id === undefined ? next('route') : hapus(db, res, id);
+  });
+}
+
+const tidakAda = (res) => gagal(res, 404, 'Slot tidak ditemukan');
+
+/** Id slot yang ada dan belum dihapus, atau null. */
+function cariId(db, id) {
+  const ada = id !== null && db.prepare('SELECT 1 FROM slot WHERE id = ? AND dihapus = 0').get(id);
+  return ada ? id : null;
+}
+
+function hapus(db, res, id) {
+  const slotId = cariId(db, id);
+  if (slotId === null) return tidakAda(res);
+  const aktif = db
+    .prepare("SELECT 1 FROM bimbingan WHERE slotId = ? AND status IN ('diajukan', 'disetujui')")
+    .get(slotId);
+  if (aktif) return gagal(res, 409, 'Slot masih punya pengajuan aktif');
+  db.prepare('UPDATE slot SET dihapus = 1 WHERE id = ?').run(slotId);
+  return res.status(204).end();
+}
+
+/** Membuka (tanpa [id]) atau mengubah slot. Tidak ada jeda antara cek bentrok dan penulisan. */
+function simpan(db, req, res, id = null) {
+  const isi = bacaObjek(req);
+  if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
+  const salah = validasiSlot(isi);
+  if (Object.keys(salah).length > 0) return gagal(res, 400, 'Data slot tidak valid', salah);
+
+  const nilai = [isi.dosen.trim(), isi.tanggal, isi.jamMulai, isi.jamSelesai, isi.lokasi.trim()];
+  const bentrok = db
+    .prepare(
+      'SELECT 1 FROM slot WHERE dosen = ? AND tanggal = ? AND jamMulai < ? AND jamSelesai > ? ' +
+        'AND id IS NOT ? AND dihapus = 0',
+    )
+    .get(nilai[0], nilai[1], nilai[3], nilai[2], id);
+  if (bentrok) return gagal(res, 409, 'Waktu bentrok dengan slot lain milik dosen ini');
+
+  const baris =
+    id === null
+      ? db
+          .prepare(
+            'INSERT INTO slot (dosen, tanggal, jamMulai, jamSelesai, lokasi) VALUES (?, ?, ?, ?, ?) RETURNING *',
+          )
+          .get(...nilai)
+      : db
+          .prepare(
+            'UPDATE slot SET dosen = ?, tanggal = ?, jamMulai = ?, jamSelesai = ?, lokasi = ? ' +
+              'WHERE id = ? AND dihapus = 0 RETURNING *',
+          )
+          .get(...nilai, id);
+  if (!baris) return tidakAda(res);
+  return sukses(res, slot(baris), id === null ? 201 : 200);
+}
+
+function slot(baris) {
+  const { dihapus, ...sisa } = baris;
+  return { ...sisa, terisi: baris.terisi === 1 };
+}

@@ -25,23 +25,20 @@ jobs:
       - name: Test
         run: flutter test
 
-  dart_server:
-    name: Dart Server (server)
+  node_server:
+    name: Node Server (server)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: server
     steps:
       - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
       - name: Install dependencies
-        run: dart pub get
-      - name: Analyze
-        run: dart analyze
+        run: npm ci
       - name: Test
-        run: |
-          if ls test/*_test.dart >/dev/null 2>&1; then
-            dart test
-          else
-            echo "Belum ada file *_test.dart di server/test/"
-          fi
+        run: npm test

@@ -23,7 +23,7 @@ Mengubah berkas milik anggota lain dilakukan lewat diskusi dan pull request, buk
 1. Pastikan `main` terbaru: `git checkout main && git pull`.
 2. Buat atau pakai cabang peranmu: `git checkout -b fitur/<nama>` (lihat tabel di README).
 3. Commit kecil dan sering.
-4. Sebelum push: `dart format .`, `flutter analyze`, `flutter test` (dan `dart test` untuk server).
+4. Sebelum push: `dart format .`, `flutter analyze`, `flutter test` (dan `npm test` di `server/`).
 5. Push, lalu buka **pull request** ke `main`. Isi template yang tersedia.
 6. Minta **satu anggota lain** meninjau. PR digabung setelah disetujui.
 7. `main` harus selalu dapat dijalankan. Jangan push langsung ke `main` setelah awal.

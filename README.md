@@ -71,14 +71,14 @@ Wireframe awal ada di [`docs/wireframe_01-08.png`](docs/wireframe_01-08.png) dan
 | Bagian | Teknologi |
 |---|---|
 | Aplikasi | Flutter, Dart, Provider (`ChangeNotifier`), `http`, `shared_preferences`, `flutter_local_notifications` |
-| Server | Dart, Shelf, `shelf_router`, SQLite (`sqlite3`) |
+| Server | Node.js 22, Express 5, SQLite (`node:sqlite`), `node:crypto` |
 | Keamanan | Login dengan token Bearer (sesi 24 jam, token disimpan sebagai hash SHA-256), kata sandi PBKDF2-SHA256 |
-| Pengujian | `flutter_test`, `package:test`, tes E2E aplikasi ke server nyata |
+| Pengujian | `flutter_test`, `node:test`, tes E2E aplikasi ke server nyata |
 
 ## Cara Kerja
 
 ```text
-Aplikasi Flutter ──HTTP/JSON, Authorization: Bearer──▶ Server Dart (Shelf) ──▶ SQLite
+Aplikasi Flutter ──HTTP/JSON, Authorization: Bearer──▶ Server Node.js (Express) ──▶ SQLite
    ui → state (Provider) → data/services
 ```
 
@@ -99,14 +99,14 @@ Rincian bentuk data ada di [`docs/kontrak.md`](docs/kontrak.md).
 
 ## Menjalankan
 
-Prasyarat: Flutter SDK dan Dart SDK.
+Prasyarat: Flutter SDK dan Node.js 22.13 atau lebih baru.
 
 **1. Server**
 
 ```bash
 cd server
-dart pub get
-dart run bin/server.dart          # http://127.0.0.1:8080 (ubah dengan variabel PORT)
+npm install
+npm start                          # http://127.0.0.1:8080 (ubah dengan variabel PORT)
 ```
 
 Akun contoh (kata sandi `bimbingan123`): mahasiswa `0000000000`, dosen `198001012005011001` dan `198101012006011002`.
@@ -143,7 +143,7 @@ Jika gagal:
 
 | Gejala | Penyebab dan perbaikan |
 |---|---|
-| "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `dart run bin/server.dart`. |
+| "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `npm start` di folder `server/`. |
 | Build gagal dengan `checkDebugAarMetadata` atau `compileSdk` | Kode belum memuat `compileSdk = 37`. Pakai cabang atau `main` yang sudah memuat perbaikan itu. |
 | Form ajukan tidak menampilkan slot | Semua slot sudah lewat tanggalnya. Buka slot baru seperti di langkah 1. |
 | Port 8080 sudah dipakai | Matikan proses lama, atau jalankan server dengan variabel `PORT` (PowerShell: `$env:PORT = 8090`) dan beri `--dart-define=BIMBINGAN_API_URL=http://10.0.2.2:8090` pada `flutter run`. |
@@ -159,10 +159,10 @@ flutter run --dart-define=BIMBINGAN_API_URL=http://127.0.0.1:8080
 
 ```bash
 cd bimbingan_ku && dart format . && flutter analyze && flutter test
-cd ../server && dart format . && dart test
+cd ../server && npm test
 ```
 
-Tes E2E menyalakan server dengan database sementara dan menjalankan alur login, ajukan, dan batal lewat HTTP nyata:
+Tes E2E menyalakan server dengan database sementara dan menjalankan alur login, ajukan, dan batal lewat HTTP nyata (butuh `npm install` di `server/` dan `node` di PATH):
 
 ```bash
 cd bimbingan_ku && flutter test test_e2e
@@ -185,11 +185,10 @@ BimbinganKu/
 │   │       ├── dosen/  profil/  widgets/
 │   ├── test/                            # widget test dan test unit
 │   └── test_e2e/                        # E2E aplikasi ke server nyata
-├── server/                       # REST API (Dart Shelf, SQLite)
-│   ├── bin/server.dart
-│   ├── lib/                             # rute, validasi, autentikasi, penyimpanan
+├── server/                       # REST API (Node.js, Express, SQLite)
+│   ├── src/                             # server, rute, validasi, autentikasi, penyimpanan
 │   ├── data/                            # seed.json
-│   └── test/
+│   └── test/                            # tes node:test
 ├── docs/                         # kontrak API, laporan rancangan, wireframe, gambar Figma
 ├── screenshots/                  # tangkapan layar dari HP untuk laporan
 ├── CONTRIBUTING.md               # alur Git dan aturan kode
