@@ -76,7 +76,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.text('Dosen'));
+    await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tombol-simpan-profil')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Beranda'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 

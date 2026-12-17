@@ -15,7 +15,7 @@ class ApiException implements Exception {
 }
 
 class ApiBimbingan {
-  ApiBimbingan(this.alamat, {http.Client? client, this.token})
+  ApiBimbingan(this.alamat, {http.Client? client, this.token, this.tidakSah})
     : _client = client ?? http.Client();
 
   final Uri alamat;
@@ -24,8 +24,9 @@ class ApiBimbingan {
   /// Token Bearer sesi login; null untuk pengembangan tanpa login.
   final String? Function()? token;
 
-  Future<List<Bimbingan>> daftarBimbingan(String mahasiswa) async {
-    final data = await _minta('GET', '/api/bimbingan', kueri: {'mahasiswa': mahasiswa}) as List;
+  /// Dipanggil saat server menolak token (401), mis. sesi kedaluwarsa.
+  final void Function()? tidakSah;
+
   Future<List<Bimbingan>> daftarBimbingan(String mahasiswa) =>
       _daftarBimbingan({'mahasiswa': mahasiswa});
 
@@ -131,6 +132,7 @@ class ApiBimbingan {
           .timeout(const Duration(seconds: 10));
       final json = jsonDecode(utf8.decode(respons.bodyBytes));
       if (json is! Map<String, dynamic>) throw const FormatException();
+      if (respons.statusCode == 401 && token?.call() != null) tidakSah?.call();
       if (respons.statusCode >= 200 && respons.statusCode < 300) return json['data'];
       throw ApiException(
         json['error'] as String? ?? 'Permintaan gagal. Coba lagi.',

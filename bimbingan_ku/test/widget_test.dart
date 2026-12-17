@@ -175,7 +175,9 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
 
         final client = MockClient((request) async {
-          if (request.url.path == '/api/slot') return _respons([_slot(1)]);
+          if (request.url.path == '/api/slot') {
+            return _respons([_slot(1, dosen: 'Dr. Rina Amelia')]);
+          }
           return _respons([_bimbingan(1, 'disetujui')]);
         });
 
@@ -205,9 +207,11 @@ void main() {
         await tester.tap(find.text('Beranda'));
         await tester.pumpAndSettle();
         expect(find.text('Beranda Dosen'), findsOneWidget);
-        expect(find.text('Revisi Bab 3'), findsOneWidget);
+        expect(find.textContaining('Revisi Bab 3'), findsOneWidget);
 
-        await tester.tap(find.text('Slot Saya'));
+        await tester.tap(
+          find.descendant(of: find.byType(BottomNavigationBar), matching: find.text('Slot Saya')),
+        );
         await tester.pumpAndSettle();
         expect(find.text('Slot Saya'), findsWidgets);
         expect(find.text('Ruang 1'), findsOneWidget);
@@ -230,7 +234,10 @@ void main() {
         await tester.tap(find.byKey(const Key('tombol-simpan-profil')));
         await tester.pumpAndSettle();
 
-        expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).items.length, 3);
+        expect(
+          tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).items.length,
+          3,
+        );
       },
     );
   }
@@ -239,9 +246,9 @@ void main() {
 http.Response _respons(Object data, {int status = 200}) =>
     http.Response(jsonEncode({'data': data}), status);
 
-Map<String, Object> _slot(int id, {String tanggal = '2099-12-14'}) => {
+Map<String, Object> _slot(int id, {String tanggal = '2099-12-14', String? dosen}) => {
   'id': id,
-  'dosen': 'Dosen $id',
+  'dosen': dosen ?? 'Dosen $id',
   'tanggal': tanggal,
   'jamMulai': '09.00',
   'jamSelesai': '10.00',
