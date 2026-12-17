@@ -39,12 +39,18 @@ class BimbinganStore extends ChangeNotifier {
   bool _menyimpan = false;
   bool _disposed = false;
   String? _error;
+  List<Bimbingan> _permintaanDosen = const [];
+  bool _memuatPermintaanDosen = false;
+  String? _errorPermintaanDosen;
 
   List<Bimbingan> get daftar => _daftar;
   List<Slot> get slot => _slot;
   bool get memuat => _memuat;
   bool get menyimpan => _menyimpan;
   String? get error => _error;
+  List<Bimbingan> get permintaanDosen => _permintaanDosen;
+  bool get memuatPermintaanDosen => _memuatPermintaanDosen;
+  String? get errorPermintaanDosen => _errorPermintaanDosen;
 
   Iterable<Slot> get slotTersedia {
     final slotTerisi = {
@@ -88,6 +94,25 @@ class BimbinganStore extends ChangeNotifier {
     }
     if (!_disposed && _error == null) {
       await saatDimuat?.call(_daftar);
+    }
+  }
+
+  Future<void> muatPermintaanDosen() async {
+    if (_memuatPermintaanDosen || _disposed) return;
+    _memuatPermintaanDosen = true;
+    _errorPermintaanDosen = null;
+    notifyListeners();
+    try {
+      final api = _api;
+      final hasil = api == null
+          ? buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim)
+          : await api.daftarPermintaanDosen(dosen);
+      _permintaanDosen = List.unmodifiable(hasil);
+    } on ApiException catch (e) {
+      _errorPermintaanDosen = e.pesan;
+    } finally {
+      _memuatPermintaanDosen = false;
+      if (!_disposed) notifyListeners();
     }
   }
 

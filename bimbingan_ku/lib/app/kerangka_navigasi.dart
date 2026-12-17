@@ -1,9 +1,10 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
-import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/beranda_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/dosen/beranda_dosen.dart';
+import 'package:bimbingan_ku/ui/dosen/kelola_slot_bimbingan.dart';
 import 'package:bimbingan_ku/ui/dosen/riwayat_bimbingan_dosen.dart';
 import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
 import 'package:bimbingan_ku/ui/riwayat/riwayat_bimbingan.dart';
@@ -83,6 +84,11 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     _pengajuanTerkirim = true;
   });
 
+  void _ubahPeran(PeranPengguna peran) {
+    _pilihTab(0);
+    context.read<Pengaturan>().ubahPeran(peran);
+  }
+
   List<_TabNavigasi> _tabMahasiswa() => [
     _TabNavigasi(
       label: 'Beranda',
@@ -101,21 +107,26 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
         onPengajuanTerkirim: _kembaliKeBerandaSetelahPengajuan,
       ),
     ),
-    const _TabNavigasi(
+    _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
+      halaman: _HalamanProfil(isDosen: false, onUbahPeran: _ubahPeran),
       halaman: LayarProfil(),
     ),
   ];
 
-  List<_TabNavigasi> _tabDosen() => const [
-    _TabNavigasi(label: 'Beranda', ikon: Icons.home_outlined, halaman: _HalamanBerandaDosen()),
+  List<_TabNavigasi> _tabDosen() => [
     _TabNavigasi(
+      label: 'Beranda',
+      ikon: Icons.home_outlined,
+      halaman: BerandaDosen(onKelolaSlot: () => _pilihTab(1), onPengaturan: () => _pilihTab(3)),
+    ),
+    const _TabNavigasi(
       label: 'Slot Saya',
       ikon: Icons.calendar_today_outlined,
-      halaman: _HalamanSlotDosen(),
+      halaman: KelolaSlotBimbingan(),
     ),
-    _TabNavigasi(
+    const _TabNavigasi(
       label: 'Riwayat',
       ikon: Icons.grid_view_rounded,
       halaman: LayarRiwayatBimbinganDosen(),
@@ -124,6 +135,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     _TabNavigasi(
       label: 'Profil',
       ikon: Icons.person_outline_rounded,
+      halaman: _HalamanProfil(isDosen: true, onUbahPeran: _ubahPeran),
       halaman: LayarProfil(),
     ),
   ];
@@ -224,9 +236,10 @@ class _HalamanSlotDosen extends StatelessWidget {
 }
 
 class _HalamanProfil extends StatelessWidget {
-  const _HalamanProfil({required this.isDosen});
+  const _HalamanProfil({required this.isDosen, required this.onUbahPeran});
 
   final bool isDosen;
+  final ValueChanged<PeranPengguna> onUbahPeran;
 
   @override
   Widget build(BuildContext context) {
@@ -239,14 +252,14 @@ class _HalamanProfil extends StatelessWidget {
         children: [
           ListTile(
             title: const Text('Nama'),
-            subtitle: Text(isDosen ? pengaturan.nama : bimbingan.mahasiswa),
+            subtitle: Text(isDosen ? bimbingan.dosen : bimbingan.mahasiswa),
           ),
           if (!isDosen) ListTile(title: const Text('NIM'), subtitle: Text(bimbingan.nim)),
           SwitchListTile(
             title: const Text('Mode Dosen'),
             value: pengaturan.peran == PeranPengguna.dosen,
             onChanged: (aktif) =>
-                pengaturan.ubahPeran(aktif ? PeranPengguna.dosen : PeranPengguna.mahasiswa),
+                onUbahPeran(aktif ? PeranPengguna.dosen : PeranPengguna.mahasiswa),
           ),
         ],
       ),

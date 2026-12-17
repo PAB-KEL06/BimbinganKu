@@ -20,8 +20,13 @@ class ApiBimbingan {
   final Uri alamat;
   final http.Client _client;
 
-  Future<List<Bimbingan>> daftarBimbingan(String mahasiswa) async {
-    final data = await _minta('GET', '/api/bimbingan', kueri: {'mahasiswa': mahasiswa}) as List;
+  Future<List<Bimbingan>> daftarBimbingan(String mahasiswa) =>
+      _daftarBimbingan({'mahasiswa': mahasiswa});
+
+  Future<List<Bimbingan>> daftarPermintaanDosen(String dosen) => _daftarBimbingan({'dosen': dosen});
+
+  Future<List<Bimbingan>> _daftarBimbingan(Map<String, String> kueri) async {
+    final data = await _minta('GET', '/api/bimbingan', kueri: kueri) as List;
     return [for (final item in data) Bimbingan.fromJson(item as Map<String, dynamic>)];
   }
 
