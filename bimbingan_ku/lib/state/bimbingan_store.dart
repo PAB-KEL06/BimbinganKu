@@ -12,6 +12,7 @@ class BimbinganStore extends ChangeNotifier {
     this.mahasiswa = 'Aulia Rahman',
     this.nim = '4522210001',
     this.dosen = 'Dr. Rina Amelia',
+    this.saatDimuat,
   });
 
   /// Konstruktor tanpa server untuk pengembangan UI dan pengujian dengan data contoh.
@@ -19,12 +20,18 @@ class BimbinganStore extends ChangeNotifier {
     this.mahasiswa = 'Aulia Rahman',
     this.nim = '4522210001',
     this.dosen = 'Dr. Rina Amelia',
+    this.saatDimuat,
   }) : _api = null;
 
   final ApiBimbingan? _api;
   final String mahasiswa;
   final String nim;
   final String dosen;
+
+  /// Dipanggil setelah pemuatan berhasil, dengan daftar bimbingan terbaru.
+  ///
+  /// Dipakai pengawas notifikasi. Tidak dipanggil saat pemuatan gagal.
+  final Future<void> Function(List<Bimbingan> daftar)? saatDimuat;
 
   List<Bimbingan> _daftar = const [];
   List<Slot> _slot = const [];
@@ -68,6 +75,7 @@ class BimbinganStore extends ChangeNotifier {
     final api = _api;
     if (api == null) {
       muatDataContoh();
+      await saatDimuat?.call(_daftar);
       return;
     }
     if (_memuat || _menyimpan) return;
@@ -83,6 +91,9 @@ class BimbinganStore extends ChangeNotifier {
     } finally {
       _memuat = false;
       if (!_disposed) notifyListeners();
+    }
+    if (!_disposed && _error == null) {
+      await saatDimuat?.call(_daftar);
     }
   }
 
