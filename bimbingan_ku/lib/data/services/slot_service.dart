@@ -6,13 +6,17 @@ import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:http/http.dart' as http;
 
 class SlotService {
-  SlotService(this.alamat, {http.Client? client, this.token}) : _client = client ?? http.Client();
+  SlotService(this.alamat, {http.Client? client, this.token, this.tidakSah})
+    : _client = client ?? http.Client();
 
   final Uri alamat;
   final http.Client _client;
 
   /// Token Bearer sesi login; null untuk pengembangan tanpa login.
   final String? Function()? token;
+
+  /// Dipanggil saat server menolak token (401), mis. sesi kedaluwarsa.
+  final void Function()? tidakSah;
 
   Future<List<Slot>> daftarSlot({String? dosen, bool? terbuka}) async {
     final kueri = <String, String>{};
@@ -96,6 +100,7 @@ class SlotService {
 
       final json = jsonDecode(utf8.decode(respons.bodyBytes));
       if (json is! Map<String, dynamic>) throw const FormatException();
+      if (respons.statusCode == 401 && token?.call() != null) tidakSah?.call();
       if (respons.statusCode >= 200 && respons.statusCode < 300) return json['data'];
       throw ApiException(
         json['error'] as String? ?? 'Permintaan slot gagal. Coba lagi.',

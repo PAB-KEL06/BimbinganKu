@@ -76,6 +76,7 @@ class BimbinganKuApp extends StatelessWidget {
                   nim: sesi.username,
                   peran: sesi.peran,
                   token: () => sesi.token,
+                  tidakSah: sesi.keluar,
                 ),
               )
             : ChangeNotifierProvider.value(
@@ -91,6 +92,7 @@ class BimbinganKuApp extends StatelessWidget {
     required String nim,
     required PeranPengguna peran,
     String? Function()? token,
+    void Function()? tidakSah,
   }) {
     final uri = _alamatApi();
     return MultiProvider(
@@ -99,11 +101,12 @@ class BimbinganKuApp extends StatelessWidget {
           create: (_) => Pengaturan(peran: peran, nama: mahasiswa),
         ),
         ChangeNotifierProvider(
-          create: (_) => SlotStore(SlotService(uri, client: client, token: token))..muat(),
+          create: (_) =>
+              SlotStore(SlotService(uri, client: client, token: token, tidakSah: tidakSah))..muat(),
         ),
         ChangeNotifierProvider(
           create: (context) => BimbinganStore(
-            ApiBimbingan(uri, client: client, token: token),
+            ApiBimbingan(uri, client: client, token: token, tidakSah: tidakSah),
             mahasiswa: mahasiswa,
             nim: nim,
             pemeriksa: notifikasi == null

@@ -24,6 +24,7 @@ Object _login({String peran = 'mahasiswa', String? kedaluwarsa}) => {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  _ujiTokenDitolak();
 
   test('SCRUM-40 login benar menyimpan token dan pengguna, lalu pulih setelah restart', () async {
     final sesi = SesiLogin(
@@ -106,5 +107,30 @@ void main() {
     expect(find.text('Beranda Mahasiswa'), findsOneWidget);
     expect(header, isNotEmpty);
     expect(header.toSet(), {'Bearer token-uji'});
+  });
+}
+
+void _ujiTokenDitolak() {
+  testWidgets('SCRUM-40 token ditolak server (401) mengembalikan pengguna ke layar login', (
+    tester,
+  ) async {
+    var tokenMasihBerlaku = true;
+    final client = MockClient((r) async {
+      if (r.url.path == '/api/login') return _json(200, _login());
+      return tokenMasihBerlaku
+          ? _json(200, {'data': <Object>[]})
+          : _json(401, {'error': 'Token tidak valid atau kedaluwarsa'});
+    });
+    final sesi = SesiLogin(_alamat, client: client);
+    await sesi.masuk('0000000000', 'sandi');
+    await tester.pumpWidget(BimbinganKuApp(client: client, sesi: sesi));
+    await tester.pumpAndSettle();
+    expect(find.text('Beranda Mahasiswa'), findsOneWidget);
+
+    tokenMasihBerlaku = false;
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(sesi.sudahMasuk, isFalse);
+    expect(find.text('Masuk'), findsWidgets);
   });
 }
