@@ -63,12 +63,17 @@ void main() {
     final port = soket.port;
     await soket.close();
     _alamat = Uri.parse('http://127.0.0.1:$port');
+    // Tanpa cangkang agar PID yang dimatikan adalah proses dart itu sendiri.
+    final flutterRoot = Platform.environment['FLUTTER_ROOT'];
+    final dart = flutterRoot == null
+        ? 'dart'
+        : '$flutterRoot/bin/cache/dart-sdk/bin/${Platform.isWindows ? 'dart.exe' : 'dart'}';
     _server = await Process.start(
-      'dart',
+      dart,
       ['$proyek/server/bin/server.dart'],
       workingDirectory: _kerja.path,
       environment: {'PORT': '$port'},
-      runInShell: true,
+      runInShell: flutterRoot == null,
     );
     unawaited(_server.stdout.drain<void>());
     unawaited(_server.stderr.drain<void>());
@@ -86,11 +91,13 @@ void main() {
   });
 
   tearDownAll(() async {
-    Process.killPid(_server.pid);
-    // runInShell membungkus proses; hentikan juga proses yang memegang port.
     if (Platform.isWindows) {
+      // /T mematikan juga proses anak (dart.exe memunculkan dartvm.exe).
       await Process.run('taskkill', ['/PID', '${_server.pid}', '/T', '/F']);
+    } else {
+      _server.kill();
     }
+    await _server.exitCode.timeout(const Duration(seconds: 10), onTimeout: () => -1);
     try {
       _kerja.deleteSync(recursive: true);
     } on FileSystemException {
