@@ -1,15 +1,12 @@
-# 🎓 BimbinganKu
+# BimbinganKu
 
-Aplikasi mobile untuk **menjadwalkan dan mencatat bimbingan** antara mahasiswa tingkat akhir dan dosen pembimbing.
-Tugas Besar **Pengembangan Aplikasi Bergerak (PAB)** · Kelompok 06 · Telkom University.
+Aplikasi mobile untuk menjadwalkan dan mencatat bimbingan antara mahasiswa tingkat akhir dan dosen pembimbing.
 
-> Acuan pola kode: proyek **Temuin** (P2 sampai P12). Rancangan lengkap ada di [`docs/`](docs/).
+Tugas Besar **Pengembangan Aplikasi Bergerak (PAB)** · Kelompok 06 · S1 Sistem Informasi, Telkom University.
 
----
+## Masalah
 
-## 📌 Masalah
-
-Bimbingan tugas akhir umumnya diatur lewat chat pribadi: jadwal bertabrakan, mahasiswa tidak tahu status pengajuannya,
+Bimbingan tugas akhir umumnya diatur lewat chat pribadi. Jadwal bertabrakan, mahasiswa tidak tahu status pengajuannya,
 dan arahan hasil bimbingan tidak tercatat sehingga mudah terlupa.
 
 | Pengguna | Kebutuhan |
@@ -17,144 +14,193 @@ dan arahan hasil bimbingan tidak tercatat sehingga mudah terlupa.
 | Mahasiswa tingkat akhir | Mengajukan jadwal, mengetahui status, mengingat arahan dosen |
 | Dosen pembimbing | Membuka slot, menyetujui atau menolak, mencatat hasil bimbingan |
 
-## ✨ Fitur Inti (MVP)
+## Fitur
 
-| No. | Fitur | Pengguna |
+| Fitur | Pengguna | Status |
 |---|---|---|
-| 1 | **Kelola slot bimbingan**: buka, ubah, hapus. Slot bentrok ditolak server (409) | Dosen |
-| 2 | **Ajukan bimbingan**: pilih slot, isi topik dan tautan dokumen | Mahasiswa |
-| 3 | **Persetujuan**: setujui atau tolak dengan alasan | Dosen |
-| 4 | **Catatan dan riwayat**: hasil bimbingan dan tindak lanjut yang dapat dicentang | Keduanya |
-| 5 | **Notifikasi lokal**: perubahan status dan pengingat H-1 | Keduanya |
+| Login dengan NIM atau NIP, token Bearer | Keduanya | Selesai |
+| Ajukan bimbingan: pilih slot, isi topik dan tautan dokumen | Mahasiswa | Selesai |
+| Beranda, detail, pembatalan, riwayat | Mahasiswa | Selesai |
+| Catatan hasil bimbingan dan tindak lanjut yang dapat dicentang | Keduanya | Selesai di sisi mahasiswa |
+| Notifikasi lokal untuk perubahan status | Keduanya | Selesai |
+| Kelola slot bimbingan; slot bentrok ditolak server (409) | Dosen | API selesai, layar 08 ada |
+| Persetujuan: setujui atau tolak dengan alasan | Dosen | API selesai, layar 09 sampai 11 belum ada |
 
-**Fitur pembeda:** catatan hasil bimbingan dengan daftar tindak lanjut, sehingga riwayat menjadi "ingatan" progres tugas akhir.
-**Di luar lingkup:** obrolan, unggah berkas langsung, sinkronisasi kalender, notifikasi push lintas perangkat.
+Fitur pembeda: catatan hasil bimbingan dengan daftar tindak lanjut, sehingga riwayat menjadi "ingatan" progres tugas akhir.
+Di luar lingkup: obrolan, unggah berkas langsung, sinkronisasi kalender, notifikasi push lintas perangkat.
 
-## 🖼️ Wireframe
+## Tampilan
 
-![Wireframe layar 01 sampai 08](docs/wireframe_01-08.png)
+Desain dibuat di Figma (12 layar, 29 varian status). Gambar di bawah diekspor dari frame prototype
+dan tersimpan di [`docs/figma/`](docs/figma/).
 
-![Wireframe layar 09 sampai 12](docs/wireframe_09-12.png)
+### Mahasiswa
 
-Desain visual dan prototype lengkap (12 layar, 29 varian status) ada di Figma. Rancangan lengkap: [`docs/Dokumen_Rancangan_BimbinganKu.pdf`](docs/Dokumen_Rancangan_BimbinganKu.pdf).
+<table>
+  <tr>
+    <td align="center"><img src="docs/figma/01_beranda_mahasiswa.png" width="220" alt="Beranda mahasiswa"><br><sub>01 Beranda</sub></td>
+    <td align="center"><img src="docs/figma/02_form_ajukan.png" width="220" alt="Form ajukan bimbingan"><br><sub>02 Form ajukan</sub></td>
+    <td align="center"><img src="docs/figma/03_detail_bimbingan.png" width="220" alt="Detail bimbingan"><br><sub>03 Detail bimbingan</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/figma/04_riwayat.png" width="220" alt="Riwayat bimbingan"><br><sub>04 Riwayat</sub></td>
+    <td align="center"><img src="docs/figma/05_catatan_tindak_lanjut.png" width="220" alt="Catatan dan tindak lanjut"><br><sub>05 Catatan dan tindak lanjut</sub></td>
+    <td align="center"><img src="docs/figma/06_profil.png" width="220" alt="Pengaturan dan profil"><br><sub>06 Profil dan pengaturan</sub></td>
+  </tr>
+</table>
 
-## 👥 Tim
+### Dosen
 
-| Anggota | Peran | Nama | NIM | GitHub |
-|---|---|---|---|---|
-| A | Server dan API | [ISI] | [ISI] | [ISI] |
-| B | Data dan state | [ISI] | [ISI] | [ISI] |
-| C | Layar mahasiswa | [ISI] | [ISI] | [ISI] |
-| D | Layar dosen | [ISI] | [ISI] | [ISI] |
-| E | Komponen bersama, notifikasi, pengaturan, pengujian | [ISI] | [ISI] | [ISI] |
+<table>
+  <tr>
+    <td align="center"><img src="docs/figma/07_beranda_dosen.png" width="220" alt="Beranda dosen"><br><sub>07 Beranda dosen</sub></td>
+    <td align="center"><img src="docs/figma/08_kelola_slot.png" width="220" alt="Kelola slot bimbingan"><br><sub>08 Kelola slot</sub></td>
+    <td align="center"><img src="docs/figma/09_permintaan.png" width="220" alt="Permintaan bimbingan"><br><sub>09 Permintaan</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/figma/10_detail_permintaan.png" width="220" alt="Detail permintaan"><br><sub>10 Detail permintaan</sub></td>
+    <td align="center"><img src="docs/figma/11_catatan_dosen.png" width="220" alt="Catatan bimbingan oleh dosen"><br><sub>11 Catatan bimbingan</sub></td>
+    <td align="center"><img src="docs/figma/12_riwayat_dosen.png" width="220" alt="Riwayat bimbingan dosen"><br><sub>12 Riwayat dosen</sub></td>
+  </tr>
+</table>
 
-## 🗂️ Struktur Folder
+Wireframe awal ada di [`docs/wireframe_01-08.png`](docs/wireframe_01-08.png) dan [`docs/wireframe_09-12.png`](docs/wireframe_09-12.png).
+
+## Teknologi
+
+| Bagian | Teknologi |
+|---|---|
+| Aplikasi | Flutter, Dart, Provider (`ChangeNotifier`), `http`, `shared_preferences`, `flutter_local_notifications` |
+| Server | Dart, Shelf, `shelf_router`, SQLite (`sqlite3`) |
+| Keamanan | Login dengan token Bearer (sesi 24 jam, token disimpan sebagai hash SHA-256), kata sandi PBKDF2-SHA256 |
+| Pengujian | `flutter_test`, `package:test`, tes E2E aplikasi ke server nyata |
+
+## Cara Kerja
 
 ```text
-BimbinganKu/
-├── bimbingan_ku/                 # Aplikasi Flutter
-│   ├── lib/
-│   │   ├── main.dart                    # B: titik awal + MultiProvider
-│   │   ├── app/                         # B: aplikasi, kerangka_navigasi, format; E: tema
-│   │   ├── data/
-│   │   │   ├── models/                  # B: slot, bimbingan, tindak_lanjut
-│   │   │   └── services/                # B: API; E: notifikasi
-│   │   ├── state/                       # B: stores; E: pengaturan
-│   │   └── ui/                          # satu fitur = satu folder
-│   │       ├── beranda/                 # C: layar 01
-│   │       ├── form/                    # C: layar 02
-│   │       ├── detail/                  # C: layar 03
-│   │       ├── riwayat/                 # C: layar 04
-│   │       ├── catatan/                 # C: layar 05
-│   │       ├── dosen/                   # D: layar 07 sampai 12
-│   │       ├── profil/                  # E: layar 06 dan 06b
-│   │       └── widgets/                 # E: komponen bersama
-│   └── test/                            # E: widget test (+ data contoh)
-├── server/                       # A: REST API (Dart Shelf, penyimpanan SQLite)
-│   ├── bin/server.dart
-│   ├── lib/
-│   ├── data/                            # seed.json
-│   └── test/
-├── docs/                         # rancangan, wireframe, kontrak antaranggota
-├── screenshots/                  # tangkapan layar untuk laporan
-├── CONTRIBUTING.md               # alur Git dan aturan kode
-└── README.md
+Aplikasi Flutter ──HTTP/JSON, Authorization: Bearer──▶ Server Dart (Shelf) ──▶ SQLite
+   ui → state (Provider) → data/services
 ```
 
-Setiap folder berisi `README.md` kecil yang menyebut **pemilik** dan **isi yang diharapkan**.
-
-## 🔌 API Ringkas
+Status bimbingan: `diajukan` → `disetujui`, `ditolak`, atau `dibatalkan` (oleh mahasiswa pengaju); `disetujui` → `selesai`.
+Pembatalan memakai `PATCH`, bukan `DELETE`, agar riwayat tetap utuh.
 
 | Endpoint | Fungsi | Kode khusus |
 |---|---|---|
+| `POST /api/login` | Masuk, mengembalikan token | 400 jika kosong, 401 jika salah |
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
-| `POST` `PUT` `DELETE` `/api/slot/{id}` | Buka, ubah, hapus slot | 409 jika bentrok, dan 409 saat menghapus slot yang punya pengajuan aktif |
+| `POST` `PUT` `DELETE` `/api/slot/{id}` | Buka, ubah, hapus slot | 409 jika bentrok atau slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi |
-| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah |
+| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, batalkan, ubah catatan, centang tindak lanjut | 400 jika status tidak sah |
 
-Status: `diajukan` → `disetujui`, `ditolak`, atau `dibatalkan` (oleh mahasiswa pengaju); `disetujui` → `selesai`.
-Rincian ada di [`docs/kontrak.md`](docs/kontrak.md).
+Semua endpoint `/api/*` kecuali login mewajibkan header `Authorization: Bearer <token>`.
+Rincian bentuk data ada di [`docs/kontrak.md`](docs/kontrak.md).
 
-## 🚀 Menjalankan
+## Menjalankan
 
-**Server**
+Prasyarat: Flutter SDK dan Dart SDK.
+
+**1. Server**
+
 ```bash
 cd server
 dart pub get
-dart run bin/server.dart          # http://127.0.0.1:8080
+dart run bin/server.dart          # http://127.0.0.1:8080 (ubah dengan variabel PORT)
 ```
 
-**Aplikasi** (sekali di awal: membuat folder platform Android)
+Akun contoh (kata sandi `bimbingan123`): mahasiswa `0000000000`, dosen `198001012005011001` dan `198101012006011002`.
+Database `server/data/bimbingan.db` dibuat saat server pertama berjalan dan tidak dilacak Git. Hapus berkasnya untuk mengulang dari seed.
+
+**2. Aplikasi**
+
 ```bash
 cd bimbingan_ku
-flutter create --project-name bimbingan_ku --platforms=android .
-git checkout -- lib test pubspec.yaml analysis_options.yaml   # kembalikan berkas template jika tertimpa
 flutter pub get
-adb reverse tcp:8080 tcp:8080     # HP fisik terhubung ke server di laptop
-flutter run
+flutter run                        # emulator Android: alamat server otomatis 10.0.2.2:8080
 ```
 
-**Pengujian dan kualitas kode**
+Untuk HP fisik, sambungkan port lalu tunjuk alamat server:
+
+```bash
+adb reverse tcp:8080 tcp:8080
+flutter run --dart-define=BIMBINGAN_API_URL=http://127.0.0.1:8080
+```
+
+**3. Pengujian dan kualitas kode**
+
 ```bash
 cd bimbingan_ku && dart format . && flutter analyze && flutter test
 cd ../server && dart format . && dart test
 ```
 
-## 🤝 Alur Kerja Tim
+Tes E2E menyalakan server dengan database sementara dan menjalankan alur login, ajukan, dan batal lewat HTTP nyata:
 
-Satu cabang per peran, digabung lewat pull request. Aturan lengkap di [`CONTRIBUTING.md`](CONTRIBUTING.md).
+```bash
+cd bimbingan_ku && flutter test test_e2e
+```
 
-| Anggota | Cabang |
-|---|---|
-| A | `fitur/server` |
-| B | `fitur/data-state` |
-| C | `fitur/ui-mahasiswa` |
-| D | `fitur/ui-dosen` |
-| E | `fitur/notifikasi` |
+## Struktur Folder
 
-## ✅ Status Progres
+```text
+BimbinganKu/
+├── bimbingan_ku/                 # Aplikasi Flutter
+│   ├── lib/
+│   │   ├── main.dart                    # titik awal, MultiProvider, sesi login
+│   │   ├── app/                         # aplikasi, kerangka navigasi, tema, format
+│   │   ├── data/
+│   │   │   ├── models/                  # slot, bimbingan, tindak lanjut, status
+│   │   │   └── services/                # klien API, slot, notifikasi
+│   │   ├── state/                       # stores, pengaturan, sesi login
+│   │   └── ui/                          # satu fitur = satu folder
+│   │       ├── login/  beranda/  form/  detail/  riwayat/  catatan/
+│   │       ├── dosen/  profil/  widgets/
+│   ├── test/                            # widget test dan test unit
+│   └── test_e2e/                        # E2E aplikasi ke server nyata
+├── server/                       # REST API (Dart Shelf, SQLite)
+│   ├── bin/server.dart
+│   ├── lib/                             # rute, validasi, autentikasi, penyimpanan
+│   ├── data/                            # seed.json
+│   └── test/
+├── docs/                         # kontrak API, laporan rancangan, wireframe, gambar Figma
+├── screenshots/                  # tangkapan layar dari HP untuk laporan
+├── CONTRIBUTING.md               # alur Git dan aturan kode
+└── README.md
+```
 
-- [ ] **A** Endpoint slot dan bimbingan, aturan 409, test server
-- [ ] **B** Model, service, stores, `MultiProvider`, navigasi utama
-- [ ] **C** Layar mahasiswa: 01 sampai 05 dan variannya
-- [ ] **D** Layar dosen: 07 sampai 12 dan variannya
-- [ ] **E** Tema dan komponen bersama, notifikasi, layar 06, pengujian, uji di HP
+Setiap folder fitur berisi `README.md` kecil yang menyebut pemilik dan isi yang diharapkan.
 
-**Checklist Tugas Besar 1 (P13)**
-- [ ] Dokumen rancangan PDF (maksimal 5 halaman)
-- [ ] Semua layar MVP ada dan bisa dinavigasi
-- [ ] Tema, warna, dan font konsisten
-- [ ] Setiap daftar punya keadaan memuat, error, dan kosong
-- [ ] Form punya validasi dengan pesan yang jelas
-- [ ] Struktur folder per fitur, dan `flutter analyze` tanpa masalah
-- [ ] Minimal satu fitur memakai notifikasi lokal
-- [ ] Berjalan di HP, dicoba di layar kecil dan besar
+## Tim
 
-## 📸 Tangkapan Layar
+| Peran | Nama | GitHub | NIM |
+|---|---|---|---|
+| A: Server dan API | [ISI] | [ISI] | [ISI] |
+| B: Data, state, login | Arthur Budi Maharesi | [@aturrr62](https://github.com/aturrr62) | [ISI] |
+| C: Layar mahasiswa | Rezka Dwi Anggoro | [@Rezka12](https://github.com/Rezka12) | [ISI] |
+| D: Layar dosen | [ISI] | [ISI] | [ISI] |
+| E: Komponen bersama, notifikasi, pengaturan, pengujian | Rasyadan | [@Rasyadan1](https://github.com/Rasyadan1) | [ISI] |
 
-Letakkan di [`screenshots/`](screenshots/) (lihat penamaan di folder tersebut).
+## Alur Kerja
 
-## 📄 Lisensi
+Satu cabang per tiket Jira, dengan nama `feat/SCRUM-<nomor>-<judul-singkat>`, digabung lewat pull request ke `main`
+setelah ditinjau satu anggota lain. Aktifkan aturan commit sekali di awal:
+
+```bash
+./scripts/setup-hooks.ps1        # Windows PowerShell
+sh scripts/setup-hooks.sh        # macOS, Linux, Git Bash
+```
+
+Format commit: `jenis(area): ringkasan` dengan jenis `fitur`, `perbaikan`, `uji`, `refaktor`, atau `dok`, diikuti isi penjelasan.
+Aturan lengkap ada di [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Status
+
+- Alur mahasiswa (login, ajukan, detail, batal, riwayat, catatan) lengkap di aplikasi dan server, dengan tes unit, widget, dan E2E.
+- Layar dosen 09 sampai 11 (permintaan, detail permintaan, catatan oleh dosen) belum dibuat di aplikasi; API-nya sudah ada.
+- Belum diuji di HP fisik, termasuk izin notifikasi Android 13 ke atas.
+- Token login masih disimpan di `shared_preferences`; rencana pindah ke `flutter_secure_storage`.
+- Laporan rancangan (`docs/LAPORAN_RANCANGAN_TUGAS_BESAR_PAB_revisi.docx`) belum diringkas ke PDF maksimal 5 halaman.
+
+## Lisensi
 
 MIT. Lihat [`LICENSE`](LICENSE).
