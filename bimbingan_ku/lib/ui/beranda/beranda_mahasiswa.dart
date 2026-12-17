@@ -150,11 +150,6 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
                     if (tampilkanIsi) ...[
                       Text('Bimbingan berikutnya', style: judulBagian),
                       const SizedBox(height: Ruang.m),
-                      KartuBimbinganBerikutnya(bimbingan: berikutnya, dosen: dosen),
-                      const SizedBox(height: 10),
-                      Text('Tindak lanjut terakhir', style: judulBagian),
-                      const SizedBox(height: Ruang.m),
-                      const SizedBox(height: 8),
                       KartuBimbinganBerikutnya(
                         bimbingan: berikutnya,
                         dosen: dosen,
