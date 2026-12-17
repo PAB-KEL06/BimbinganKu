@@ -112,13 +112,41 @@ dart run bin/server.dart          # http://127.0.0.1:8080 (ubah dengan variabel 
 Akun contoh (kata sandi `bimbingan123`): mahasiswa `0000000000`, dosen `198001012005011001` dan `198101012006011002`.
 Database `server/data/bimbingan.db` dibuat saat server pertama berjalan dan tidak dilacak Git. Hapus berkasnya untuk mengulang dari seed.
 
-**2. Aplikasi**
+Slot dari seed bertanggal 14 sampai 16 Desember 2026. Setelah tanggal itu lewat, form ajukan tidak menampilkan slot. Buka slot baru dengan akun dosen (PowerShell, server harus sedang berjalan):
+
+```powershell
+$h = @{ 'Content-Type' = 'application/json' }
+$t = (Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/login -Headers $h -Body '{"username":"198001012005011001","password":"bimbingan123"}').data.token
+$h['Authorization'] = "Bearer $t"
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/slot -Headers $h -Body '{"dosen":"Dosen Contoh A","tanggal":"2027-01-05","jamMulai":"10.00","jamSelesai":"11.00","lokasi":"Ruang 301"}'
+```
+
+Nama dosen harus persis `Dosen Contoh A`. Ganti tanggalnya dengan tanggal yang belum lewat.
+
+**2. Aplikasi di emulator Android**
+
+Biarkan server dari langkah 1 tetap berjalan di terminal lain.
 
 ```bash
+flutter emulators                          # daftar emulator, mis. Pixel_7
+flutter emulators --launch Pixel_7         # tunggu sampai layar beranda Android tampil
+flutter devices                            # harus ada emulator-5554
+
 cd bimbingan_ku
 flutter pub get
-flutter run                        # emulator Android: alamat server otomatis 10.0.2.2:8080
+flutter run -d emulator-5554               # build pertama bisa 3 sampai 5 menit
 ```
+
+Di emulator, alamat server otomatis `10.0.2.2:8080` (alias `localhost` laptop), jadi tidak perlu pengaturan tambahan. Masuk dengan NIM `0000000000` dan kata sandi `bimbingan123`, lalu ketuk **Ajukan Bimbingan**, pilih slot, isi topik, dan kirim. Pada Android 13 ke atas, pilih **Allow** saat izin notifikasi muncul. Saat `flutter run` berjalan: `r` untuk hot reload, `R` untuk restart penuh, `q` untuk keluar.
+
+Jika gagal:
+
+| Gejala | Penyebab dan perbaikan |
+|---|---|
+| "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `dart run bin/server.dart`. |
+| Build gagal dengan `checkDebugAarMetadata` atau `compileSdk` | Kode belum memuat `compileSdk = 37`. Pakai cabang atau `main` yang sudah memuat perbaikan itu. |
+| Form ajukan tidak menampilkan slot | Semua slot sudah lewat tanggalnya. Buka slot baru seperti di langkah 1. |
+| Port 8080 sudah dipakai | Matikan proses lama, atau jalankan server dengan variabel `PORT` (PowerShell: `$env:PORT = 8090`) dan beri `--dart-define=BIMBINGAN_API_URL=http://10.0.2.2:8090` pada `flutter run`. |
 
 Untuk HP fisik, sambungkan port lalu tunjuk alamat server:
 
