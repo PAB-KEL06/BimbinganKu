@@ -144,6 +144,7 @@ Jika gagal:
 | Gejala | Penyebab dan perbaikan |
 |---|---|
 | "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `npm start` di folder `server/`. |
+| "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `dart run bin/server.dart`. |
 | Build gagal dengan `checkDebugAarMetadata` atau `compileSdk` | Kode belum memuat `compileSdk = 37`. Pakai cabang atau `main` yang sudah memuat perbaikan itu. |
 | Form ajukan tidak menampilkan slot | Semua slot sudah lewat tanggalnya. Buka slot baru seperti di langkah 1. |
 | Port 8080 sudah dipakai | Matikan proses lama, atau jalankan server dengan variabel `PORT` (PowerShell: `$env:PORT = 8090`) dan beri `--dart-define=BIMBINGAN_API_URL=http://10.0.2.2:8090` pada `flutter run`. |
