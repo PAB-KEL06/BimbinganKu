@@ -2,6 +2,7 @@ import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
 import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -60,6 +61,12 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
                   'BimbinganKu',
                   style: tema.textTheme.titleSmall?.copyWith(color: warna.primary),
                 ),
+                Text(
+                  judul,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tema.textTheme.titleLarge,
+                ),
                 if (sesuaikanJudul)
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -75,15 +82,13 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: [
         Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child:
-              aksi ??
-              IconButton(
-                tooltip: 'Notifikasi',
-                color: warna.primary,
-                icon: const Icon(Icons.notifications_none_rounded, size: 22),
-                onPressed: () => _bukaDaftarBimbingan(context, notifikasi: true),
-              ),
+          padding: const EdgeInsets.only(right: Ruang.l),
+          child: IconButton(
+            tooltip: 'Notifikasi',
+            color: warna.primary,
+            icon: const Icon(Icons.notifications_none_rounded, size: 22),
+            onPressed: () => _bukaDaftarBimbingan(context, notifikasi: true),
+          ),
         ),
       ],
     );
@@ -118,15 +123,7 @@ class NavigasiBeranda extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 600),
           child: DecoratedBox(
             position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: tema.brightness == Brightness.light
-                      ? Warna.garis
-                      : tema.colorScheme.outlineVariant,
-                ),
-              ),
-            ),
+            decoration: BoxDecoration(border: Border.all(color: garisAplikasi(tema))),
             child: BottomNavigationBar(
               elevation: 0,
               backgroundColor: latarBeranda(tema),
@@ -176,6 +173,22 @@ void _bukaDaftarBimbingan(BuildContext context, {bool notifikasi = false}) {
           notifikasi ? b.diubah.compareTo(a.diubah) : b.slot.tanggal.compareTo(a.slot.tanggal),
     );
   _bukaPanel(context, notifikasi ? 'Notifikasi' : 'Riwayat Bimbingan', [
+    if (notifikasi)
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          icon: const Icon(Icons.tune_rounded, size: 18),
+          label: const Text('Atur Notifikasi'),
+          onPressed: () {
+            Navigator.of(context).pop();
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const LayarProfil(tampilkanTombolKembali: true),
+              ),
+            );
+          },
+        ),
+      ),
     if (daftar.isEmpty)
       ListTile(
         title: Text(notifikasi ? 'Belum ada pembaruan bimbingan.' : 'Belum ada riwayat bimbingan.'),
