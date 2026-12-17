@@ -4,7 +4,6 @@ import 'package:bimbingan_ku/data/services/notifikasi.dart';
 import 'package:bimbingan_ku/data/services/pengawas_notifikasi.dart';
 import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
-import 'package:bimbingan_ku/state/pemeriksa_notifikasi.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
@@ -16,11 +15,18 @@ import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final notifikasi = NotifikasiLokal();
-  await notifikasi.siapkan();
+  final layanan = NotifikasiLokal();
+  await layanan.siapkan();
+  const mahasiswa = String.fromEnvironment(
+    'BIMBINGAN_MAHASISWA',
+    defaultValue: 'Mahasiswa Contoh',
+  );
+  final pengaturan = await Pengaturan.muat(namaDefault: mahasiswa);
   final sesi = SesiLogin(_alamatApi());
   await sesi.muat();
-  runApp(BimbinganKuApp(notifikasi: notifikasi, sesi: sesi));
+  runApp(
+    BimbinganKuApp(layananNotifikasi: layanan, pengaturanAwal: pengaturan, sesi: sesi),
+  );
 }
 
 Uri _alamatApi() {
@@ -29,15 +35,6 @@ Uri _alamatApi() {
       ? '10.0.2.2'
       : '127.0.0.1';
   return Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat);
-  runApp(BimbinganKuApp(notifikasi: notifikasi));
-  final layanan = NotifikasiLokal();
-  await layanan.siapkan();
-  const mahasiswa = String.fromEnvironment(
-    'BIMBINGAN_MAHASISWA',
-    defaultValue: 'Mahasiswa Contoh',
-  );
-  final pengaturan = await Pengaturan.muat(namaDefault: mahasiswa);
-  runApp(BimbinganKuApp(layananNotifikasi: layanan, pengaturanAwal: pengaturan));
 }
 
 class BimbinganKuApp extends StatelessWidget {
@@ -45,17 +42,14 @@ class BimbinganKuApp extends StatelessWidget {
     super.key,
     this.client,
     this.peranAwal = PeranPengguna.mahasiswa,
-    this.notifikasi,
-    this.sesi,
     this.layananNotifikasi,
     this.pengaturanAwal,
+    this.sesi,
   });
 
   final http.Client? client;
   final PeranPengguna peranAwal;
 
-  /// Null = tanpa notifikasi (test dan pratinjau).
-  final LayananNotifikasi? notifikasi;
   /// Jika null, pemuatan data tidak mengirim notifikasi (dipakai pengujian widget).
   final LayananNotifikasi? layananNotifikasi;
 
@@ -112,20 +106,12 @@ class BimbinganKuApp extends StatelessWidget {
     void Function()? tidakSah,
   }) {
     final uri = _alamatApi();
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (_) => Pengaturan(peran: peran, nama: mahasiswa),
-        ),
-    const nim = String.fromEnvironment('BIMBINGAN_NIM', defaultValue: '0000000000');
-    const dosen = String.fromEnvironment('BIMBINGAN_DOSEN', defaultValue: 'Dr. Rina Amelia');
-    final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-        ? '10.0.2.2'
-        : '127.0.0.1';
-    final uri = Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat);
-
     final layanan = layananNotifikasi;
-    final pengaturan = pengaturanAwal ?? Pengaturan(peran: peranAwal, nama: mahasiswa);
+    final pengaturan = pengaturanAwal ?? Pengaturan(peran: peran, nama: mahasiswa);
+    if (pengaturanAwal != null && token != null) {
+      pengaturan.ubahNama(mahasiswa);
+      pengaturan.ubahPeran(peran);
+    }
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: pengaturan),
@@ -148,7 +134,7 @@ class BimbinganKuApp extends StatelessWidget {
                 ? null
                 : PengawasNotifikasiBimbingan(layanan: layanan, pengaturan: pengaturan);
             return BimbinganStore(
-              ApiBimbingan(uri, client: client),
+              ApiBimbingan(uri, client: client, token: token, tidakSah: tidakSah),
               mahasiswa: mahasiswa,
               nim: nim,
               saatDimuat: penjaga?.perbarui,

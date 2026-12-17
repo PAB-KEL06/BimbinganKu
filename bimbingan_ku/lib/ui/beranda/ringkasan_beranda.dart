@@ -103,7 +103,6 @@ class KartuStatistikBeranda extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Ruang.kartu, vertical: 10),
         decoration: BoxDecoration(
           color: panelBeranda(tema),
-          borderRadius: BorderRadius.circular(14),
           border: bergaris ? Border.all(color: warna.outlineVariant) : null,
           borderRadius: BorderRadius.circular(Ruang.sudut),
         ),
@@ -118,8 +117,6 @@ class KartuStatistikBeranda extends StatelessWidget {
                 color: warna.primary,
                 fontWeight: FontWeight.w800,
               ),
-              jumlah.toString().padLeft(2, '0'),
-              style: tema.textTheme.headlineSmall?.copyWith(color: warna.primary),
             ),
           ],
         ),

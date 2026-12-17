@@ -1,9 +1,8 @@
+import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
-import 'package:bimbingan_ku/ui/widgets/widgets.dart';
-import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/catatan/catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/detail/detail_bimbingan.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
@@ -118,7 +117,6 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
         padding: Ruang.daftar,
         itemCount: tampil.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (_, i) => KartuBimbingan(bimbingan: tampil[i]),
         itemBuilder: (_, i) => _KartuRiwayat(
           bimbingan: tampil[i],
           onTap: widget.bisaBukaDetail ? () => _bukaBimbingan(tampil[i]) : null,
