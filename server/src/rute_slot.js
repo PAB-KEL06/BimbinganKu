@@ -1,5 +1,6 @@
 import { bacaObjek, idDariJalur, kueri } from './permintaan.js';
 import { gagal, sukses } from './respons.js';
+import { sebagaiDosen } from './autentikasi.js';
 import { validasiSlot } from './validasi.js';
 
 export function pasangRuteSlot(app, db) {
@@ -19,15 +20,22 @@ export function pasangRuteSlot(app, db) {
     const id = idDariJalur(req.params.id);
     if (id === undefined) return next('route');
     const ada = cariId(db, id);
-    return ada === null ? tidakAda(res) : simpan(db, req, res, ada);
+    if (ada === null) return tidakAda(res);
+    return pemilikSlot(db, req, id) ? simpan(db, req, res, ada) : bukanPemilik(res);
   });
   app.delete('/api/slot/:id', (req, res, next) => {
     const id = idDariJalur(req.params.id);
-    return id === undefined ? next('route') : hapus(db, res, id);
+    if (id === undefined) return next('route');
+    if (cariId(db, id) !== null && !pemilikSlot(db, req, id)) return bukanPemilik(res);
+    return hapus(db, res, id);
   });
 }
 
 const tidakAda = (res) => gagal(res, 404, 'Slot tidak ditemukan');
+const bukanPemilik = (res) => gagal(res, 403, 'Hanya dosen pemilik slot yang berhak');
+
+/** Slot milik dosen yang sedang masuk (menurut token, bukan isi permintaan). */
+const pemilikSlot = (db, req, id) => sebagaiDosen(req, db.prepare('SELECT dosen FROM slot WHERE id = ?').get(id)?.dosen);
 
 /** Id slot yang ada dan belum dihapus, atau null. */
 function cariId(db, id) {
@@ -52,6 +60,7 @@ function simpan(db, req, res, id = null) {
   if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
   const salah = validasiSlot(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Data slot tidak valid', salah);
+  if (!sebagaiDosen(req, isi.dosen.trim())) return bukanPemilik(res);
 
   const nilai = [isi.dosen.trim(), isi.tanggal, isi.jamMulai, isi.jamSelesai, isi.lokasi.trim()];
   const bentrok = db

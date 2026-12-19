@@ -55,7 +55,7 @@ test('SCRUM-12 dua pengajuan bersamaan ke slot sama: satu 201, satu 409', async 
     kirim('POST', '/api/bimbingan', pengajuan({ nim: '2222222222' })),
   ]);
   assert.deepEqual(hasil.map(([status]) => status).sort(), [201, 409]);
-  assert.equal((await daftar()).length, 2);
+  assert.equal(uji.db.prepare('SELECT COUNT(*) AS n FROM bimbingan').get().n, 2);
 });
 
 test('SCRUM-12 POST ke slot tak ada atau sudah dihapus merespons 404', async () => {
@@ -100,18 +100,19 @@ test('SCRUM-12 POST isi bukan objek JSON ditolak 400', async () => {
   }
 });
 
-test('SCRUM-12 GET /api/bimbingan disaring menurut mahasiswa, dosen, dan status', async () => {
+test('SCRUM-12 GET /api/bimbingan disaring menurut peran pemanggil dan status', async () => {
   await kirim('POST', '/api/bimbingan', pengajuan({ slotId: 3 }));
   uji.db.exec("UPDATE bimbingan SET status = 'disetujui' WHERE id = 1");
 
   const id = async (kueri) => (await daftar(kueri)).map((b) => b.id);
 
-  assert.deepEqual(await id(''), [1, 2]);
-  assert.deepEqual(await id('?mahasiswa=Mahasiswa%20Dua'), [2]);
+  // Pemanggil bawaan helper: dosen jika kueri menyebut dosen, selain itu mahasiswa seed.
+  assert.deepEqual(await id(''), [1]);
   assert.deepEqual(await id('?dosen=Dosen%20Contoh%20A'), [1]);
+  assert.deepEqual(await id('?dosen=Dosen%20Contoh%20B'), [2]);
   assert.deepEqual(await id('?status=disetujui'), [1]);
   assert.deepEqual(await id('?dosen=Dosen%20Contoh%20B&status=disetujui'), []);
-  assert.deepEqual(await id('?mahasiswa=&dosen=&status='), [1, 2]);
+  assert.deepEqual(await id('?dosen=Dosen%20Contoh%20A&status=disetujui'), [1]);
 });
 
 test('SCRUM-12 GET tetap memuat riwayat yang slotnya sudah dihapus', async () => {

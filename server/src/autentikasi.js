@@ -45,16 +45,45 @@ export function buatSesi(db, penggunaId) {
   return { token, kedaluwarsa };
 }
 
+const batasGagal = 5;
+const jendelaGagal = 15 * 60 * 1000;
+
 export function pasangRuteLogin(app, db) {
+  // shortcut: hitungan gagal disimpan di memori proses (hilang saat restart, tidak dibagi antar proses); pindahkan ke tabel jika server dijalankan lebih dari satu proses.
+  const gagalPerUsername = new Map();
+  const terkunci = (username) => {
+    const catatan = gagalPerUsername.get(username);
+    if (!catatan) return false;
+    if (Date.now() - catatan.sejak > jendelaGagal) {
+      gagalPerUsername.delete(username);
+      return false;
+    }
+    return catatan.jumlah >= batasGagal;
+  };
+  const catatGagal = (username) => {
+    const catatan = gagalPerUsername.get(username);
+    if (!catatan || Date.now() - catatan.sejak > jendelaGagal) {
+      gagalPerUsername.set(username, { jumlah: 1, sejak: Date.now() });
+    } else {
+      catatan.jumlah += 1;
+    }
+  };
+
   app.post('/api/login', (req, res) => {
     const isi = bacaObjek(req);
     const { username, password } = isi ?? {};
     if (typeof username !== 'string' || username.trim() === '' || typeof password !== 'string' || password === '') {
       return gagal(res, 400, 'Username dan password wajib diisi');
     }
-    const pengguna = db.prepare('SELECT * FROM pengguna WHERE username = ?').get(username.trim());
+    const nama = username.trim();
+    if (terkunci(nama)) return gagal(res, 429, 'Terlalu banyak percobaan masuk, coba lagi nanti');
+    const pengguna = db.prepare('SELECT * FROM pengguna WHERE username = ?').get(nama);
     const cocok = cocokHash(password, pengguna?.hashPassword ?? hashPengganti);
-    if (!pengguna || !cocok) return gagal(res, 401, 'Username atau password salah');
+    if (!pengguna || !cocok) {
+      catatGagal(nama);
+      return gagal(res, 401, 'Username atau password salah');
+    }
+    gagalPerUsername.delete(nama);
 
     const sesi = buatSesi(db, pengguna.id);
     sukses(res, {
@@ -65,6 +94,10 @@ export function pasangRuteLogin(app, db) {
   });
 }
 
+/** Identitas pelaku berasal dari token sesi (`req.pengguna`), bukan dari isi permintaan. */
+export const sebagaiMahasiswa = (req, nim) => req.pengguna.peran === 'mahasiswa' && req.pengguna.username === nim;
+export const sebagaiDosen = (req, nama) => req.pengguna.peran === 'dosen' && req.pengguna.nama === nama;
+
 const bearer = /^Bearer\s+(\S+)\s*$/i;
 
 /** Menolak dengan 401 setiap permintaan ke `/api/...` (kecuali `/api/login`) tanpa token sesi yang berlaku. */
@@ -74,10 +107,17 @@ export const wajibToken = (db) => (req, res, next) => {
   if (terbuka) return next();
 
   const token = bearer.exec(req.get('authorization') ?? '')?.[1] ?? '';
-  const berlaku =
+  const pengguna =
     token !== '' &&
-    db.prepare('SELECT 1 FROM sesi WHERE token = ? AND kedaluwarsa > ?').get(hashToken(token), sekarang());
-  return berlaku ? next() : gagal(res, 401, 'Token tidak valid atau kedaluwarsa');
+    db
+      .prepare(
+        'SELECT p.username, p.nama, p.peran FROM sesi s JOIN pengguna p ON p.id = s.penggunaId ' +
+          'WHERE s.token = ? AND s.kedaluwarsa > ?',
+      )
+      .get(hashToken(token), sekarang());
+  if (!pengguna) return gagal(res, 401, 'Token tidak valid atau kedaluwarsa');
+  req.pengguna = pengguna;
+  return next();
 };
 
 function segmenJalur(jalur) {
