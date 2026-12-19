@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Peran pengguna aktif di aplikasi (docs/kontrak.md Bagian 5).
@@ -110,8 +111,10 @@ class Pengaturan extends ChangeNotifier {
       final prefs = _prefs ?? await SharedPreferences.getInstance();
       _prefs = prefs;
       await tulis(prefs);
-    } catch (_) {
-      // Diabaikan jika plugin SharedPreferences belum tersedia di environment test.
+    } on MissingPluginException {
+      // Plugin SharedPreferences belum tersedia di environment test.
+    } catch (e) {
+      debugPrint('Pengaturan gagal disimpan: $e');
     }
   }
 }

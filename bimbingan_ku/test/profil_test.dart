@@ -13,6 +13,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _PrefsRusak extends Fake implements SharedPreferences {
+  @override
+  Future<bool> setBool(String key, bool value) async => throw StateError('disk penuh');
+}
+
 MockClient _clientKosong() => MockClient((_) async => http.Response(jsonEncode({'data': []}), 200));
 
 void main() {
@@ -21,6 +26,20 @@ void main() {
   });
 
   group('Pengaturan SharedPreferences', () {
+    test('SCRUM-38 galat penyimpanan dicatat dan state tetap berubah', () async {
+      final catatan = <String?>[];
+      final asli = debugPrint;
+      debugPrint = (pesan, {wrapWidth}) => catatan.add(pesan);
+      addTearDown(() => debugPrint = asli);
+      final pengaturan = Pengaturan(prefs: _PrefsRusak());
+
+      pengaturan.aturNotifikasiStatus(false);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(pengaturan.notifikasiStatus, isFalse);
+      expect(catatan.single, contains('Pengaturan gagal disimpan'));
+    });
+
     test('memuat dan menyimpan peran, nama, serta sakelar notifikasi', () async {
       SharedPreferences.setMockInitialValues({
         Pengaturan.kunciPeran: 'dosen',
