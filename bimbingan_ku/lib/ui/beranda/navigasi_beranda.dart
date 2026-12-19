@@ -33,7 +33,7 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
       judul,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: tema.textTheme.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w800),
+      style: tema.textTheme.titleLarge,
     );
     return AppBar(
       automaticallyImplyLeading: false,
