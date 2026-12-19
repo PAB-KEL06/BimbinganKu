@@ -5,6 +5,7 @@ import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/kelola_slot_bimbingan.dart';
+import 'package:bimbingan_ku/ui/dosen/permintaan_bimbingan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -38,6 +39,27 @@ void main() {
     expect(find.text('Disetujui'), findsOneWidget);
     expect(find.textContaining('Permintaan lama'), findsNothing);
     expect(find.textContaining('Data beranda mahasiswa'), findsNothing);
+  });
+
+  testWidgets('SCRUM-31 Lihat semua permintaan membuka layar 09 dengan permintaan diajukan', (
+    tester,
+  ) async {
+    _ukuranPonsel(tester);
+    final klien = _klienDosen((_) async {
+      return _respons([
+        _permintaan(1, dibuat: '2099-12-14T09:00:00Z', topik: 'Rancangan pengujian'),
+        _permintaan(2, dibuat: '2099-12-14T08:00:00Z', topik: 'Revisi Bab 3', status: 'disetujui'),
+      ]);
+    });
+    await tester.pumpWidget(BimbinganKuApp(client: klien, peranAwal: PeranPengguna.dosen));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Lihat semua permintaan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LayarPermintaanBimbingan), findsOneWidget);
+    expect(find.text('Rancangan pengujian'), findsOneWidget);
+    expect(find.text('Revisi Bab 3'), findsNothing);
   });
 
   testWidgets('Slot Saya mempratinjau slot dosen dan Kelola Slot membuka layar 08', (tester) async {
