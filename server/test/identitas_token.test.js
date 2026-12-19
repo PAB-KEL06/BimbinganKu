@@ -98,3 +98,13 @@ test('SCRUM-40 login salah berulang dibatasi dengan 429, login benar pengguna la
   assert.equal((await uji.kirim('POST', '/api/login', { username: '0000000000', password: 'bimbingan123' }, {}))[0], 429);
   assert.equal((await uji.kirim('POST', '/api/login', { username: '198001012005011001', password: 'bimbingan123' }, {}))[0], 200);
 });
+
+test('SCRUM-40 username tak dikenal berbagi satu ember hitungan, jadi memori pembatas tidak tumbuh per nama', async () => {
+  for (let i = 0; i < 5; i++) {
+    const [status] = await uji.kirim('POST', '/api/login', { username: `acak-${i}`, password: 'x' }, {});
+    assert.equal(status, 401);
+  }
+  assert.equal((await uji.kirim('POST', '/api/login', { username: 'acak-baru', password: 'x' }, {}))[0], 429);
+  // Ember tak dikenal tidak menyentuh pengguna asli.
+  assert.equal((await uji.kirim('POST', '/api/login', { username: '0000000000', password: 'bimbingan123' }, {}))[0], 200);
+});
