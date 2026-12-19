@@ -1,5 +1,6 @@
 import { bacaObjek, idDariJalur, kueri } from './permintaan.js';
 import { transaksi } from './penyimpanan.js';
+import { sebagaiDosen, sebagaiMahasiswa } from './autentikasi.js';
 import { gagal, sukses } from './respons.js';
 import {
   fieldPelaku,
@@ -15,13 +16,20 @@ const pilih =
   'FROM bimbingan b JOIN slot s ON s.id = b.slotId';
 
 export function pasangRuteBimbingan(app, db) {
+  // Pemanggil hanya melihat bimbingannya sendiri: mahasiswa menurut nim, dosen menurut nama pemilik slot.
   app.get('/api/bimbingan', (req, res) => {
+    const { peran, username, nama } = req.pengguna;
     const baris = db
       .prepare(
         `${pilih} WHERE (?1 = '' OR b.mahasiswa = ?1) AND (?2 = '' OR s.dosen = ?2) ` +
-          "AND (?3 = '' OR b.status = ?3) ORDER BY s.tanggal, s.jamMulai, b.id",
+          "AND (?3 = '' OR b.status = ?3) AND (?4 = '' OR b.nim = ?4) ORDER BY s.tanggal, s.jamMulai, b.id",
       )
-      .all(kueri(req, 'mahasiswa'), kueri(req, 'dosen'), kueri(req, 'status'));
+      .all(
+        peran === 'mahasiswa' ? '' : kueri(req, 'mahasiswa'),
+        peran === 'dosen' ? nama : kueri(req, 'dosen'),
+        kueri(req, 'status'),
+        peran === 'mahasiswa' ? username : '',
+      );
     sukses(res, baris.map((b) => bimbingan(db, b)));
   });
 
@@ -32,7 +40,7 @@ export function pasangRuteBimbingan(app, db) {
     const isi = bacaObjek(req);
     if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
     const centang = Object.hasOwn(isi, 'butir') && !Object.hasOwn(isi, 'status');
-    return centang ? centangButir(db, res, isi, id) : ubahStatus(db, res, isi, id);
+    return centang ? centangButir(db, req, res, isi, id) : ubahStatus(db, req, res, isi, id);
   });
 }
 
@@ -42,6 +50,7 @@ function ajukan(db, req, res) {
   if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
   const salah = validasiBimbingan(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Data pengajuan tidak valid', salah);
+  if (!sebagaiMahasiswa(req, isi.nim.trim())) return bukanPihakTerkait(res);
 
   const slotId = isi.slotId;
   const slot = db.prepare('SELECT terisi FROM slot WHERE id = ? AND dihapus = 0').get(slotId);
@@ -64,15 +73,15 @@ function ajukan(db, req, res) {
 }
 
 // Kedua PATCH berjalan tanpa jeda dari cek sampai tulis, jadi perubahan tidak saling menimpa.
-// shortcut: identitas (dosen atau nim) diambil dari isi permintaan, bukan dari token; ikat ke sesi saat peran diperiksa di server.
-function ubahStatus(db, res, isi, id) {
+function ubahStatus(db, req, res, isi, id) {
   const salah = validasiPerubahan(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Perubahan status tidak valid', salah);
 
   const lama = cariBimbingan(db, id);
   if (!lama) return gagal(res, 404, 'Pengajuan tidak ditemukan');
   const status = isi.status;
-  if (!pelakuCocok(isi, lama, [fieldPelaku(status)])) return bukanPihakTerkait(res);
+  const sesiBerhak = status === 'dibatalkan' ? sebagaiMahasiswa(req, lama.nim) : sebagaiDosen(req, lama.dosen);
+  if (!sesiBerhak || !pelakuCocok(isi, lama, [fieldPelaku(status)])) return bukanPihakTerkait(res);
   if (lama.status !== statusAsal[status]) {
     return gagal(res, 400, `Pengajuan berstatus ${lama.status} tidak bisa menjadi ${status}`);
   }
@@ -100,13 +109,14 @@ function ubahStatus(db, res, isi, id) {
   return sukses(res, bimbingan(db, cariBimbingan(db, id)));
 }
 
-function centangButir(db, res, isi, id) {
+function centangButir(db, req, res, isi, id) {
   const salah = validasiCentang(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Centang tidak valid', salah);
 
   const lama = cariBimbingan(db, id);
   if (!lama) return gagal(res, 404, 'Pengajuan tidak ditemukan');
-  if (!pelakuCocok(isi, lama, ['nim', 'dosen'])) return bukanPihakTerkait(res);
+  const sesiBerhak = sebagaiMahasiswa(req, lama.nim) || sebagaiDosen(req, lama.dosen);
+  if (!sesiBerhak || !pelakuCocok(isi, lama, ['nim', 'dosen'])) return bukanPihakTerkait(res);
   if (lama.status !== 'selesai') {
     return gagal(res, 400, 'Tindak lanjut hanya bisa dicentang setelah bimbingan selesai');
   }

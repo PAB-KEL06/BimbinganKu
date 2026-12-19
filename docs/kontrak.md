@@ -63,7 +63,13 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot atau bukan mahasiswa pengaju |
 
 Semua endpoint `/api/...` selain `POST /api/login` wajib membawa header `Authorization: Bearer <token>` (berlaku 24 jam); tanpa token yang berlaku server menolak dengan **401**.
-Token baru menjadi gerbang masuk: field `dosen` dan `nim` di isi permintaan tetap dipakai seperti Bagian 2.
+Identitas pelaku diambil dari token, bukan dari isi permintaan: field `dosen` atau `nim` yang dikirim harus sama dengan pemilik token, dan peran harus sesuai. Selain itu **403**:
+- mengajukan bimbingan hanya oleh mahasiswa dengan `nim` miliknya;
+- setujui, tolak, dan selesaikan hanya oleh dosen pemilik slot; batalkan hanya oleh mahasiswa pengaju;
+- membuka, mengubah, dan menghapus slot hanya oleh dosen pemilik slot (field `dosen` slot = nama dosen pada token);
+- `GET /api/bimbingan` hanya memuat bimbingan milik pemanggil: mahasiswa menurut `nim`, dosen menurut nama pemilik slot.
+
+`POST /api/login` yang salah 5 kali berturut-turut untuk satu username dalam 15 menit dijawab **429** sampai jendela berakhir (hitungan di memori proses).
 
 ## 5. Antarmuka Flutter
 
