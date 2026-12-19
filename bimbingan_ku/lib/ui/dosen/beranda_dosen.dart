@@ -7,6 +7,7 @@ import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/detail_permintaan.dart';
+import 'package:bimbingan_ku/ui/dosen/input_catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/dosen/kelola_slot_bimbingan.dart';
 import 'package:bimbingan_ku/ui/dosen/permintaan_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +43,14 @@ class _BerandaDosenState extends State<BerandaDosen> {
             widget.onKelolaSlot();
           },
           onBuka: (b) => Navigator.of(rute).push(
-            MaterialPageRoute<void>(builder: (_) => LayarDetailPermintaan(id: b.id)),
+            MaterialPageRoute<void>(
+              builder: (detail) => LayarDetailPermintaan(
+                id: b.id,
+                onIsiCatatan: (id) => Navigator.of(
+                  detail,
+                ).push(MaterialPageRoute<void>(builder: (_) => LayarInputCatatanBimbingan(id: id))),
+              ),
+            ),
           ),
         ),
       ),
