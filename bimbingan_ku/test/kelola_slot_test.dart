@@ -1,0 +1,230 @@
+import 'dart:convert';
+
+import 'package:bimbingan_ku/main.dart';
+import 'package:bimbingan_ku/state/pengaturan.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+
+Map<String, Object> _slot(
+  int id,
+  String lokasi, {
+  String jam = '10.00',
+  String selesai = '11.00',
+  bool terisi = false,
+}) => {
+  'id': id,
+  'dosen': 'Dr. Rina Amelia',
+  'tanggal': '2099-12-17',
+  'jamMulai': jam,
+  'jamSelesai': selesai,
+  'lokasi': lokasi,
+  'terisi': terisi,
+};
+
+class _Server {
+  _Server({this.tolakSimpan, List<Map<String, Object>> tambahan = const []}) {
+    slot.addAll(tambahan);
+  }
+
+  final String? tolakSimpan;
+  final slot = <Map<String, Object>>[
+    _slot(1, 'Ruang A'),
+    _slot(2, 'Ruang B', jam: '13.00', selesai: '14.00'),
+  ];
+  final permintaan = <http.Request>[];
+
+  MockClient get klien => MockClient((request) async {
+    if (request.url.path == '/api/slot' && request.method == 'GET') return _ok(slot);
+    if (request.url.path.startsWith('/api/slot')) {
+      permintaan.add(request);
+      if (tolakSimpan != null && request.method != 'DELETE') {
+        return http.Response(jsonEncode({'error': tolakSimpan}), 409);
+      }
+      if (request.method == 'DELETE') {
+        final id = int.parse(request.url.pathSegments.last);
+        slot.removeWhere((item) => item['id'] == id);
+        return http.Response('', 204);
+      }
+      final isi = jsonDecode(request.body) as Map<String, dynamic>;
+      final id = request.method == 'PUT' ? int.parse(request.url.pathSegments.last) : 9;
+      final baru = {...isi, 'id': id, 'terisi': false};
+      slot
+        ..removeWhere((item) => item['id'] == id)
+        ..add(baru.cast<String, Object>());
+      return http.Response(jsonEncode({'data': baru}), request.method == 'PUT' ? 200 : 201);
+    }
+    return _ok([]);
+  });
+}
+
+http.Response _ok(Object data) => http.Response(jsonEncode({'data': data}), 200);
+
+Future<void> _bukaKelolaSlot(WidgetTester tester, _Server server) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(390, 1400);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPhysicalSize);
+  await tester.pumpWidget(BimbinganKuApp(client: server.klien, peranAwal: PeranPengguna.dosen));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Slot Saya').last);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _isiForm(WidgetTester tester) async {
+  await tester.tap(find.byKey(const Key('tanggal')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('jamMulai')), '09.00');
+  await tester.enterText(find.byKey(const Key('jamSelesai')), '10.00');
+  await tester.enterText(find.byKey(const Key('lokasi')), 'Ruang Baru');
+}
+
+void main() {
+  testWidgets('SCRUM-30 buka slot: Simpan Slot mengirim POST dan slot muncul di Slot saya', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _bukaKelolaSlot(tester, server);
+
+    await _isiForm(tester);
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+
+    final post = server.permintaan.single;
+    expect(post.method, 'POST');
+    final isi = jsonDecode(post.body) as Map<String, dynamic>;
+    expect(isi['dosen'], 'Dr. Rina Amelia');
+    expect(isi['jamMulai'], '09.00');
+    expect(isi['jamSelesai'], '10.00');
+    expect(isi['lokasi'], 'Ruang Baru');
+    expect(find.text('Ruang Baru'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-30 08a: bentrok 409 tampil di form dan slot tidak tersimpan', (tester) async {
+    final server = _Server(tolakSimpan: 'Waktu bentrok dengan slot lain milik dosen ini');
+    await _bukaKelolaSlot(tester, server);
+
+    await _isiForm(tester);
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Waktu bentrok dengan slot lain milik dosen ini'), findsOneWidget);
+    expect(find.widgetWithText(Card, 'Ruang Baru'), findsNothing);
+    expect(find.widgetWithText(TextField, 'Ruang Baru'), findsOneWidget);
+    expect(find.text('Ruang A'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-30 08a: galat 409 tidak muncul lagi di daftar setelah Ubah ditekan', (
+    tester,
+  ) async {
+    final server = _Server(tolakSimpan: 'Waktu bentrok dengan slot lain milik dosen ini');
+    await _bukaKelolaSlot(tester, server);
+
+    await _isiForm(tester);
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Ubah').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Waktu bentrok dengan slot lain milik dosen ini'), findsNothing);
+    expect(find.text('Coba lagi'), findsNothing);
+  });
+
+  testWidgets('SCRUM-30 slot terisi tidak dapat diubah atau dihapus dari daftar', (tester) async {
+    final server = _Server(
+      tambahan: [_slot(3, 'Ruang Penuh', jam: '15.00', selesai: '16.00', terisi: true)],
+    );
+    await _bukaKelolaSlot(tester, server);
+
+    final ubah = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Ubah').last);
+    final hapus = tester.widget<TextButton>(find.widgetWithText(TextButton, 'Hapus').last);
+    expect(ubah.onPressed, isNull);
+    expect(hapus.onPressed, isNull);
+    expect(
+      tester.widget<TextButton>(find.widgetWithText(TextButton, 'Ubah').first).onPressed,
+      isNotNull,
+    );
+  });
+
+  testWidgets('SCRUM-30 tanggal lampau ditolak saat menyimpan', (tester) async {
+    final lampau = {..._slot(3, 'Ruang Lama', jam: '08.00'), 'tanggal': '2020-01-06'};
+    final server = _Server(tambahan: [lampau]);
+    await _bukaKelolaSlot(tester, server);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Ubah').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+
+    expect(server.permintaan, isEmpty);
+    expect(find.text('Tanggal tidak boleh sebelum hari ini.'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-30 form tidak mengirim jam tidak valid', (tester) async {
+    final server = _Server();
+    await _bukaKelolaSlot(tester, server);
+
+    await _isiForm(tester);
+    await tester.enterText(find.byKey(const Key('jamSelesai')), '08.00');
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+
+    expect(server.permintaan, isEmpty);
+    expect(find.text('Harus setelah jam mulai'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('jamMulai')), '9:00');
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+    expect(server.permintaan, isEmpty);
+    expect(find.text('Format HH.mm'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-30 08b: Ubah mengisi form dengan data slot lalu PUT', (tester) async {
+    final server = _Server();
+    await _bukaKelolaSlot(tester, server);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Ubah').last);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextField, 'Ruang B'), findsOneWidget);
+    expect(find.widgetWithText(TextField, '13.00'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('lokasi')), 'Ruang C');
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+
+    final put = server.permintaan.single;
+    expect(put.method, 'PUT');
+    expect(put.url.path, '/api/slot/2');
+    expect(find.text('Ruang C'), findsOneWidget);
+    expect(find.text('Ruang B'), findsNothing);
+  });
+
+  testWidgets(
+    'SCRUM-30 08c: Hapus meminta konfirmasi; batal tidak menghapus, konfirmasi menghapus',
+    (tester) async {
+      final server = _Server();
+      await _bukaKelolaSlot(tester, server);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Hapus').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+      expect(server.permintaan, isEmpty);
+      expect(find.text('Ruang A'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(TextButton, 'Hapus').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Hapus')));
+      await tester.pumpAndSettle();
+
+      expect(server.permintaan.single.method, 'DELETE');
+      expect(server.permintaan.single.url.path, '/api/slot/1');
+      expect(find.text('Ruang A'), findsNothing);
+      expect(find.text('Ruang B'), findsOneWidget);
+    },
+  );
+}
