@@ -7,6 +7,7 @@ import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/kelola_slot_bimbingan.dart';
+import 'package:bimbingan_ku/ui/dosen/permintaan_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -31,6 +32,19 @@ class _BerandaDosenState extends State<BerandaDosen> {
     });
   }
 
+  void _bukaPermintaan() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (rute) => LayarPermintaanBimbingan(
+          onKelolaSlot: () {
+            Navigator.of(rute).pop();
+            widget.onKelolaSlot();
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _segarkan() async {
     await Future.wait([
       context.read<BimbinganStore>().muatPermintaanDosen(),
@@ -43,7 +57,7 @@ class _BerandaDosenState extends State<BerandaDosen> {
     final bimbingan = context.watch<BimbinganStore>();
     final slot = context.watch<SlotStore>();
     final sekarang = DateTime.now();
-    final permintaan = [...bimbingan.permintaanDosen]..sort(_permintaanTerbaru);
+    final permintaan = [...bimbingan.permintaanDosen]..sort(permintaanTerbaru);
     final menunggu = permintaan.where((item) => item.status == StatusBimbingan.diajukan).length;
     final slotSaya =
         slot.daftar
@@ -172,6 +186,14 @@ class _BerandaDosenState extends State<BerandaDosen> {
                         padding: const EdgeInsets.only(bottom: 8),
                         child: _KartuPermintaan(bimbingan: item),
                       ),
+                  if (!_tampilkanSlot)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: _bukaPermintaan,
+                        child: const Text('Lihat semua permintaan'),
+                      ),
+                    ),
                   const SizedBox(height: 6),
                   FilledButton(
                     style: FilledButton.styleFrom(
@@ -192,7 +214,8 @@ class _BerandaDosenState extends State<BerandaDosen> {
   }
 }
 
-int _permintaanTerbaru(Bimbingan a, Bimbingan b) {
+/// Urutan terbaru dulu: waktu dibuat, lalu id sebagai pemecah seri.
+int permintaanTerbaru(Bimbingan a, Bimbingan b) {
   final waktuA = DateTime.tryParse(a.dibuat)?.millisecondsSinceEpoch ?? 0;
   final waktuB = DateTime.tryParse(b.dibuat)?.millisecondsSinceEpoch ?? 0;
   final urutan = waktuB.compareTo(waktuA);
