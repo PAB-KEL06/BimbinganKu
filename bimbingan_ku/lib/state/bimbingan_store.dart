@@ -11,17 +11,20 @@ class BimbinganStore extends ChangeNotifier {
     this._api, {
     this.mahasiswa = 'Aulia Rahman',
     this.nim = '4522210001',
-    this.dosen = 'Dr. Rina Amelia',
+    String? dosen,
     this.saatDimuat,
-  });
+  }) : dosen = dosen ?? _dosenBawaan;
 
   /// Konstruktor tanpa server untuk pengembangan UI dan pengujian dengan data contoh.
   BimbinganStore.contoh({
     this.mahasiswa = 'Aulia Rahman',
     this.nim = '4522210001',
-    this.dosen = 'Dr. Rina Amelia',
+    String? dosen,
     this.saatDimuat,
-  }) : _api = null;
+  }) : _api = null,
+       dosen = dosen ?? _dosenBawaan;
+
+  static const _dosenBawaan = 'Dr. Rina Amelia';
 
   final ApiBimbingan? _api;
   final String mahasiswa;

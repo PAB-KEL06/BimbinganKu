@@ -132,6 +132,7 @@ class BimbinganKuApp extends StatelessWidget {
               ApiBimbingan(uri, client: client, token: token, tidakSah: tidakSah),
               mahasiswa: mahasiswa,
               nim: nim,
+              dosen: token != null && peran == PeranPengguna.dosen ? mahasiswa : null,
               saatDimuat: penjaga?.perbarui,
             )..muat();
           },
