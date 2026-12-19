@@ -266,6 +266,15 @@ void main() {
     });
   });
 
+  test('SCRUM-37 galat layanan notifikasi tidak menggagalkan BimbinganStore.muat', () async {
+    final store = BimbinganStore.contoh(saatDimuat: (_) async => throw StateError('plugin gagal'));
+
+    await store.muat();
+
+    expect(store.daftar, isNotEmpty);
+    expect(store.error, isNull);
+  });
+
   group('Sakelar Notifikasi di Profil', () {
     testWidgets('menampilkan dan mengubah sakelar notifikasi status dan pengingat H-1', (tester) async {
       final client = MockClient((_) async => http.Response('{"data": []}', 200));

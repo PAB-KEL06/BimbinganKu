@@ -75,7 +75,7 @@ class BimbinganStore extends ChangeNotifier {
     final api = _api;
     if (api == null) {
       muatDataContoh();
-      await saatDimuat?.call(_daftar);
+      await _beritahu();
       return;
     }
     if (_memuat || _menyimpan) return;
@@ -93,7 +93,16 @@ class BimbinganStore extends ChangeNotifier {
       if (!_disposed) notifyListeners();
     }
     if (!_disposed && _error == null) {
+      await _beritahu();
+    }
+  }
+
+  /// Galat notifikasi tidak boleh menggagalkan pemuatan yang sudah berhasil.
+  Future<void> _beritahu() async {
+    try {
       await saatDimuat?.call(_daftar);
+    } catch (e) {
+      debugPrint('Notifikasi gagal diproses: $e');
     }
   }
 
