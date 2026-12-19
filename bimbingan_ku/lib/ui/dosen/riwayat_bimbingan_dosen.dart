@@ -29,7 +29,11 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
   FilterRiwayatDosen _filter = FilterRiwayatDosen.semua;
 
   List<Bimbingan> _terapkanFilter(List<Bimbingan> sumber) {
-    final terurut = [...sumber]..sort((a, b) => b.slot.tanggal.compareTo(a.slot.tanggal));
+    final terurut = [...sumber]
+      ..sort((a, b) {
+        final urutan = b.slot.tanggal.compareTo(a.slot.tanggal);
+        return urutan != 0 ? urutan : b.slot.jamMulai.compareTo(a.slot.jamMulai);
+      });
     if (_filter == FilterRiwayatDosen.semua) return terurut;
     final status = _filter == FilterRiwayatDosen.disetujui
         ? StatusBimbingan.disetujui
@@ -43,7 +47,7 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
   @override
   Widget build(BuildContext context) {
     final store = context.watch<BimbinganStore>();
-    final tampil = _terapkanFilter(store.daftar);
+    final tampil = _terapkanFilter(store.permintaanDosen);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Riwayat Bimbingan Dosen')),
@@ -72,11 +76,13 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
   }
 
   Widget _isi(BuildContext context, BimbinganStore store, List<Bimbingan> tampil) {
-    if (store.memuat && store.daftar.isEmpty) {
+    final sumber = store.permintaanDosen;
+    final error = store.errorPermintaanDosen;
+    if (store.memuatPermintaanDosen && sumber.isEmpty) {
       return const TampilanMemuat(keyWidget: Key('riwayat-dosen-memuat'));
     }
-    if (store.error != null && store.daftar.isEmpty) {
-      return TampilanError(pesan: store.error!, onCobaLagi: store.muat);
+    if (error != null && sumber.isEmpty) {
+      return TampilanError(pesan: error, onCobaLagi: store.muatPermintaanDosen);
     }
     if (tampil.isEmpty) {
       return TampilanKosong(
@@ -87,15 +93,29 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: store.muat,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: Ruang.daftar,
-        itemCount: tampil.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
-        itemBuilder: (_, i) => _KartuRiwayatDosen(bimbingan: tampil[i]),
-      ),
+    return Column(
+      children: [
+        if (error != null)
+          ListTile(
+            title: Text(error),
+            trailing: TextButton(
+              onPressed: store.muatPermintaanDosen,
+              child: const Text('Coba lagi'),
+            ),
+          ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: store.muatPermintaanDosen,
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: Ruang.daftar,
+              itemCount: tampil.length,
+              separatorBuilder: (_, _) => const SizedBox(height: Ruang.l),
+              itemBuilder: (_, i) => _KartuRiwayatDosen(bimbingan: tampil[i]),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
+import 'package:bimbingan_ku/state/bimbingan_contoh.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/riwayat_bimbingan_dosen.dart';
@@ -26,7 +27,8 @@ void _ukuranLayar(WidgetTester tester) {
 void main() {
   testWidgets('Menampilkan judul, chip filter, dan chip status tiap riwayat', (tester) async {
     _ukuranLayar(tester);
-    final store = BimbinganStore.contoh()..muatDataContoh();
+    final store = BimbinganStore.contoh();
+    await store.muatPermintaanDosen();
     await tester.pumpWidget(_bungkus(store));
 
     expect(find.text('Riwayat Bimbingan Dosen'), findsOneWidget);
@@ -40,7 +42,8 @@ void main() {
 
   testWidgets('Filter Disetujui hanya menampilkan bimbingan berstatus disetujui', (tester) async {
     _ukuranLayar(tester);
-    final store = BimbinganStore.contoh()..muatDataContoh();
+    final store = BimbinganStore.contoh();
+    await store.muatPermintaanDosen();
     await tester.pumpWidget(_bungkus(store));
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Disetujui'));
@@ -54,7 +57,8 @@ void main() {
 
   testWidgets('Filter Selesai hanya menampilkan bimbingan berstatus selesai', (tester) async {
     _ukuranLayar(tester);
-    final store = BimbinganStore.contoh()..muatDataContoh();
+    final store = BimbinganStore.contoh();
+    await store.muatPermintaanDosen();
     await tester.pumpWidget(_bungkus(store));
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Selesai'));
@@ -79,7 +83,7 @@ void main() {
     final penahan = Completer<http.Response>();
     final client = MockClient((_) => penahan.future);
     final store = BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
-    unawaited(store.muat());
+    unawaited(store.muatPermintaanDosen());
 
     await tester.pumpWidget(_bungkus(store));
     expect(find.byKey(const Key('riwayat-dosen-memuat')), findsOneWidget);
@@ -93,10 +97,43 @@ void main() {
       (_) async => http.Response(jsonEncode({'error': 'Gagal memuat data'}), 500),
     );
     final store = BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
-    await store.muat();
+    await store.muatPermintaanDosen();
 
     await tester.pumpWidget(_bungkus(store));
     expect(find.text('Gagal memuat data'), findsOneWidget);
     expect(find.text('Coba lagi'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-34 riwayat dosen memakai permintaan dosen, bukan bimbingan mahasiswa', (
+    tester,
+  ) async {
+    _ukuranLayar(tester);
+    final store = BimbinganStore.contoh()..muatDataContoh();
+    await tester.pumpWidget(_bungkus(store));
+
+    expect(store.daftar, isNotEmpty);
+    expect(find.byKey(const Key('riwayat-dosen-kosong')), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-34 galat muat ulang tetap tampil walau daftar sudah berisi', (tester) async {
+    _ukuranLayar(tester);
+    var gagal = false;
+    final data = buatBimbinganContoh().map((b) => b.toJson()).toList();
+    final client = MockClient((_) async {
+      return gagal
+          ? http.Response(jsonEncode({'error': 'Gagal memuat data'}), 500)
+          : http.Response(jsonEncode({'data': data}), 200);
+    });
+    final store = BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
+    await store.muatPermintaanDosen();
+    await tester.pumpWidget(_bungkus(store));
+    expect(find.text('Gagal memuat data'), findsNothing);
+
+    gagal = true;
+    await store.muatPermintaanDosen();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gagal memuat data'), findsOneWidget);
+    expect(find.byType(ChipStatusBimbingan), findsWidgets);
   });
 }
