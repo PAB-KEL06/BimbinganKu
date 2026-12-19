@@ -369,7 +369,16 @@ class BimbinganStore extends ChangeNotifier {
     notifyListeners();
     try {
       final hasil = await kirim();
-      _daftar = List.unmodifiable([hasil, ..._daftar.where((item) => item.id != hasil.id)]);
+      final milikDosen = _permintaanDosen.any((item) => item.id == hasil.id);
+      if (milikDosen) {
+        _permintaanDosen = List.unmodifiable([
+          for (final item in _permintaanDosen)
+            if (item.id == hasil.id) hasil else item,
+        ]);
+      }
+      if (!milikDosen || _daftar.any((item) => item.id == hasil.id)) {
+        _daftar = List.unmodifiable([hasil, ..._daftar.where((item) => item.id != hasil.id)]);
+      }
       return true;
     } on ApiException catch (e) {
       _error = e.pesan;
@@ -397,6 +406,10 @@ class BimbinganStore extends ChangeNotifier {
             sumber: daftarSementara,
           ),
         ),
+    ]);
+    _permintaanDosen = List.unmodifiable([
+      for (final b in _permintaanDosen)
+        if (b.id == diperbarui.id) diperbarui else b,
     ]);
 
     final bebaskanSlot =
@@ -501,7 +514,7 @@ class BimbinganStore extends ChangeNotifier {
   );
 
   Bimbingan? _cariBimbingan(int id) {
-    for (final b in _daftar) {
+    for (final b in [..._daftar, ..._permintaanDosen]) {
       if (b.id == id) return b;
     }
     return null;
