@@ -14,6 +14,11 @@ const _bulan = [
   'Desember',
 ];
 
+String formatTanggal(String tanggal) {
+  final hari = DateTime.parse(tanggal);
+  return '${_hari[hari.weekday - 1]}, ${hari.day} ${_bulan[hari.month - 1]} ${hari.year}';
+}
+
 String formatJadwal(
   String tanggal,
   String mulai,
