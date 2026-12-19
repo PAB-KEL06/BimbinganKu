@@ -50,6 +50,7 @@ const jendelaGagal = 15 * 60 * 1000;
 
 export function pasangRuteLogin(app, db) {
   // shortcut: hitungan gagal disimpan di memori proses (hilang saat restart, tidak dibagi antar proses); pindahkan ke tabel jika server dijalankan lebih dari satu proses.
+  // Kunci hanya username yang ada; semua username tak dikenal berbagi kunci '' agar Map tidak tumbuh per nama acak.
   const gagalPerUsername = new Map();
   const terkunci = (username) => {
     const catatan = gagalPerUsername.get(username);
@@ -75,9 +76,9 @@ export function pasangRuteLogin(app, db) {
     if (typeof username !== 'string' || username.trim() === '' || typeof password !== 'string' || password === '') {
       return gagal(res, 400, 'Username dan password wajib diisi');
     }
-    const nama = username.trim();
+    const pengguna = db.prepare('SELECT * FROM pengguna WHERE username = ?').get(username.trim());
+    const nama = pengguna?.username ?? '';
     if (terkunci(nama)) return gagal(res, 429, 'Terlalu banyak percobaan masuk, coba lagi nanti');
-    const pengguna = db.prepare('SELECT * FROM pengguna WHERE username = ?').get(nama);
     const cocok = cocokHash(password, pengguna?.hashPassword ?? hashPengganti);
     if (!pengguna || !cocok) {
       catatGagal(nama);
