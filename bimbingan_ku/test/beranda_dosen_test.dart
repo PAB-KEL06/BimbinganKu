@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/dosen/detail_permintaan.dart';
 import 'package:bimbingan_ku/ui/dosen/kelola_slot_bimbingan.dart';
 import 'package:bimbingan_ku/ui/dosen/permintaan_bimbingan.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +61,12 @@ void main() {
     expect(find.byType(LayarPermintaanBimbingan), findsOneWidget);
     expect(find.text('Rancangan pengujian'), findsOneWidget);
     expect(find.text('Revisi Bab 3'), findsNothing);
+
+    await tester.tap(find.text('Rancangan pengujian'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LayarDetailPermintaan), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Setuju'), findsOneWidget);
   });
 
   testWidgets('Slot Saya mempratinjau slot dosen dan Kelola Slot membuka layar 08', (tester) async {

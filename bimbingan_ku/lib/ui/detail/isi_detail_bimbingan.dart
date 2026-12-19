@@ -61,21 +61,21 @@ class IsiDetailBimbingan extends StatelessWidget {
           'Bimbingan ${bimbingan.id.toString().padLeft(2, '0')} – ${bimbingan.topik}',
           style: tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
-        _KartuInfo(
+        KartuInfo(
           judul: 'Jadwal',
           isi: formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai),
         ),
-        _KartuInfo(judul: 'Lokasi', isi: jadwal.lokasi),
-        _KartuInfo(judul: 'Dosen Pembimbing', isi: dosen ?? 'Data dosen tidak tersedia.'),
-        _KartuInfo(judul: 'Topik', isi: bimbingan.topik),
-        _KartuInfo(
+        KartuInfo(judul: 'Lokasi', isi: jadwal.lokasi),
+        KartuInfo(judul: 'Dosen Pembimbing', isi: dosen ?? 'Data dosen tidak tersedia.'),
+        KartuInfo(judul: 'Topik', isi: bimbingan.topik),
+        KartuInfo(
           judul: 'Tautan Dokumen',
           isi: bimbingan.tautanDokumen ?? 'Belum ada tautan dokumen.',
           bisaDisalin: bimbingan.tautanDokumen != null,
         ),
         Semantics(
           liveRegion: true,
-          child: _KartuInfo(judul: judulStatus, isi: pesanStatus, aksen: aksen),
+          child: KartuInfo(judul: judulStatus, isi: pesanStatus, aksen: aksen),
         ),
         if (status == StatusBimbingan.diajukan)
           OutlinedButton(
@@ -102,8 +102,15 @@ class IsiDetailBimbingan extends StatelessWidget {
   }
 }
 
-class _KartuInfo extends StatelessWidget {
-  const _KartuInfo({required this.judul, required this.isi, this.aksen, this.bisaDisalin = false});
+/// Kartu info judul + isi yang dipakai layar detail mahasiswa dan dosen.
+class KartuInfo extends StatelessWidget {
+  const KartuInfo({
+    super.key,
+    required this.judul,
+    required this.isi,
+    this.aksen,
+    this.bisaDisalin = false,
+  });
 
   final String judul;
   final String isi;
