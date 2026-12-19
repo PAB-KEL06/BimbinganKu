@@ -17,6 +17,7 @@ class _HalamanLoginState extends State<HalamanLogin> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   bool _memuat = false;
+  bool _sembunyi = true;
   String? _galat;
 
   @override
@@ -76,6 +77,7 @@ class _HalamanLoginState extends State<HalamanLogin> {
                       enabled: !_memuat,
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.username],
                       decoration: const InputDecoration(labelText: 'NIM / NIP'),
                       validator: (v) =>
                           (v ?? '').trim().isEmpty ? 'NIM atau NIP wajib diisi' : null,
@@ -84,16 +86,29 @@ class _HalamanLoginState extends State<HalamanLogin> {
                     TextFormField(
                       controller: _password,
                       enabled: !_memuat,
-                      obscureText: true,
+                      obscureText: _sembunyi,
+                      autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _kirim(),
-                      decoration: const InputDecoration(labelText: 'Kata sandi'),
+                      decoration: InputDecoration(
+                        labelText: 'Kata sandi',
+                        suffixIcon: IconButton(
+                          tooltip: _sembunyi ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
+                          icon: Icon(
+                            _sembunyi ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          ),
+                          onPressed: _memuat ? null : () => setState(() => _sembunyi = !_sembunyi),
+                        ),
+                      ),
                       validator: (v) => (v ?? '').isEmpty ? 'Kata sandi wajib diisi' : null,
                     ),
                     if (_galat != null) ...[
                       const SizedBox(height: Ruang.l),
                       Semantics(
                         liveRegion: true,
-                        child: Text(_galat!, style: TextStyle(color: tema.colorScheme.error)),
+                        child: Text(
+                          _galat!,
+                          style: tema.textTheme.bodyMedium?.copyWith(color: tema.colorScheme.error),
+                        ),
                       ),
                     ],
                     const SizedBox(height: Ruang.xl),
