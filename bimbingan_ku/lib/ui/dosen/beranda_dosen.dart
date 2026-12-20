@@ -8,7 +8,7 @@ import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/detail_permintaan.dart';
 import 'package:bimbingan_ku/ui/dosen/input_catatan_bimbingan.dart';
-import 'package:bimbingan_ku/ui/dosen/kelola_slot_bimbingan.dart';
+import 'package:bimbingan_ku/ui/dosen/kartu_slot_dosen.dart';
 import 'package:bimbingan_ku/ui/dosen/permintaan_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';

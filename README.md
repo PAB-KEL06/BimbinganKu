@@ -21,10 +21,10 @@ dan arahan hasil bimbingan tidak tercatat sehingga mudah terlupa.
 | Login dengan NIM atau NIP, token Bearer | Keduanya | Selesai |
 | Ajukan bimbingan: pilih slot, isi topik dan tautan dokumen | Mahasiswa | Selesai |
 | Beranda, detail, pembatalan, riwayat | Mahasiswa | Selesai |
-| Catatan hasil bimbingan dan tindak lanjut yang dapat dicentang | Keduanya | Selesai di sisi mahasiswa |
+| Catatan hasil bimbingan dan tindak lanjut yang dapat dicentang | Keduanya | Selesai |
 | Notifikasi lokal untuk perubahan status | Keduanya | Selesai |
-| Kelola slot bimbingan; slot bentrok ditolak server (409) | Dosen | API selesai, layar 08 ada |
-| Persetujuan: setujui atau tolak dengan alasan | Dosen | API selesai, layar 09 sampai 11 belum ada |
+| Kelola slot bimbingan; slot bentrok ditolak server (409) | Dosen | Selesai |
+| Persetujuan: setujui atau tolak dengan alasan | Dosen | Selesai |
 
 Fitur pembeda: catatan hasil bimbingan dengan daftar tindak lanjut, sehingga riwayat menjadi "ingatan" progres tugas akhir.
 Di luar lingkup: obrolan, unggah berkas langsung, sinkronisasi kalender, notifikasi push lintas perangkat.
@@ -112,7 +112,7 @@ npm start                          # http://127.0.0.1:8080 (ubah dengan variabel
 Akun contoh (kata sandi `bimbingan123`): mahasiswa `0000000000`, dosen `198001012005011001` dan `198101012006011002`.
 Database `server/data/bimbingan.db` dibuat saat server pertama berjalan dan tidak dilacak Git. Hapus berkasnya untuk mengulang dari seed.
 
-Slot dari seed bertanggal 14 sampai 16 Desember 2026. Setelah tanggal itu lewat, form ajukan tidak menampilkan slot. Buka slot baru dengan akun dosen (PowerShell, server harus sedang berjalan):
+Slot dari seed bertanggal 14 sampai 16 Desember 2026, sehingga setelah tanggal itu form ajukan tidak menampilkan slot. Buka slot baru dengan akun dosen (PowerShell, server harus sedang berjalan):
 
 ```powershell
 $h = @{ 'Content-Type' = 'application/json' }
@@ -144,7 +144,6 @@ Jika gagal:
 | Gejala | Penyebab dan perbaikan |
 |---|---|
 | "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `npm start` di folder `server/`. |
-| "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `dart run bin/server.dart`. |
 | Build gagal dengan `checkDebugAarMetadata` atau `compileSdk` | Kode belum memuat `compileSdk = 37`. Pakai cabang atau `main` yang sudah memuat perbaikan itu. |
 | Form ajukan tidak menampilkan slot | Semua slot sudah lewat tanggalnya. Buka slot baru seperti di langkah 1. |
 | Port 8080 sudah dipakai | Matikan proses lama, atau jalankan server dengan variabel `PORT` (PowerShell: `$env:PORT = 8090`) dan beri `--dart-define=BIMBINGAN_API_URL=http://10.0.2.2:8090` pada `flutter run`. |
@@ -191,7 +190,9 @@ BimbinganKu/
 │   ├── data/                            # seed.json
 │   └── test/                            # tes node:test
 ├── docs/                         # kontrak API, laporan rancangan, wireframe, gambar Figma
+├── scripts/                      # pemasangan hook Git
 ├── screenshots/                  # tangkapan layar dari HP untuk laporan
+├── threat-model/                 # laporan model ancaman API
 ├── CONTRIBUTING.md               # alur Git dan aturan kode
 └── README.md
 ```
@@ -223,8 +224,7 @@ Aturan lengkap ada di [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Status
 
-- Alur mahasiswa (login, ajukan, detail, batal, riwayat, catatan) lengkap di aplikasi dan server, dengan tes unit, widget, dan E2E.
-- Layar dosen 09 sampai 11 (permintaan, detail permintaan, catatan oleh dosen) belum dibuat di aplikasi; API-nya sudah ada.
+- Alur mahasiswa (login, ajukan, detail, batal, riwayat, catatan) dan alur dosen (kelola slot, permintaan, setuju atau tolak, catatan) lengkap di aplikasi dan server, dengan tes unit dan widget. Tes E2E ke server nyata baru mencakup alur mahasiswa.
 - Belum diuji di HP fisik, termasuk izin notifikasi Android 13 ke atas.
 - Token login masih disimpan di `shared_preferences`; rencana pindah ke `flutter_secure_storage`.
 - Laporan rancangan (`docs/LAPORAN_RANCANGAN_TUGAS_BESAR_PAB_revisi.docx`) belum diringkas ke PDF maksimal 5 halaman.
