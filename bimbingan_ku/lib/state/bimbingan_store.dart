@@ -3,6 +3,7 @@ import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/models/tindak_lanjut.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_contoh.dart';
 import 'package:flutter/foundation.dart';
 
@@ -58,10 +59,7 @@ class BimbinganStore extends ChangeNotifier {
   Iterable<Slot> get slotTersedia {
     final slotTerisi = {
       for (final bimbingan in _daftar)
-        if (bimbingan.status == StatusBimbingan.diajukan ||
-            bimbingan.status == StatusBimbingan.disetujui ||
-            bimbingan.status == StatusBimbingan.selesai)
-          bimbingan.slotId,
+        if (menempatiSlot(bimbingan.status)) bimbingan.slotId,
     };
     return _slot.where((item) => !item.terisi && !slotTerisi.contains(item.id));
   }
@@ -152,19 +150,15 @@ class BimbinganStore extends ChangeNotifier {
     if (slotDipilih == null) {
       _gagalLokal('Slot tidak ditemukan.', lemparStatus: 404);
     }
-    final sudahTerisi = slotDipilih.terisi ||
-        _daftar.any(
-          (b) =>
-              b.slotId == slotId &&
-              (b.status == StatusBimbingan.diajukan ||
-                  b.status == StatusBimbingan.disetujui ||
-                  b.status == StatusBimbingan.selesai),
-        );
+    final sudahTerisi =
+        slotDipilih.terisi || _daftar.any((b) => b.slotId == slotId && menempatiSlot(b.status));
     if (sudahTerisi) {
       _gagalLokal('Slot sudah terisi.', lemparStatus: 409);
     }
 
-    final idBaru = _daftar.isEmpty ? 1 : _daftar.map((b) => b.id).reduce((a, b) => a > b ? a : b) + 1;
+    final idBaru = _daftar.isEmpty
+        ? 1
+        : _daftar.map((b) => b.id).reduce((a, b) => a > b ? a : b) + 1;
     final waktu = DateTime.now().toUtc().toIso8601String();
     final jadwal = JadwalBimbingan(
       tanggal: slotDipilih.tanggal,
@@ -186,24 +180,10 @@ class BimbinganStore extends ChangeNotifier {
       tindakLanjut: const [],
       dibuat: waktu,
       diubah: waktu,
-      kesiapan: _hitungKesiapanUntuk(nim: nim, jadwal: jadwal, idTarget: idBaru),
+      kesiapan: hitungKesiapan(_daftar, nim: nim, jadwal: jadwal, idTarget: idBaru),
     );
 
-    _slot = List.unmodifiable([
-      for (final s in _slot)
-        if (s.id == slotId)
-          Slot(
-            id: s.id,
-            dosen: s.dosen,
-            tanggal: s.tanggal,
-            jamMulai: s.jamMulai,
-            jamSelesai: s.jamSelesai,
-            lokasi: s.lokasi,
-            terisi: true,
-          )
-        else
-          s,
-    ]);
+    _slot = tandaiSlot(_slot, slotId, terisi: true);
     _daftar = List.unmodifiable([baru, ..._daftar]);
     _error = null;
     if (!_disposed) notifyListeners();
@@ -222,7 +202,7 @@ class BimbinganStore extends ChangeNotifier {
       return false;
     }
 
-    final validasi = _validasiTransisi(
+    final validasi = validasiTransisi(
       target.status,
       status,
       alasanTolak: alasanTolak,
@@ -251,7 +231,7 @@ class BimbinganStore extends ChangeNotifier {
     final butirBaru = status == StatusBimbingan.selesai
         ? [for (final teks in tindakLanjut) TindakLanjut(teks: teks, selesai: false)]
         : target.tindakLanjut;
-    final diperbarui = _salinBimbingan(
+    final diperbarui = salinBimbingan(
       target,
       status: status,
       alasanTolak: status == StatusBimbingan.ditolak ? alasanTolak!.trim() : target.alasanTolak,
@@ -319,7 +299,7 @@ class BimbinganStore extends ChangeNotifier {
     final butir = tindakLanjut.isEmpty
         ? target.tindakLanjut
         : [for (final teks in tindakLanjut) TindakLanjut(teks: teks, selesai: false)];
-    _perbaruiDaftarDanSlot(_salinBimbingan(target, catatan: catatanBersih, tindakLanjut: butir));
+    _perbaruiDaftarDanSlot(salinBimbingan(target, catatan: catatanBersih, tindakLanjut: butir));
     return true;
   }
 
@@ -356,7 +336,7 @@ class BimbinganStore extends ChangeNotifier {
         else
           target.tindakLanjut[i],
     ];
-    _perbaruiDaftarDanSlot(_salinBimbingan(target, tindakLanjut: daftarButir));
+    _perbaruiDaftarDanSlot(salinBimbingan(target, tindakLanjut: daftarButir));
     return true;
   }
 
@@ -400,14 +380,9 @@ class BimbinganStore extends ChangeNotifier {
     ];
     _daftar = List.unmodifiable([
       for (final b in daftarSementara)
-        _salinBimbingan(
+        salinBimbingan(
           b,
-          kesiapan: _hitungKesiapanUntuk(
-            nim: b.nim,
-            jadwal: b.slot,
-            idTarget: b.id,
-            sumber: daftarSementara,
-          ),
+          kesiapan: hitungKesiapan(daftarSementara, nim: b.nim, jadwal: b.slot, idTarget: b.id),
         ),
     ]);
     _permintaanDosen = List.unmodifiable([
@@ -418,103 +393,10 @@ class BimbinganStore extends ChangeNotifier {
     final bebaskanSlot =
         diperbarui.status == StatusBimbingan.ditolak ||
         diperbarui.status == StatusBimbingan.dibatalkan;
-    _slot = List.unmodifiable([
-      for (final s in _slot)
-        if (s.id == diperbarui.slotId)
-          Slot(
-            id: s.id,
-            dosen: s.dosen,
-            tanggal: s.tanggal,
-            jamMulai: s.jamMulai,
-            jamSelesai: s.jamSelesai,
-            lokasi: s.lokasi,
-            terisi: !bebaskanSlot,
-          )
-        else
-          s,
-    ]);
+    _slot = tandaiSlot(_slot, diperbarui.slotId, terisi: !bebaskanSlot);
     _error = null;
     if (!_disposed) notifyListeners();
   }
-
-  Kesiapan? _hitungKesiapanUntuk({
-    required String nim,
-    required JadwalBimbingan jadwal,
-    required int idTarget,
-    List<Bimbingan>? sumber,
-  }) {
-    final kandidat = (sumber ?? _daftar).where(
-      (b) =>
-          b.nim == nim &&
-          b.status == StatusBimbingan.selesai &&
-          b.tindakLanjut.isNotEmpty &&
-          _lebihAwal(b.slot, b.id, jadwal, idTarget),
-    );
-    if (kandidat.isEmpty) return null;
-    final terbaru = kandidat.reduce((a, b) => _lebihAwal(a.slot, a.id, b.slot, b.id) ? b : a);
-    return Kesiapan(
-      selesai: terbaru.tindakLanjut.where((t) => t.selesai).length,
-      total: terbaru.tindakLanjut.length,
-      dariBimbinganId: terbaru.id,
-    );
-  }
-
-  bool _lebihAwal(JadwalBimbingan a, int idA, JadwalBimbingan b, int idB) {
-    final cmpTanggal = a.tanggal.compareTo(b.tanggal);
-    if (cmpTanggal != 0) return cmpTanggal < 0;
-    final cmpJam = a.jamMulai.compareTo(b.jamMulai);
-    if (cmpJam != 0) return cmpJam < 0;
-    return idA < idB;
-  }
-
-  String? _validasiTransisi(
-    StatusBimbingan dari,
-    StatusBimbingan ke, {
-    String? alasanTolak,
-    String? catatan,
-  }) {
-    final sah = switch ((dari, ke)) {
-      (StatusBimbingan.diajukan, StatusBimbingan.disetujui) => true,
-      (StatusBimbingan.diajukan, StatusBimbingan.ditolak) => true,
-      (StatusBimbingan.diajukan, StatusBimbingan.dibatalkan) => true,
-      (StatusBimbingan.disetujui, StatusBimbingan.selesai) => true,
-      _ => false,
-    };
-    if (!sah) {
-      return 'Perpindahan status dari ${dari.name} ke ${ke.name} tidak sah.';
-    }
-    if (ke == StatusBimbingan.ditolak && (alasanTolak == null || alasanTolak.trim().isEmpty)) {
-      return 'Alasan penolakan wajib diisi.';
-    }
-    if (ke == StatusBimbingan.selesai && (catatan == null || catatan.trim().isEmpty)) {
-      return 'Catatan bimbingan wajib diisi.';
-    }
-    return null;
-  }
-
-  Bimbingan _salinBimbingan(
-    Bimbingan b, {
-    StatusBimbingan? status,
-    String? alasanTolak,
-    String? catatan,
-    List<TindakLanjut>? tindakLanjut,
-    Kesiapan? kesiapan,
-  }) => Bimbingan(
-    id: b.id,
-    slotId: b.slotId,
-    slot: b.slot,
-    mahasiswa: b.mahasiswa,
-    nim: b.nim,
-    topik: b.topik,
-    tautanDokumen: b.tautanDokumen,
-    status: status ?? b.status,
-    alasanTolak: alasanTolak ?? b.alasanTolak,
-    catatan: catatan ?? b.catatan,
-    tindakLanjut: tindakLanjut ?? b.tindakLanjut,
-    dibuat: b.dibuat,
-    diubah: DateTime.now().toUtc().toIso8601String(),
-    kesiapan: kesiapan ?? b.kesiapan,
-  );
 
   Bimbingan? _cariBimbingan(int id) {
     for (final b in [..._daftar, ..._permintaanDosen]) {

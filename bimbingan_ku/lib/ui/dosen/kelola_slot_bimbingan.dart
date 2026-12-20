@@ -4,13 +4,10 @@ import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
-import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/dosen/kartu_slot_dosen.dart';
 import 'package:bimbingan_ku/ui/form/bidang_ajukan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
-bool slotDosenTersedia(Slot slot, DateTime sekarang) =>
-    !slot.terisi && jadwalBelumBerakhir(slot.tanggal, slot.jamSelesai, sekarang);
 
 class KelolaSlotBimbingan extends StatefulWidget {
   const KelolaSlotBimbingan({super.key});
@@ -221,7 +218,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
                   for (final item in slot)
                     Padding(
                       padding: const EdgeInsets.only(bottom: Ruang.m),
-                      child: _BarisSlot(
+                      child: BarisSlot(
                         slot: item,
                         sekarang: sekarang,
                         sibuk: store.menyimpan,
@@ -297,14 +294,14 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
           ),
         ),
         if (_galat case final pesan?)
-          _Pesan(
+          PesanSlot(
             judul: 'Permintaan gagal',
             isi: pesan,
             teks: Warna.ditolakTeks,
             latar: Warna.ditolakLatar,
           )
         else
-          const _Pesan(
+          const PesanSlot(
             judul: 'Periksa jadwal sebelum menyimpan',
             isi: 'Slot yang bentrok dengan slot Anda yang lain akan ditolak.',
             teks: Warna.diajukanTeks,
@@ -323,133 +320,6 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
             child: const Text('Batal ubah'),
           ),
       ],
-    );
-  }
-}
-
-class _Pesan extends StatelessWidget {
-  const _Pesan({required this.judul, required this.isi, required this.teks, required this.latar});
-
-  final String judul;
-  final String isi;
-  final Color teks;
-  final Color latar;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context).textTheme;
-    return Semantics(
-      liveRegion: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(Ruang.l)),
-        child: Padding(
-          padding: Ruang.isiKartu,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(judul, style: tema.titleSmall?.copyWith(color: teks)),
-              Text(isi, style: tema.bodySmall?.copyWith(color: teks)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BarisSlot extends StatelessWidget {
-  const _BarisSlot({
-    required this.slot,
-    required this.sekarang,
-    required this.sibuk,
-    required this.onUbah,
-    required this.onHapus,
-  });
-
-  final Slot slot;
-  final DateTime sekarang;
-  final bool sibuk;
-  final VoidCallback onUbah;
-  final VoidCallback onHapus;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final status = slot.terisi
-        ? 'Terisi'
-        : slotDosenTersedia(slot, sekarang)
-        ? 'Tersedia'
-        : 'Lewat';
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      color: panelBeranda(tema),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Ruang.sudut),
-        side: BorderSide(color: tema.colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: Ruang.isiKartu,
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    formatJadwal(
-                      slot.tanggal,
-                      slot.jamMulai,
-                      slot.jamSelesai,
-                      tampilkanTahun: false,
-                    ),
-                    style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  Text(slot.lokasi, style: tema.textTheme.bodySmall),
-                  Text(status, style: tema.textTheme.labelSmall),
-                ],
-              ),
-            ),
-            TextButton(onPressed: sibuk || slot.terisi ? null : onUbah, child: const Text('Ubah')),
-            TextButton(
-              onPressed: sibuk || slot.terisi ? null : onHapus,
-              child: const Text('Hapus'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class KartuSlotDosen extends StatelessWidget {
-  const KartuSlotDosen({super.key, required this.slot, required this.sekarang});
-
-  final Slot slot;
-  final DateTime sekarang;
-
-  @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    final status = slot.terisi
-        ? 'Terisi'
-        : slotDosenTersedia(slot, sekarang)
-        ? 'Tersedia'
-        : 'Lewat';
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      color: panelBeranda(tema),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: tema.colorScheme.outlineVariant),
-      ),
-      child: ListTile(
-        title: Text(
-          formatJadwal(slot.tanggal, slot.jamMulai, slot.jamSelesai, tampilkanTahun: false),
-          style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        subtitle: Text(slot.lokasi),
-        trailing: Text(status),
-      ),
     );
   }
 }
