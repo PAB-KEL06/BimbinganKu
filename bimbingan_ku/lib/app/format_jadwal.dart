@@ -43,3 +43,7 @@ bool jadwalBelumBerakhir(String tanggal, String selesai, DateTime sekarang) {
   final akhir = DateTime.parse('${tanggal}T${selesai.replaceAll('.', ':')}:00+07:00');
   return akhir.isAfter(sekarang);
 }
+
+/// Jam slot adalah WIB (UTC+7), sama dengan aturan di server.
+DateTime waktuMulai(String tanggal, String jam) =>
+    DateTime.parse('${tanggal}T${jam.replaceAll('.', ':')}:00+07:00');

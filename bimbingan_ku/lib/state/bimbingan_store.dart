@@ -14,6 +14,7 @@ class BimbinganStore extends ChangeNotifier {
     this.nim = '4522210001',
     String? dosen,
     this.saatDimuat,
+    this.akunDosen = false,
   }) : dosen = dosen ?? _dosenBawaan;
 
   /// Konstruktor tanpa server untuk pengembangan UI dan pengujian dengan data contoh.
@@ -22,6 +23,7 @@ class BimbinganStore extends ChangeNotifier {
     this.nim = '4522210001',
     String? dosen,
     this.saatDimuat,
+    this.akunDosen = false,
   }) : _api = null,
        dosen = dosen ?? _dosenBawaan;
 
@@ -31,6 +33,9 @@ class BimbinganStore extends ChangeNotifier {
   final String mahasiswa;
   final String nim;
   final String dosen;
+
+  /// Akun dosen: notifikasi berasal dari permintaan masuk, bukan dari [daftar].
+  final bool akunDosen;
 
   /// Dipanggil setelah pemuatan berhasil, dengan daftar bimbingan terbaru.
   ///
@@ -42,6 +47,10 @@ class BimbinganStore extends ChangeNotifier {
   bool _memuat = false;
   bool _menyimpan = false;
   bool _disposed = false;
+
+  /// Bertambah tiap simpan, agar penyegaran latar yang basi dibuang.
+  int _versi = 0;
+  bool _memeriksa = false;
   String? _error;
   List<Bimbingan> _permintaanDosen = const [];
   bool _memuatPermintaanDosen = false;
@@ -76,11 +85,12 @@ class BimbinganStore extends ChangeNotifier {
     final api = _api;
     if (api == null) {
       muatDataContoh();
-      await _beritahu();
+      await _beritahu(_daftar);
       return;
     }
     if (_memuat || _menyimpan) return;
     _memuat = true;
+    _versi++;
     _error = null;
     notifyListeners();
     try {
@@ -93,15 +103,16 @@ class BimbinganStore extends ChangeNotifier {
       _memuat = false;
       if (!_disposed) notifyListeners();
     }
-    if (!_disposed && _error == null) {
-      await _beritahu();
+    if (!_disposed && _error == null && !akunDosen) {
+      await _beritahu(_daftar);
     }
   }
 
   /// Galat notifikasi tidak boleh menggagalkan pemuatan yang sudah berhasil.
-  Future<void> _beritahu() async {
+  Future<void> _beritahu(List<Bimbingan> daftar) async {
+    if (_disposed) return;
     try {
-      await saatDimuat?.call(_daftar);
+      await saatDimuat?.call(daftar);
     } catch (e) {
       debugPrint('Notifikasi gagal diproses: $e');
     }
@@ -110,6 +121,7 @@ class BimbinganStore extends ChangeNotifier {
   Future<void> muatPermintaanDosen() async {
     if (_memuatPermintaanDosen || _disposed) return;
     _memuatPermintaanDosen = true;
+    _versi++;
     _errorPermintaanDosen = null;
     notifyListeners();
     try {
@@ -118,12 +130,43 @@ class BimbinganStore extends ChangeNotifier {
           ? buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim)
           : await api.daftarPermintaanDosen(dosen);
       _permintaanDosen = List.unmodifiable(hasil);
+      if (akunDosen) await _beritahu(_permintaanDosen);
     } on ApiException catch (e) {
       _errorPermintaanDosen = e.pesan;
     } finally {
       _memuatPermintaanDosen = false;
       if (!_disposed) notifyListeners();
     }
+  }
+
+  /// Penyegaran latar untuk notifikasi: tanpa indikator muat dan tanpa pesan galat.
+  Future<void> periksaNotifikasi() async {
+    final api = _api;
+    if (api == null || _disposed || _memeriksa) return;
+    if (_memuat || _memuatPermintaanDosen || _menyimpan) return;
+    _memeriksa = true;
+    final versi = _versi;
+    final List<Bimbingan> hasil;
+    try {
+      hasil = akunDosen
+          ? await api.daftarPermintaanDosen(dosen)
+          : await api.daftarBimbingan(mahasiswa);
+    } on ApiException {
+      return;
+    } finally {
+      _memeriksa = false;
+    }
+    if (_disposed || _memuat || _menyimpan || versi != _versi) return;
+    final daftarBaru = List<Bimbingan>.unmodifiable(
+      akunDosen ? hasil : hasil.where((bimbingan) => bimbingan.nim == nim),
+    );
+    if (akunDosen) {
+      _permintaanDosen = daftarBaru;
+    } else {
+      _daftar = daftarBaru;
+    }
+    notifyListeners();
+    await _beritahu(daftarBaru);
   }
 
   Future<void> ajukan({required int slotId, required String topik, String? tautanDokumen}) async {
@@ -193,6 +236,8 @@ class BimbinganStore extends ChangeNotifier {
     required int id,
     required StatusBimbingan status,
     String? alasanTolak,
+    String? alasanBatal,
+    bool olehDosen = false,
     String? catatan,
     List<String> tindakLanjut = const [],
   }) async {
@@ -206,6 +251,7 @@ class BimbinganStore extends ChangeNotifier {
       target.status,
       status,
       alasanTolak: alasanTolak,
+      alasanBatal: alasanBatal,
       catatan: catatan,
     );
     if (validasi != null) {
@@ -213,15 +259,17 @@ class BimbinganStore extends ChangeNotifier {
       return false;
     }
 
+    final batalMahasiswa = status == StatusBimbingan.dibatalkan && !olehDosen;
     final api = _api;
     if (api != null) {
       return _kirimKeApi(
         () => api.ubahStatus(
           id: id,
           status: status,
-          dosen: status == StatusBimbingan.dibatalkan ? null : dosen,
-          nim: status == StatusBimbingan.dibatalkan ? nim : null,
+          dosen: batalMahasiswa ? null : dosen,
+          nim: batalMahasiswa ? nim : null,
           alasanTolak: alasanTolak?.trim(),
+          alasanBatal: alasanBatal?.trim(),
           catatan: catatan?.trim(),
           tindakLanjut: tindakLanjut,
         ),
@@ -235,6 +283,10 @@ class BimbinganStore extends ChangeNotifier {
       target,
       status: status,
       alasanTolak: status == StatusBimbingan.ditolak ? alasanTolak!.trim() : target.alasanTolak,
+      alasanBatal: alasanBatal?.trim(),
+      dibatalkanOleh: status != StatusBimbingan.dibatalkan
+          ? null
+          : (olehDosen ? 'dosen' : 'mahasiswa'),
       catatan: status == StatusBimbingan.selesai ? catatan!.trim() : target.catatan,
       tindakLanjut: butirBaru,
     );
@@ -243,7 +295,8 @@ class BimbinganStore extends ChangeNotifier {
     return true;
   }
 
-  Future<bool> batalkan(int id) {
+  /// Pembatalan oleh mahasiswa; [alasan] wajib bila sudah disetujui.
+  Future<bool> batalkan(int id, {String? alasan}) {
     final target = _cariBimbingan(id);
     if (target == null) {
       _setError('Bimbingan tidak ditemukan.');
@@ -253,7 +306,7 @@ class BimbinganStore extends ChangeNotifier {
       _setError('Hanya mahasiswa pengaju yang dapat membatalkan.');
       return Future.value(false);
     }
-    return ubahStatus(id: id, status: StatusBimbingan.dibatalkan);
+    return ubahStatus(id: id, status: StatusBimbingan.dibatalkan, alasanBatal: alasan);
   }
 
   Future<bool> simpanCatatan({
@@ -368,6 +421,7 @@ class BimbinganStore extends ChangeNotifier {
       if (lemparError) rethrow;
       return false;
     } finally {
+      _versi++;
       _menyimpan = false;
       if (!_disposed) notifyListeners();
     }

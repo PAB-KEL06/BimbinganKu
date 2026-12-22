@@ -55,15 +55,14 @@ test('SCRUM-14 pengaju membatalkan: riwayat tersimpan dan slot terbuka lagi', as
 
 test('SCRUM-14 mahasiswa lain atau dosen tidak bisa membatalkan', async () => {
   assert.equal((await ubah({ ...batal, nim: '1111111111' }))[0], 403);
-  const [status, isi] = await ubah({ status: 'dibatalkan', dosen: 'Dosen Contoh A' });
-  assert.equal(status, 400);
-  assert.deepEqual(Object.keys(isi.detail), ['nim']);
+  const [status] = await ubah({ status: 'dibatalkan', dosen: 'Dosen Contoh A' });
+  assert.equal(status, 403);
   assert.equal(statusKini(), 'diajukan');
 });
 
 for (const [isi, asal] of [
   [selesai, ['diajukan', 'ditolak', 'dibatalkan', 'selesai']],
-  [batal, ['disetujui', 'ditolak', 'dibatalkan', 'selesai']],
+  [batal, ['ditolak', 'dibatalkan', 'selesai']],
 ]) {
   for (const status of asal) {
     test(`SCRUM-14 ${status} tidak bisa menjadi ${isi.status}: 400`, async () => {
@@ -73,3 +72,45 @@ for (const [isi, asal] of [
     });
   }
 }
+
+const batalDosen = { status: 'dibatalkan', dosen: 'Dosen Contoh A', alasanBatal: 'Rapat mendadak' };
+
+for (const [oleh, isi] of [
+  ['mahasiswa', { ...batal, alasanBatal: 'Sakit' }],
+  ['dosen', batalDosen],
+]) {
+  test(`SCRUM-14 ${oleh} membatalkan bimbingan disetujui: alasan tersimpan dan slot terbuka`, async () => {
+    jadikan('disetujui');
+    const [status, hasil] = await ubah(isi);
+    assert.equal(status, 200);
+    assert.equal(hasil.data.status, 'dibatalkan');
+    assert.equal(hasil.data.alasanBatal, isi.alasanBatal);
+    assert.equal(hasil.data.dibatalkanOleh, oleh);
+    assert.equal((await ajukanSlot1())[0], 201);
+  });
+}
+
+for (const alasanBatal of [undefined, '', '  ', 5]) {
+  test(`SCRUM-14 membatalkan bimbingan disetujui dengan alasan "${alasanBatal}" ditolak 400`, async () => {
+    jadikan('disetujui');
+    const [status, hasil] = await ubah({ ...batalDosen, alasanBatal });
+    assert.equal(status, 400);
+    assert.deepEqual(Object.keys(hasil.detail), ['alasanBatal']);
+    assert.equal(statusKini(), 'disetujui');
+  });
+}
+
+test('SCRUM-14 bimbingan disetujui tidak bisa dibatalkan setelah jam mulai: 409', async (t) => {
+  const lewat = await mulaiUji({ sekarang: () => new Date('2026-12-14T09:00:00+07:00') });
+  t.after(() => lewat.tutup());
+  lewat.db.prepare("UPDATE bimbingan SET status = 'disetujui'").run();
+  const [status] = await lewat.kirim('PATCH', '/api/bimbingan/1', batalDosen);
+  assert.equal(status, 409);
+});
+
+test('SCRUM-14 pihak lain tidak bisa membatalkan bimbingan disetujui: 403', async () => {
+  jadikan('disetujui');
+  assert.equal((await ubah({ ...batalDosen, dosen: 'Dosen Contoh B' }))[0], 403);
+  assert.equal((await ubah({ ...batal, nim: '1111111111', alasanBatal: 'x' }))[0], 403);
+  assert.equal(statusKini(), 'disetujui');
+});

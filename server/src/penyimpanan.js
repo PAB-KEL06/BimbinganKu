@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS bimbingan (
   status TEXT NOT NULL DEFAULT 'diajukan'
     CHECK (status IN ('diajukan', 'disetujui', 'ditolak', 'dibatalkan', 'selesai')),
   alasanTolak TEXT,
+  alasanBatal TEXT,
+  dibatalkanOleh TEXT, -- 'mahasiswa' atau 'dosen'
   catatan TEXT,
   tindakLanjut TEXT NOT NULL DEFAULT '[]', -- JSON: [{"teks": "", "selesai": false}]
   dibuat TEXT NOT NULL,
@@ -49,8 +51,17 @@ export function bukaPenyimpanan(jalur, { seed }) {
   db.exec('PRAGMA foreign_keys = ON');
   tolakDosenKembar(db);
   db.exec(skema);
+  tambahKolomBatal(db);
   if (!db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed);
   return db;
+}
+
+/** Database yang dibuat sebelum fitur pembatalan belum punya kolomnya; data lama tetap utuh. */
+function tambahKolomBatal(db) {
+  const ada = new Set(db.prepare('PRAGMA table_info(bimbingan)').all().map((k) => k.name));
+  for (const kolom of ['alasanBatal', 'dibatalkanOleh']) {
+    if (!ada.has(kolom)) db.exec(`ALTER TABLE bimbingan ADD COLUMN ${kolom} TEXT`);
+  }
 }
 
 /** Database lama bisa punya dosen bernama sama; indeks unik gagal dengan galat SQL yang tidak jelas, jadi cek dulu. */

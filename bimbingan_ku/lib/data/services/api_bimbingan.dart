@@ -83,6 +83,7 @@ class ApiBimbingan {
     String? dosen,
     String? nim,
     String? alasanTolak,
+    String? alasanBatal,
     String? catatan,
     List<String> tindakLanjut = const [],
   }) async {
@@ -90,6 +91,7 @@ class ApiBimbingan {
     if (dosen != null) isi['dosen'] = dosen;
     if (nim != null) isi['nim'] = nim;
     if (alasanTolak != null) isi['alasanTolak'] = alasanTolak;
+    if (alasanBatal != null) isi['alasanBatal'] = alasanBatal;
     if (catatan != null) isi['catatan'] = catatan;
     if (tindakLanjut.isNotEmpty) isi['tindakLanjut'] = tindakLanjut;
     final data = await _minta('PATCH', '/api/bimbingan/$id', isi: isi);

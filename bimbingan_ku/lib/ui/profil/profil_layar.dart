@@ -2,6 +2,7 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
+import 'package:bimbingan_ku/ui/profil/ganti_kata_sandi.dart';
 import 'package:bimbingan_ku/ui/widgets/header_layar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -195,6 +196,8 @@ class _LayarProfilState extends State<LayarProfil> {
                     ),
                   ),
                   if (context.read<SesiLogin?>() case final sesi?) ...[
+                    const SizedBox(height: Ruang.xl),
+                    GantiKataSandi(sesi: sesi),
                     const SizedBox(height: Ruang.l),
                     OutlinedButton(
                       key: const Key('tombol-keluar'),

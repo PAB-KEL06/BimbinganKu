@@ -36,6 +36,8 @@ test('SCRUM-12 POST pada slot tersedia merespons 201 berstatus diajukan', async 
     slot: { tanggal: '2026-12-15', jamMulai: '13.00', jamSelesai: '14.00', lokasi: 'https://meet.example.com/bimbingan' },
     status: 'diajukan',
     alasanTolak: null,
+    alasanBatal: null,
+    dibatalkanOleh: null,
     catatan: null,
     tindakLanjut: [],
     kesiapan: null,
