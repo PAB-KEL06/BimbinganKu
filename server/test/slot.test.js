@@ -130,6 +130,11 @@ test('SCRUM-11 PUT slot yang punya bimbingan selesai merespons 409 agar riwayat 
   assert.equal(isi.data.find((s) => s.id === dibuat.data.id).tanggal, '2026-12-20');
 });
 
+test('SCRUM-11 PUT slot terkunci oleh dosen lain merespons 403, bukan 409', async () => {
+  const [status] = await kirim('PUT', '/api/slot/1', slotBaru({ dosen: 'Dosen Contoh B' }));
+  assert.equal(status, 403);
+});
+
 test('SCRUM-11 PUT bentrok dengan slot lain dosen yang sama merespons 409', async () => {
   const [status] = await kirim('PUT', '/api/slot/2', slotBaru({ jamMulai: '09.00', jamSelesai: '10.00' }));
   assert.equal(status, 409);
