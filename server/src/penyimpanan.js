@@ -47,9 +47,24 @@ CREATE UNIQUE INDEX IF NOT EXISTS pengguna_nama_dosen ON pengguna (nama) WHERE p
 export function bukaPenyimpanan(jalur, { seed }) {
   const db = new DatabaseSync(jalur);
   db.exec('PRAGMA foreign_keys = ON');
+  tolakDosenKembar(db);
   db.exec(skema);
   if (!db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed);
   return db;
+}
+
+/** Database lama bisa punya dosen bernama sama; indeks unik gagal dengan galat SQL yang tidak jelas, jadi cek dulu. */
+function tolakDosenKembar(db) {
+  const ada = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pengguna'").get();
+  if (!ada) return;
+  const kembar = db
+    .prepare("SELECT nama FROM pengguna WHERE peran = 'dosen' GROUP BY nama HAVING COUNT(*) > 1")
+    .all()
+    .map((b) => b.nama);
+  if (kembar.length > 0) {
+    db.close();
+    throw new Error(`Ada dosen bernama sama (${kembar.join(', ')}). Ubah salah satu namanya di tabel pengguna, lalu jalankan lagi.`);
+  }
 }
 
 /** Menjalankan [kerja] dalam satu transaksi; galat membatalkan semua perubahannya. */
