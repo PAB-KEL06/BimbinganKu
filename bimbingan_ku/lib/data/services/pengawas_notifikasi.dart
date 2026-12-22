@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
@@ -48,8 +50,9 @@ String isiPengingatH1(Bimbingan bimbingan, {Iterable<Bimbingan> sumber = const [
 
 /// Membandingkan data terbaru dengan data terakhir dilihat.
 ///
-/// Pemanggilan pertama hanya mencatat status (tanpa notifikasi). Jika sakelar
-/// mati, data tetap dicatat tetapi notifikasi tidak dikirim. Pengingat H-1
+/// Tanpa catatan sebelumnya, pemanggilan pertama hanya mencatat status. Perbuatan
+/// pengguna sendiri tidak diberitahukan; [untukDosen] menambah kabar pengajuan baru.
+/// Jika sakelar mati, data tetap dicatat tetapi notifikasi tidak dikirim. Pengingat H-1
 /// dijadwalkan 24 jam sebelum mulai; bila aplikasi baru dibuka pada H-1, langsung
 /// tampil sekali. Dengan [kunciSimpan], catatannya bertahan setelah restart.
 class PengawasNotifikasiBimbingan {
@@ -60,6 +63,7 @@ class PengawasNotifikasiBimbingan {
     bool Function()? pengingatAktif,
     DateTime Function()? sekarang,
     this.kunciSimpan,
+    this.untukDosen = false,
   }) : _notifikasiAktif = notifikasiAktif ?? (() => pengaturan?.notifikasiStatus ?? true),
        _pengingatAktif = pengingatAktif ?? (() => pengaturan?.pengingatH1 ?? true),
        _sekarang = sekarang ?? DateTime.now;
@@ -71,6 +75,9 @@ class PengawasNotifikasiBimbingan {
 
   /// Pembeda catatan antar akun di perangkat yang sama.
   final String? kunciSimpan;
+  final bool untukDosen;
+
+  Future<void> _antrean = Future.value();
 
   bool _pernahMuat = false;
   Map<int, StatusBimbingan> _statusTerakhir = <int, StatusBimbingan>{};
@@ -81,27 +88,64 @@ class PengawasNotifikasiBimbingan {
 
   bool get pernahMuat => _pernahMuat;
 
-  /// Memproses [daftar] hasil pemuatan terbaru.
-  Future<void> perbarui(List<Bimbingan> daftar) async {
-    final statusSekarang = <int, StatusBimbingan>{
-      for (final bimbingan in daftar) bimbingan.id: bimbingan.status,
-    };
-    final pertama = !_pernahMuat;
+  /// Memproses [daftar] hasil pemuatan terbaru, satu per satu agar tidak dobel.
+  Future<void> perbarui(List<Bimbingan> daftar) {
+    final kerja = _antrean.then((_) => _proses(daftar));
+    _antrean = kerja.catchError((_) {});
+    return kerja;
+  }
+
+  Future<void> _proses(List<Bimbingan> daftar) async {
+    final kunciPrefs = kunciSimpan == null ? null : 'notif.status.$kunciSimpan';
+    final prefs = kunciPrefs == null ? null : await SharedPreferences.getInstance();
+    final tersimpan = _pernahMuat ? null : prefs?.getString(kunciPrefs!);
+    if (tersimpan != null) {
+      _statusTerakhir = {
+        for (final e in (jsonDecode(tersimpan) as Map<String, dynamic>).entries)
+          int.parse(e.key): StatusBimbingan.fromJson(e.value),
+      };
+    }
+    final adaAcuan = _pernahMuat || tersimpan != null;
     _pernahMuat = true;
 
-    if (!pertama && _notifikasiAktif()) {
+    if (adaAcuan && _notifikasiAktif()) {
       for (final bimbingan in daftar) {
-        final sebelumnya = _statusTerakhir[bimbingan.id];
-        if (sebelumnya == null || sebelumnya == bimbingan.status) continue;
-        await layanan.tampilkan(
-          judul: 'Status bimbingan berubah',
-          isi: 'Bimbingan "${bimbingan.topik}" kini ${labelStatusBimbingan(bimbingan.status)}.',
-        );
+        final kabar = _kabar(bimbingan, _statusTerakhir[bimbingan.id]);
+        if (kabar != null) await layanan.tampilkan(judul: kabar.$1, isi: kabar.$2);
       }
     }
 
-    _statusTerakhir = statusSekarang;
+    _statusTerakhir = {for (final bimbingan in daftar) bimbingan.id: bimbingan.status};
+    await prefs?.setString(
+      kunciPrefs!,
+      jsonEncode({for (final e in _statusTerakhir.entries) '${e.key}': e.value.toJson()}),
+    );
     await _perbaruiPengingat(daftar);
+  }
+
+  /// Judul dan isi notifikasi untuk [bimbingan], atau null bila tidak perlu.
+  (String, String)? _kabar(Bimbingan bimbingan, StatusBimbingan? sebelumnya) {
+    final status = bimbingan.status;
+    if (sebelumnya == null) {
+      if (!untukDosen || status != StatusBimbingan.diajukan) return null;
+      final jadwal = bimbingan.slot;
+      return (
+        'Pengajuan bimbingan baru',
+        '${bimbingan.mahasiswa}: "${bimbingan.topik}", '
+            '${formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai)}.',
+      );
+    }
+    if (sebelumnya == status) return null;
+    final batal = status == StatusBimbingan.dibatalkan;
+    final olehSendiri = batal && bimbingan.dibatalkanOleh == (untukDosen ? 'dosen' : 'mahasiswa');
+    // Selain pembatalan mahasiswa, perubahan status dibuat oleh dosen sendiri.
+    if (olehSendiri || (untukDosen && !batal)) return null;
+    final alasan = bimbingan.keteranganBatal;
+    return (
+      'Status bimbingan berubah',
+      'Bimbingan "${bimbingan.topik}" kini ${labelStatusBimbingan(status)}.'
+          '${alasan == null ? '' : ' $alasan'}',
+    );
   }
 
   Future<void> _perbaruiPengingat(List<Bimbingan> daftar) async {

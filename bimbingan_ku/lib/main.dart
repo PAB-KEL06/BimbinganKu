@@ -1,4 +1,5 @@
 import 'package:bimbingan_ku/app/aplikasi.dart';
+import 'package:bimbingan_ku/app/penyegar_notifikasi.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/notifikasi.dart';
 import 'package:bimbingan_ku/data/services/pengawas_notifikasi.dart';
@@ -136,18 +137,22 @@ class BimbinganKuApp extends StatelessWidget {
                     layanan: layanan,
                     pengaturan: pengaturan,
                     kunciSimpan: nim,
+                    untukDosen: token != null && peran == PeranPengguna.dosen,
                   );
             return BimbinganStore(
               ApiBimbingan(uri, client: client, token: token, tidakSah: tidakSah),
               mahasiswa: mahasiswa,
               nim: nim,
               dosen: token != null && peran == PeranPengguna.dosen ? mahasiswa : null,
+              akunDosen: token != null && peran == PeranPengguna.dosen,
               saatDimuat: penjaga?.perbarui,
             )..muat();
           },
         ),
       ],
-      child: const AplikasiBimbinganKu(),
+      child: layanan == null
+          ? const AplikasiBimbinganKu()
+          : const PenyegarNotifikasi(child: AplikasiBimbinganKu()),
     );
   }
 }
