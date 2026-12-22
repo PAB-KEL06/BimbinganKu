@@ -87,6 +87,13 @@ Aplikasi Flutter berlapis `ui` → `state` (Provider) → `data/services`, dan h
 HTTP/JSON dengan header `Authorization: Bearer`. Server Node.js (Express) menyimpan data di SQLite. Notifikasi dan PDF Logbook
 dibuat di perangkat. Penjelasan lengkap: [`docs/SOFTWARE_ARCHITECTURE.md`](docs/SOFTWARE_ARCHITECTURE.md).
 
+### Cara kerja dan bahasa pemrograman
+
+![Cara kerja dan bahasa BimbinganKu](docs/cara_kerja_dan_bahasa.png)
+
+Satu ketukan di layar melewati lima langkah: UI, state, services, REST ke server Express, lalu SQL ke SQLite.
+Bahasa yang dipakai: Dart (aplikasi Flutter, tes), JavaScript (server dan tesnya), Kotlin (bagian Android), dan SQL (skema SQLite).
+
 ## Cara Kerja
 
 Status bimbingan: `diajukan` → `disetujui`, `ditolak`, atau `dibatalkan` (oleh mahasiswa pengaju); `disetujui` → `selesai`.
