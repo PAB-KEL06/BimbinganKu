@@ -96,29 +96,6 @@ export function pasangRuteLogin(app, db) {
     });
   });
 
-  // Galatnya 400, bukan 401, agar aplikasi tidak menganggap sesinya habis.
-  app.post('/api/password', (req, res) => {
-    const { passwordLama, passwordBaru } = bacaObjek(req) ?? {};
-    const nama = req.pengguna.username;
-    if (terkunci(nama)) return gagal(res, 429, 'Terlalu banyak percobaan, coba lagi nanti');
-    const tolak = (field, pesan) => gagal(res, 400, pesan, { [field]: pesan });
-    const pengguna = db.prepare('SELECT id, hashPassword FROM pengguna WHERE username = ?').get(nama);
-    if (typeof passwordLama !== 'string' || !cocokHash(passwordLama, pengguna.hashPassword)) {
-      catatGagal(nama);
-      return tolak('passwordLama', 'Kata sandi lama salah');
-    }
-    if (typeof passwordBaru !== 'string' || passwordBaru.length < 8 || passwordBaru.length > 128) {
-      return tolak('passwordBaru', 'Kata sandi baru harus 8 sampai 128 karakter');
-    }
-    if (passwordBaru === passwordLama) return tolak('passwordBaru', 'Kata sandi baru harus berbeda');
-
-    gagalPerUsername.delete(nama);
-    db.prepare('UPDATE pengguna SET hashPassword = ? WHERE id = ?').run(buatHash(passwordBaru), pengguna.id);
-    // Sesi lain dicabut: orang yang tahu sandi lama tidak boleh tetap masuk.
-    db.prepare('DELETE FROM sesi WHERE penggunaId = ? AND token != ?').run(pengguna.id, req.hashToken);
-    res.status(204).end();
-  });
-
   // Mencabut sesi pemanggil saja; token sudah tervalidasi oleh wajibToken.
   app.post('/api/logout', (req, res) => {
     db.prepare('DELETE FROM sesi WHERE token = ?').run(req.hashToken);
