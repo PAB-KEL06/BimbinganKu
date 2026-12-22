@@ -1,6 +1,5 @@
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/data/models/slot.dart';
-import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
@@ -9,6 +8,7 @@ import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/form/bidang_ajukan.dart';
 import 'package:bimbingan_ku/ui/form/kesiapan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/form/pilihan_jadwal.dart';
+import 'package:bimbingan_ku/ui/form/slot_tersedia.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -103,31 +103,17 @@ class _FormAjukanState extends State<FormAjukan> {
     final store = context.watch<BimbinganStore>();
     final slotStore = context.watch<SlotStore>();
     final sekarang = DateTime.now();
-    final terpakai = {
-      for (final bimbingan in store.daftar)
-        if (switch (bimbingan.status) {
-          StatusBimbingan.diajukan || StatusBimbingan.disetujui || StatusBimbingan.selesai => true,
-          _ => false,
-        })
-          bimbingan.slotId,
-    };
-    final tersedia = slotStore.slotTerbuka
-        .where(
-          (slot) =>
-              !terpakai.contains(slot.id) &&
-              jadwalBelumBerakhir(slot.tanggal, slot.jamMulai, sekarang),
-        )
-        .toList();
+    final tersedia = slotTersedia(
+      daftar: store.daftar,
+      terbuka: slotStore.slotTerbuka,
+      sekarang: sekarang,
+    );
     final pilihanDosen = slotStore.daftar.map((slot) => slot.dosen).toSet();
     final dosenAwal = pilihanDosen.contains(store.dosen)
         ? store.dosen
         : (tersedia.firstOrNull?.dosen ?? pilihanDosen.firstOrNull);
     final dosen = pilihanDosen.contains(_dosen) ? _dosen : dosenAwal;
-    final jadwal = tersedia.where((slot) => slot.dosen == dosen).toList()
-      ..sort((a, b) {
-        final tanggal = a.tanggal.compareTo(b.tanggal);
-        return tanggal != 0 ? tanggal : a.jamMulai.compareTo(b.jamMulai);
-      });
+    final jadwal = jadwalDosen(tersedia, dosen);
     final slot = jadwal.where((slot) => slot.id == _idSlot).firstOrNull;
     final kesiapan = sumberKesiapan(store, slotStore.daftar, dosen: dosen, jadwal: slot);
     final tema = Theme.of(context);
