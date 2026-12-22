@@ -55,3 +55,26 @@ test('SCRUM-10 status tak dikenal dan slotId tanpa slot ditolak basis data', () 
   assert.throws(() => db.exec("UPDATE bimbingan SET status = 'ngawur'"));
   assert.throws(() => db.exec('UPDATE bimbingan SET slotId = 999'));
 });
+
+test('SCRUM-40 dua dosen tidak boleh bernama sama: identitas dosen dicocokkan lewat nama', async () => {
+  const db = bukaPenyimpanan(':memory:', { seed });
+  const tambah = (username, nama, peran) =>
+    db.prepare('INSERT INTO pengguna (username, nama, peran, hashPassword) VALUES (?, ?, ?, ?)').run(username, nama, peran, 'x');
+  assert.throws(() => tambah('999', 'Dosen Contoh A', 'dosen'), /UNIQUE/);
+  tambah('888', 'Mahasiswa Contoh', 'dosen'); // nama mahasiswa boleh sama dengan dosen lain
+  db.close();
+});
+
+test('SCRUM-40 database lama dengan dosen kembar nama ditolak dengan pesan jelas', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'bimbingan'));
+  try {
+    const jalur = join(folder, 'lama.db');
+    const lama = bukaPenyimpanan(jalur, { seed });
+    lama.exec('DROP INDEX pengguna_nama_dosen'); // keadaan sebelum indeks ada
+    lama.prepare("INSERT INTO pengguna (username, nama, peran, hashPassword) VALUES ('777', 'Dosen Contoh A', 'dosen', 'x')").run();
+    lama.close();
+    assert.throws(() => bukaPenyimpanan(jalur, { seed }), /dosen bernama sama.*Dosen Contoh A/s);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

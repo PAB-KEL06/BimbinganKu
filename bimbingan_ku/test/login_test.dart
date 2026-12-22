@@ -73,6 +73,39 @@ void main() {
     expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
   });
 
+  test(
+    'SCRUM-40 keluar mencabut token di server, dan tetap keluar bila server tak terjangkau',
+    () async {
+      final dicabut = <String?>[];
+      final sesi = SesiLogin(
+        _alamat,
+        client: MockClient((r) async {
+          if (r.url.path == '/api/logout') {
+            dicabut.add(r.headers['Authorization']);
+            return http.Response('', 204);
+          }
+          return _json(200, _login());
+        }),
+      );
+      await sesi.masuk('0000000000', 'sandi');
+      await sesi.keluar();
+      expect(dicabut, ['Bearer token-uji']);
+      expect(sesi.sudahMasuk, isFalse);
+
+      final mati = SesiLogin(
+        _alamat,
+        client: MockClient((r) async {
+          if (r.url.path == '/api/logout') throw http.ClientException('putus');
+          return _json(200, _login());
+        }),
+      );
+      await mati.masuk('0000000000', 'sandi');
+      await mati.keluar();
+      expect(mati.sudahMasuk, isFalse);
+      expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+    },
+  );
+
   testWidgets('SCRUM-40 layar login: validasi, galat server, lalu masuk membawa Bearer ke API', (
     tester,
   ) async {
@@ -129,6 +162,23 @@ void main() {
     await tester.tap(find.byTooltip('Sembunyikan kata sandi'));
     await tester.pump();
     expect(tersembunyi(), isTrue);
+  });
+
+  testWidgets('SCRUM-40 layar login: galat server memakai ikon, bukan warna saja', (tester) async {
+    final client = MockClient((_) async => _json(401, {'error': 'NIM/NIP atau kata sandi salah'}));
+    await tester.pumpWidget(
+      BimbinganKuApp(
+        client: client,
+        sesi: SesiLogin(_alamat, client: client),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextFormField).first, '0000000000');
+    await tester.enterText(find.byType(TextFormField).last, 'salah');
+    await tester.tap(find.text('Masuk'));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+    expect(find.text('NIM/NIP atau kata sandi salah'), findsOneWidget);
   });
 
   testWidgets('SCRUM-40 kolom login memberi petunjuk autofill username dan password', (

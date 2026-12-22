@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\MyBook Hype AMD\\Documents\\SEMESTER 7\\TUGAS PAB\\BimbinganKu\\.archify\\erd-bimbinganku-20261222-145214\\candidate.json",
+    "sha256": "7b2651e84017d3e8e3b14003af11f2543c7aa0253010e2940e63be0dfe211ca7",
+    "bytes": 3747
+  },
+  "artifact": {
+    "path": "C:\\Users\\MyBook Hype AMD\\Documents\\SEMESTER 7\\TUGAS PAB\\BimbinganKu\\.archify\\erd-bimbinganku-20261222-145214\\bimbinganku-erd.html",
+    "sha256": "109743674dd4bc9278bc86ef622e82112be345aa8930e9a9561140a3f5740768",
+    "bytes": 850512
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\MyBook Hype AMD\\Documents\\SEMESTER 7\\TUGAS PAB\\BimbinganKu\\.archify\\erd-bimbinganku-20261222-145214\\bimbinganku-erd.finalize.json",
+    "summaryReceipt": "C:\\Users\\MyBook Hype AMD\\Documents\\SEMESTER 7\\TUGAS PAB\\BimbinganKu\\.archify\\erd-bimbinganku-20261222-145214\\bimbinganku-erd.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\MyBook Hype AMD\\Documents\\SEMESTER 7\\TUGAS PAB\\BimbinganKu\\.archify\\erd-bimbinganku-20261222-145214\\bimbinganku-erd.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.4.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
+    "severity": "normal",
+    "summary": "Ships offline Direct Edit, four hand-drawn presets, Direction 1 icons, .pptx/.excalidraw export, Big-3 layout upgrades, and Kotlin/TS fixes.",
+    "checkedAt": "2026-12-22T07:52:15.798Z",
+    "source": "network",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.4.0. A newer release is available. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6591,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

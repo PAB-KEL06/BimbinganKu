@@ -93,6 +93,12 @@ export function pasangRuteLogin(app, db) {
       pengguna: { username: pengguna.username, nama: pengguna.nama, peran: pengguna.peran },
     });
   });
+
+  // Mencabut sesi pemanggil saja; token sudah tervalidasi oleh wajibToken.
+  app.post('/api/logout', (req, res) => {
+    db.prepare('DELETE FROM sesi WHERE token = ?').run(req.hashToken);
+    res.status(204).end();
+  });
 }
 
 /** Identitas pelaku berasal dari token sesi (`req.pengguna`), bukan dari isi permintaan. */
@@ -118,6 +124,7 @@ export const wajibToken = (db) => (req, res, next) => {
       .get(hashToken(token), sekarang());
   if (!pengguna) return gagal(res, 401, 'Token tidak valid atau kedaluwarsa');
   req.pengguna = pengguna;
+  req.hashToken = hashToken(token);
   return next();
 };
 

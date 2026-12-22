@@ -43,10 +43,10 @@ function cariId(db, id) {
   return ada ? id : null;
 }
 
-const punyaPengajuan = (db, slotId, status) =>
+const punyaPengajuan = (db, slotId, daftarStatus) =>
   db
-    .prepare(`SELECT 1 FROM bimbingan WHERE slotId = ? AND status IN (${status.map(() => '?')})`)
-    .get(slotId, ...status) !== undefined;
+    .prepare(`SELECT 1 FROM bimbingan WHERE slotId = ? AND status IN (${daftarStatus.map(() => '?')})`)
+    .get(slotId, ...daftarStatus) !== undefined;
 
 function hapus(db, res, id) {
   const slotId = cariId(db, id);

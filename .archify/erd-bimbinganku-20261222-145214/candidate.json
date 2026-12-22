@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "ERD BimbinganKu",
+    "locale": "en",
+    "output": ".archify/erd-bimbinganku-20261222-145214/bimbinganku-erd.html",
+    "quality_profile": "showcase"
+  },
+  "layout": { "mode": "grid", "gapX": 120, "gapY": 48 },
+  "entities": [
+    {
+      "id": "pengguna",
+      "label": "pengguna",
+      "tag": "akun",
+      "row": 0,
+      "col": 0,
+      "width": 270,
+      "attributes": [
+        { "name": "id", "type": "INTEGER", "key": "pk" },
+        { "name": "username", "type": "TEXT", "key": "uk" },
+        { "name": "nama", "type": "TEXT" },
+        { "name": "peran", "type": "TEXT" },
+        { "name": "hashPassword", "type": "TEXT" }
+      ]
+    },
+    {
+      "id": "sesi",
+      "label": "sesi",
+      "tag": "akun",
+      "row": 1,
+      "col": 0,
+      "width": 270,
+      "attributes": [
+        { "name": "token", "type": "TEXT", "key": "pk" },
+        { "name": "penggunaId", "type": "INTEGER", "key": "fk", "references": "pengguna.id" },
+        { "name": "kedaluwarsa", "type": "TEXT" }
+      ]
+    },
+    {
+      "id": "slot",
+      "label": "slot",
+      "tag": "jadwal",
+      "row": 0,
+      "col": 1,
+      "width": 270,
+      "attributes": [
+        { "name": "id", "type": "INTEGER", "key": "pk" },
+        { "name": "dosen", "type": "TEXT" },
+        { "name": "tanggal", "type": "TEXT" },
+        { "name": "jamMulai", "type": "TEXT" },
+        { "name": "jamSelesai", "type": "TEXT" },
+        { "name": "lokasi", "type": "TEXT" },
+        { "name": "terisi", "type": "INTEGER" },
+        { "name": "dihapus", "type": "INTEGER" }
+      ]
+    },
+    {
+      "id": "bimbingan",
+      "label": "bimbingan",
+      "tag": "jadwal",
+      "row": 1,
+      "col": 1,
+      "width": 270,
+      "attributes": [
+        { "name": "id", "type": "INTEGER", "key": "pk" },
+        { "name": "slotId", "type": "INTEGER", "key": "fk", "references": "slot.id" },
+        { "name": "mahasiswa", "type": "TEXT" },
+        { "name": "nim", "type": "TEXT" },
+        { "name": "topik", "type": "TEXT" },
+        { "name": "tautanDokumen", "type": "TEXT" },
+        { "name": "status", "type": "TEXT" },
+        { "name": "alasanTolak", "type": "TEXT" },
+        { "name": "catatan", "type": "TEXT" },
+        { "name": "tindakLanjut", "type": "TEXT" },
+        { "name": "dibuat", "type": "TEXT" },
+        { "name": "diubah", "type": "TEXT" }
+      ]
+    }
+  ],
+  "relationships": [
+    { "id": "sesi_pengguna", "from": "sesi", "to": "pengguna", "label": "milik", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "bimbingan_slot", "from": "bimbingan", "to": "slot", "label": "memakai", "fromCardinality": "many", "toCardinality": "one" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Dua kelompok tabel",
+      "items": [
+        "akun: pengguna dan sesi. Sesi menyimpan hash SHA-256 token, bukan token asli.",
+        "jadwal: slot dan bimbingan. Satu slot bisa dipakai banyak pengajuan, tetapi hanya satu yang aktif."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Tautan tanpa kunci asing",
+      "items": [
+        "slot.dosen cocok dengan pengguna.nama, dan bimbingan.nim cocok dengan pengguna.username. Keduanya teks biasa, tidak dijaga basis data.",
+        "Nama dosen tidak unik, jadi dua dosen bernama sama bisa saling melihat slot."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Aturan di kolom",
+      "items": [
+        "peran: mahasiswa atau dosen. status: diajukan, disetujui, ditolak, dibatalkan, selesai.",
+        "terisi dan dihapus bernilai 0 atau 1. dihapus menyembunyikan slot, riwayat tetap merujuknya.",
+        "tindakLanjut menyimpan JSON daftar tindak lanjut."
+      ]
+    }
+  ]
+}
