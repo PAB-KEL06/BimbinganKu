@@ -81,6 +81,13 @@ class _FormAjukanState extends State<FormAjukan> {
       });
       if (e.statusCode == 409) await slotStore.muat();
       if (mounted) setState(() => _mengirim = false);
+    } catch (_) {
+      // Respons tak terduga (bukan ApiException) tidak boleh mengunci layar dalam keadaan mengirim.
+      if (!mounted) return;
+      setState(() {
+        _error = 'Terjadi kesalahan. Coba lagi.';
+        _mengirim = false;
+      });
     }
   }
 

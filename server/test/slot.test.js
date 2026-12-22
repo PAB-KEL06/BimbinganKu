@@ -104,10 +104,30 @@ test('SCRUM-11 POST isi bukan objek JSON ditolak 400', async () => {
 });
 
 test('SCRUM-11 PUT mengubah slot; jam yang menimpa dirinya sendiri bukan bentrok', async () => {
-  const ubah = slotBaru({ jamMulai: '09.30', jamSelesai: '10.30', lokasi: 'Lab 1' });
-  const [status, isi] = await kirim('PUT', '/api/slot/1', ubah);
+  const ubah = slotBaru({ tanggal: '2026-12-15', jamMulai: '13.30', jamSelesai: '14.30', lokasi: 'Lab 1' });
+  const [status, isi] = await kirim('PUT', '/api/slot/2', ubah);
   assert.equal(status, 200);
-  assert.deepEqual(isi.data, { ...ubah, id: 1, terisi: true });
+  assert.deepEqual(isi.data, { ...ubah, id: 2, terisi: false });
+});
+
+test('SCRUM-11 PUT slot yang punya pengajuan aktif merespons 409 dan data tidak berubah', async () => {
+  const [status] = await kirim('PUT', '/api/slot/1', slotBaru({ jamMulai: '09.30', jamSelesai: '10.30' }));
+  assert.equal(status, 409);
+  const [, isi] = await kirim('GET', '/api/slot');
+  assert.equal(isi.data[0].jamMulai, '09.00');
+});
+
+test('SCRUM-11 PUT slot yang punya bimbingan selesai merespons 409 agar riwayat tidak berubah', async () => {
+  const [, dibuat] = await kirim('POST', '/api/slot', slotBaru({ tanggal: '2026-12-20' }));
+  uji.db
+    .prepare(
+      "INSERT INTO bimbingan (slotId, mahasiswa, nim, topik, status, dibuat, diubah) VALUES (?, 'M', '1', 'T', 'selesai', 'x', 'x')",
+    )
+    .run(dibuat.data.id);
+  const [status] = await kirim('PUT', `/api/slot/${dibuat.data.id}`, slotBaru({ tanggal: '2026-12-21' }));
+  assert.equal(status, 409);
+  const [, isi] = await kirim('GET', '/api/slot');
+  assert.equal(isi.data.find((s) => s.id === dibuat.data.id).tanggal, '2026-12-20');
 });
 
 test('SCRUM-11 PUT bentrok dengan slot lain dosen yang sama merespons 409', async () => {

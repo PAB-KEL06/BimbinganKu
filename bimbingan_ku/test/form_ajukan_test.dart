@@ -99,6 +99,40 @@ void main() {
     expect(find.byType(FormAjukan), findsNothing);
     expect(find.text('Riwayat Bimbingan'), findsOneWidget);
   });
+
+  testWidgets('Respons pengajuan tak terduga menampilkan galat dan tidak mengunci form', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final client = MockClient((request) async {
+      if (request.method == 'POST') return _respons({'id': 'bukan-angka'});
+      if (request.url.path == '/api/slot') return _respons([_slot(2, 'Ruang tersedia')]);
+      return _respons([]);
+    });
+
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan Bimbingan'));
+    await tester.pumpAndSettle();
+    final form = find.byType(FormAjukan);
+    await tester.tap(find.descendant(of: form, matching: find.text('Ruang tersedia')));
+    await tester.enterText(
+      find.descendant(of: form, matching: find.byType(TextFormField)).first,
+      'Revisi Bab 3',
+    );
+    final kirim = find.descendant(of: form, matching: find.text('Kirim Pengajuan'));
+    await tester.ensureVisible(kirim);
+    await tester.tap(kirim);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Terjadi kesalahan. Coba lagi.'), findsOneWidget);
+    expect(find.text('Mengirim…'), findsNothing);
+    expect(find.text('Kirim Pengajuan'), findsOneWidget);
+  });
 }
 
 http.Response _respons(Object data) => http.Response(jsonEncode({'data': data}), 200);
