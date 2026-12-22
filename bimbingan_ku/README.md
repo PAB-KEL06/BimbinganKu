@@ -23,6 +23,4 @@ Akun contoh untuk masuk (kata sandi semuanya `bimbingan123`):
 
 Langkah lengkap menjalankan server dan aplikasi ada di [README utama](../README.md#menjalankan).
 
-**Notifikasi lokal (tugas anggota E).** Paket belum ada di `pubspec.yaml`. Pasang dengan `flutter pub add flutter_local_notifications`,
-lalu ikuti konfigurasi pada PDF P13: aktifkan core library desugaring di `android/app/build.gradle.kts` dan tambahkan izin
-`POST_NOTIFICATIONS` di `AndroidManifest.xml`. Setelah itu E meng-commit perubahan `pubspec.yaml` dan `pubspec.lock`.
+**Notifikasi lokal.** Paket `flutter_local_notifications` sudah terpasang di `pubspec.yaml`, core library desugaring aktif di `android/app/build.gradle.kts`, dan izin `POST_NOTIFICATIONS` ada di `AndroidManifest.xml`. Tidak ada pemasangan tambahan; notifikasi bisa dimatikan di layar Profil.
