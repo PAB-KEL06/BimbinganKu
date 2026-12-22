@@ -103,10 +103,15 @@ class _LayarPermintaanBimbinganState extends State<LayarPermintaanBimbingan> {
     if (sumber.isEmpty) {
       return Column(
         children: [
-          const Expanded(
-            child: TampilanKosong(
-              key: Key('permintaan-kosong'),
-              pesan: 'Belum ada permintaan bimbingan.',
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: store.muatPermintaanDosen,
+              child: IsiBisaDitarik(
+                child: const TampilanKosong(
+                  key: Key('permintaan-kosong'),
+                  pesan: 'Belum ada permintaan bimbingan.',
+                ),
+              ),
             ),
           ),
           Padding(
@@ -120,10 +125,6 @@ class _LayarPermintaanBimbinganState extends State<LayarPermintaanBimbingan> {
         ],
       );
     }
-    if (tampil.isEmpty) {
-      return TampilanKosong(pesan: 'Tidak ada permintaan pada filter ${_filter.label}.');
-    }
-
     final tema = Theme.of(context);
     return Column(
       children: [
@@ -138,26 +139,32 @@ class _LayarPermintaanBimbinganState extends State<LayarPermintaanBimbingan> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: store.muatPermintaanDosen,
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: Ruang.daftar,
-              itemCount: tampil.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: Ruang.l),
-              itemBuilder: (_, i) {
-                if (i == 0) {
-                  return Text('Permintaan terbaru', style: tema.textTheme.titleMedium);
-                }
-                final b = tampil[i - 1];
-                final jadwal = b.slot;
-                return KartuBimbingan(
-                  bimbingan: b,
-                  subjudul:
-                      '${b.mahasiswa}\n${formatJadwal(jadwal.tanggal, jadwal.jamMulai, null, tampilkanTahun: false)}',
-                  tampilkanLokasi: false,
-                  onTap: widget.onBuka == null ? null : () => widget.onBuka!(b),
-                );
-              },
-            ),
+            child: tampil.isEmpty
+                ? IsiBisaDitarik(
+                    child: TampilanKosong(
+                      pesan: 'Tidak ada permintaan pada filter ${_filter.label}.',
+                    ),
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: Ruang.daftar,
+                    itemCount: tampil.length + 1,
+                    separatorBuilder: (_, _) => const SizedBox(height: Ruang.l),
+                    itemBuilder: (_, i) {
+                      if (i == 0) {
+                        return Text('Permintaan terbaru', style: tema.textTheme.titleMedium);
+                      }
+                      final b = tampil[i - 1];
+                      final jadwal = b.slot;
+                      return KartuBimbingan(
+                        bimbingan: b,
+                        subjudul:
+                            '${b.mahasiswa}\n${formatJadwal(jadwal.tanggal, jadwal.jamMulai, null, tampilkanTahun: false)}',
+                        tampilkanLokasi: false,
+                        onTap: widget.onBuka == null ? null : () => widget.onBuka!(b),
+                      );
+                    },
+                  ),
           ),
         ),
       ],

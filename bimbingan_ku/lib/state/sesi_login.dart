@@ -118,20 +118,19 @@ class SesiLogin extends ChangeNotifier {
   Future<void> keluar() async {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
     final token = _token;
-    if (token != null) {
-      // Pencabutan di server dicoba sekali; gagal (offline atau token sudah ditolak) tidak boleh menahan keluar.
-      try {
-        await _client
-            .post(_alamat.replace(path: '/api/logout'), headers: {'Authorization': 'Bearer $token'})
-            .timeout(const Duration(seconds: 5));
-      } on Exception {
-        // Token tetap kedaluwarsa sendiri dalam 24 jam.
-      }
-    }
+    if (token == null) return;
+    _token = null;
     for (final kunci in ['token', 'kedaluwarsa', 'username', 'nama', 'peran']) {
       await prefs.remove('sesi.$kunci');
     }
-    _token = null;
     notifyListeners();
+    // Pencabutan di server dicoba sekali; gagal (offline atau token sudah ditolak) tidak boleh menahan keluar.
+    try {
+      await _client
+          .post(_alamat.replace(path: '/api/logout'), headers: {'Authorization': 'Bearer $token'})
+          .timeout(const Duration(seconds: 5));
+    } on Exception {
+      // Token tetap kedaluwarsa sendiri dalam 24 jam.
+    }
   }
 }

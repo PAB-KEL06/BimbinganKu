@@ -16,7 +16,7 @@ export function buatApp(db, { log = false, sekarang = () => new Date() } = {}) {
     app.use((req, res, next) => {
       const mulai = Date.now();
       res.on('finish', () => {
-        console.log(`${new Date().toISOString()} ${Date.now() - mulai}ms ${req.method} ${req.originalUrl} [${res.statusCode}]`);
+        console.log(`${new Date().toISOString()} ${Date.now() - mulai}ms ${req.method} ${req.path} [${res.statusCode}]`);
       });
       next();
     });

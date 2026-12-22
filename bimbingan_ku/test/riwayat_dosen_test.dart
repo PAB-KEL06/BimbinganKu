@@ -25,6 +25,38 @@ void _ukuranLayar(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('SCRUM-34 riwayat kosong bisa ditarik, galat terlihat pada filter kosong', (
+    tester,
+  ) async {
+    _ukuranLayar(tester);
+    var data = '{"data": []}';
+    final store = BimbinganStore(
+      ApiBimbingan(
+        Uri.parse('http://uji:8080'),
+        client: MockClient((_) async => http.Response(data, 200)),
+      ),
+    );
+    await store.muatPermintaanDosen();
+    await tester.pumpWidget(_bungkus(store));
+
+    data = jsonEncode({
+      'data': [
+        for (final b in buatBimbinganContoh())
+          if (b.status.name == 'disetujui') b.toJson(),
+      ],
+    });
+    await tester.drag(find.text('Belum ada riwayat bimbingan.'), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChipStatusBimbingan), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Selesai'));
+    data = 'rusak';
+    await store.muatPermintaanDosen();
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada riwayat pada filter Selesai.'), findsOneWidget);
+    expect(find.text('Coba lagi'), findsOneWidget);
+  });
+
   testWidgets('Menampilkan judul, chip filter, dan chip status tiap riwayat', (tester) async {
     _ukuranLayar(tester);
     final store = BimbinganStore.contoh();

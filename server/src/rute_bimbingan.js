@@ -70,7 +70,7 @@ function ajukan(db, req, res, sekarang) {
         'INSERT INTO bimbingan (slotId, mahasiswa, nim, topik, tautanDokumen, dibuat, diubah) ' +
           'VALUES (?, ?, ?, ?, ?, ?, ?)',
       )
-      .run(slotId, isi.mahasiswa.trim(), isi.nim.trim(), isi.topik.trim(), tautan === '' ? null : tautan, waktu, waktu);
+      .run(slotId, req.pengguna.nama, isi.nim.trim(), isi.topik.trim(), tautan === '' ? null : tautan, waktu, waktu);
     db.prepare('UPDATE slot SET terisi = 1 WHERE id = ?').run(slotId);
     return lastInsertRowid;
   });

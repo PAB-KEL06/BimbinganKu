@@ -50,8 +50,10 @@ const jendelaGagal = 15 * 60 * 1000;
 
 export function pasangRuteLogin(app, db) {
   // shortcut: hitungan gagal disimpan di memori proses (hilang saat restart, tidak dibagi antar proses); pindahkan ke tabel jika server dijalankan lebih dari satu proses.
-  // Kunci hanya username yang ada; semua username tak dikenal berbagi kunci '' agar Map tidak tumbuh per nama acak.
+  // shortcut: username tak dikenal dihitung per 65.536 ember hash ber-garam (429 tidak membocorkan akun, Map terbatas);
+  // tambah batas per IP jika server dibuka ke internet, karena tiap percobaan tetap memakan satu PBKDF2.
   const gagalPerUsername = new Map();
+  const garamEmber = randomBytes(16).toString('hex');
   const terkunci = (username) => {
     const catatan = gagalPerUsername.get(username);
     if (!catatan) return false;
@@ -77,7 +79,7 @@ export function pasangRuteLogin(app, db) {
       return gagal(res, 400, 'Username dan password wajib diisi');
     }
     const pengguna = db.prepare('SELECT * FROM pengguna WHERE username = ?').get(username.trim());
-    const nama = pengguna?.username ?? '';
+    const nama = pengguna?.username ?? `?${hashToken(garamEmber + username.trim()).slice(0, 4)}`;
     if (terkunci(nama)) return gagal(res, 429, 'Terlalu banyak percobaan masuk, coba lagi nanti');
     const cocok = cocokHash(password, pengguna?.hashPassword ?? hashPengganti);
     if (!pengguna || !cocok) {

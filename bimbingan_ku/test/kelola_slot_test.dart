@@ -1,7 +1,9 @@
 import 'dart:convert';
 
+import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
+import 'package:bimbingan_ku/ui/dosen/kartu_slot_dosen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -75,6 +77,10 @@ Future<void> _bukaKelolaSlot(WidgetTester tester, _Server server) async {
 Future<void> _isiForm(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('tanggal')));
   await tester.pumpAndSettle();
+  // Bulan depan, agar jam 09.00 tidak pernah sudah lewat.
+  await tester.tap(find.byTooltip('Next month'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('15'));
   await tester.tap(find.text('OK'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('jamMulai')), '09.00');
@@ -83,6 +89,49 @@ Future<void> _isiForm(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('SCRUM-30 slot hari ini dengan jam mulai yang sudah lewat ditolak di form', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _bukaKelolaSlot(tester, server);
+    await tester.tap(find.byKey(const Key('tanggal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('jamMulai')), '00.00');
+    await tester.enterText(find.byKey(const Key('jamSelesai')), '23.59');
+    await tester.enterText(find.byKey(const Key('lokasi')), 'Ruang Baru');
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jam mulai sudah lewat.'), findsOneWidget);
+    expect(server.permintaan, isEmpty);
+  });
+
+  testWidgets('SCRUM-30 lokasi slot yang sudah mulai tetap bisa diubah', (tester) async {
+    final hariIni = DateTime.now().toIso8601String().substring(0, 10);
+    final server = _Server()..slot.clear();
+    server.slot.add({
+      ..._slot(9, 'Ruang Lama', jam: '00.00', selesai: '23.59'),
+      'tanggal': hariIni,
+    });
+    await _bukaKelolaSlot(tester, server);
+    await tester.tap(find.widgetWithText(TextButton, 'Ubah'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('lokasi')), 'Ruang Pengganti');
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jam mulai sudah lewat.'), findsNothing);
+    expect(server.permintaan.single.method, 'PUT');
+  });
+
+  test('SCRUM-30 slot yang sudah mulai berstatus Lewat karena server menolak pengajuannya', () {
+    final slot = Slot.fromJson(_slot(1, 'Ruang A'));
+    DateTime wib(String jam) => DateTime.parse('2099-12-17T$jam:00+07:00');
+    expect(statusSlotDosen(slot, wib('09:59')), 'Tersedia');
+    expect(statusSlotDosen(slot, wib('10:00')), 'Lewat');
+    expect(statusSlotDosen(slot, wib('10:30')), 'Lewat');
+  });
+
   testWidgets('SCRUM-30 buka slot: Simpan Slot mengirim POST dan slot muncul di Slot saya', (
     tester,
   ) async {

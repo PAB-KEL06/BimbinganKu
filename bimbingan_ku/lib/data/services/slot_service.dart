@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bimbingan_ku/data/models/slot.dart';
@@ -23,11 +23,7 @@ class SlotService {
     if (dosen != null && dosen.isNotEmpty) kueri['dosen'] = dosen;
     if (terbuka != null) kueri['terbuka'] = terbuka.toString();
 
-    final data = await _minta(
-      'GET',
-      '/api/slot',
-      kueri: kueri.isEmpty ? null : kueri,
-    ) as List;
+    final data = await _minta('GET', '/api/slot', kueri: kueri.isEmpty ? null : kueri) as List;
     return [for (final item in data) Slot.fromJson(item as Map<String, dynamic>)];
   }
 
@@ -85,7 +81,8 @@ class SlotService {
     Map<String, Object?>? isi,
   }) async {
     final permintaan = http.Request(metode, alamat.replace(path: jalur, queryParameters: kueri));
-    if (token?.call() case final t?) permintaan.headers['Authorization'] = 'Bearer $t';
+    final tokenKirim = token?.call();
+    if (tokenKirim != null) permintaan.headers['Authorization'] = 'Bearer $tokenKirim';
     if (isi != null) {
       permintaan.headers['Content-Type'] = 'application/json; charset=utf-8';
       permintaan.body = jsonEncode(isi);
@@ -100,7 +97,10 @@ class SlotService {
 
       final json = jsonDecode(utf8.decode(respons.bodyBytes));
       if (json is! Map<String, dynamic>) throw const FormatException();
-      if (respons.statusCode == 401 && token?.call() != null) tidakSah?.call();
+      // 401 untuk token lama tidak boleh mengeluarkan sesi yang baru masuk.
+      if (respons.statusCode == 401 && tokenKirim != null && token?.call() == tokenKirim) {
+        tidakSah?.call();
+      }
       if (respons.statusCode >= 200 && respons.statusCode < 300) return json['data'];
       throw ApiException(
         json['error'] as String? ?? 'Permintaan slot gagal. Coba lagi.',
