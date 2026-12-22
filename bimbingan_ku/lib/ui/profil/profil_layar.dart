@@ -2,7 +2,6 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
-import 'package:bimbingan_ku/ui/profil/ganti_kata_sandi.dart';
 import 'package:bimbingan_ku/ui/widgets/header_layar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -94,7 +93,9 @@ class _LayarProfilState extends State<LayarProfil> {
                 children: [
                   _KartuIdentitas(
                     nama: pengaturan.nama,
-                    nim: isDosen ? null : bimbingan.nim,
+                    keterangan: isDosen
+                        ? (sesi == null ? 'Peran aktif: Dosen Pembimbing' : 'NIP: ${sesi.username}')
+                        : 'NIM: ${bimbingan.nim}',
                     isDosen: isDosen,
                   ),
                   // Peran dan nama akun login ditentukan server, tidak diubah dari sini.
@@ -195,8 +196,6 @@ class _LayarProfilState extends State<LayarProfil> {
                     ),
                   ] else ...[
                     const SizedBox(height: Ruang.xl),
-                    GantiKataSandi(sesi: sesi),
-                    const SizedBox(height: Ruang.l),
                     OutlinedButton(
                       key: const Key('tombol-keluar'),
                       onPressed: sesi.keluar,
@@ -214,10 +213,10 @@ class _LayarProfilState extends State<LayarProfil> {
 }
 
 class _KartuIdentitas extends StatelessWidget {
-  const _KartuIdentitas({required this.nama, required this.nim, required this.isDosen});
+  const _KartuIdentitas({required this.nama, required this.keterangan, required this.isDosen});
 
   final String nama;
-  final String? nim;
+  final String keterangan;
   final bool isDosen;
 
   @override
@@ -247,7 +246,7 @@ class _KartuIdentitas extends StatelessWidget {
                 Text('Halo, $nama', style: tema.textTheme.titleMedium),
                 const SizedBox(height: Ruang.xs),
                 Text(
-                  isDosen ? 'Peran aktif: Dosen Pembimbing' : 'NIM: ${nim ?? '-'}',
+                  keterangan,
                   style: tema.textTheme.bodySmall?.copyWith(color: warna.onSurfaceVariant),
                 ),
               ],

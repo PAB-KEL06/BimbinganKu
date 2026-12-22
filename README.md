@@ -28,7 +28,7 @@ dan arahan hasil bimbingan tidak tercatat sehingga mudah terlupa.
 | Logbook: rekap otomatis bimbingan yang selesai, ekspor PDF (SCRUM-41) | Mahasiswa | Selesai |
 | Daftar semua tindak lanjut dari seluruh bimbingan (SCRUM-42) | Mahasiswa | Selesai |
 | Riwayat dosen dengan perkembangan per mahasiswa (SCRUM-43) | Dosen | Selesai |
-| Profil sesuai akun login dan ganti kata sandi | Keduanya | Selesai |
+| Profil sesuai akun login: identitas (NIM atau NIP), sakelar notifikasi, keluar | Keduanya | Selesai |
 
 Fitur pembeda: catatan hasil bimbingan dengan daftar tindak lanjut, sehingga riwayat menjadi "ingatan" progres tugas akhir.
 Di luar lingkup: obrolan, unggah berkas langsung, sinkronisasi kalender, notifikasi push lintas perangkat.
