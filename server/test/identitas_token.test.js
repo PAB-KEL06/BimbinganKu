@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { afterEach, beforeEach, test } from 'node:test';
+import { buatApp } from '../src/app.js';
 import { buatSesi } from '../src/autentikasi.js';
 import { mulaiUji } from './bantuan.js';
 
@@ -99,12 +101,42 @@ test('SCRUM-40 login salah berulang dibatasi dengan 429, login benar pengguna la
   assert.equal((await uji.kirim('POST', '/api/login', { username: '198001012005011001', password: 'bimbingan123' }, {}))[0], 200);
 });
 
-test('SCRUM-40 username tak dikenal berbagi satu ember hitungan, jadi memori pembatas tidak tumbuh per nama', async () => {
-  for (let i = 0; i < 5; i++) {
-    const [status] = await uji.kirim('POST', '/api/login', { username: `acak-${i}`, password: 'x' }, {});
-    assert.equal(status, 401);
+test('SCRUM-40 username tak dikenal dibatasi per username, jadi 429 tidak membocorkan username yang terdaftar', async () => {
+  const gagalLogin = async (username) => (await uji.kirim('POST', '/api/login', { username, password: 'x' }, {}))[0];
+  for (let i = 0; i < 5; i++) assert.equal(await gagalLogin(`acak-${i}`), 401);
+  assert.equal(await gagalLogin('acak-baru'), 401);
+  for (const username of ['tidak-ada', '0000000000']) {
+    const status = [];
+    for (let i = 0; i < 6; i++) status.push(await gagalLogin(username));
+    assert.deepEqual(status, [401, 401, 401, 401, 401, 429], username);
   }
-  assert.equal((await uji.kirim('POST', '/api/login', { username: 'acak-baru', password: 'x' }, {}))[0], 429);
-  // Ember tak dikenal tidak menyentuh pengguna asli.
-  assert.equal((await uji.kirim('POST', '/api/login', { username: '0000000000', password: 'bimbingan123' }, {}))[0], 200);
+});
+
+test('SCRUM-40 nama mahasiswa pada pengajuan diambil dari token, bukan dari isi permintaan', async () => {
+  const [status, isi] = await uji.kirim(
+    'POST',
+    '/api/bimbingan',
+    { slotId: 2, mahasiswa: 'Nama Orang Lain', nim: '0000000000', topik: 'Menyamar' },
+    mahasiswa,
+  );
+  assert.equal(status, 201);
+  assert.equal(isi.data.mahasiswa, 'Mahasiswa Contoh');
+});
+
+test('SCRUM-40 ember username tak dikenal tidak bisa ditebak dari hash tanpa kunci', async () => {
+  const gagalLogin = async (username) => (await uji.kirim('POST', '/api/login', { username, password: 'x' }, {}))[0];
+  // Empat digit awal SHA-256 kedua username ini sama (c775).
+  for (let i = 0; i < 5; i++) await gagalLogin('x36603');
+  assert.equal(await gagalLogin('1234567890'), 401);
+});
+
+test('SCRUM-40 log permintaan tidak memuat nama mahasiswa dari kueri', async (t) => {
+  const catat = t.mock.method(console, 'log', () => {});
+  const server = buatApp(uji.db, { log: true }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  await fetch(`http://127.0.0.1:${server.address().port}/api/bimbingan?mahasiswa=Nama%20Rahasia`);
+  server.close();
+  const baris = catat.mock.calls.map((c) => c.arguments[0]).join('\n');
+  assert.match(baris, /GET \/api\/bimbingan \[401\]/);
+  assert.doesNotMatch(baris, /Rahasia/);
 });

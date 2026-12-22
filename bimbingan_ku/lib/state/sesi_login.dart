@@ -85,23 +85,52 @@ class SesiLogin extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Melempar [ApiException] bila sandi lama salah (400), terkunci (429), atau server tidak terjangkau.
+  Future<void> gantiSandi(String lama, String baru) async {
+    try {
+      final respons = await _client
+          .post(
+            _alamat.replace(path: '/api/password'),
+            headers: {
+              'Content-Type': 'application/json; charset=utf-8',
+              'Authorization': 'Bearer $_token',
+            },
+            body: jsonEncode({'passwordLama': lama, 'passwordBaru': baru}),
+          )
+          .timeout(const Duration(seconds: 10));
+      if (respons.statusCode == 204) return;
+      if (respons.statusCode == 401) await keluar();
+      final json = jsonDecode(utf8.decode(respons.bodyBytes));
+      if (json is! Map<String, dynamic>) throw const FormatException();
+      throw ApiException(
+        json['error'] as String? ?? 'Kata sandi gagal diganti. Coba lagi.',
+        statusCode: respons.statusCode,
+      );
+    } on FormatException {
+      throw const ApiException('Respons server tidak dapat dibaca.');
+    } on TimeoutException {
+      throw const ApiException('Server terlalu lama merespons. Coba lagi.');
+    } on http.ClientException {
+      throw const ApiException('Tidak dapat terhubung ke server. Coba lagi.');
+    }
+  }
+
   Future<void> keluar() async {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
     final token = _token;
-    if (token != null) {
-      // Pencabutan di server dicoba sekali; gagal (offline atau token sudah ditolak) tidak boleh menahan keluar.
-      try {
-        await _client
-            .post(_alamat.replace(path: '/api/logout'), headers: {'Authorization': 'Bearer $token'})
-            .timeout(const Duration(seconds: 5));
-      } on Exception {
-        // Token tetap kedaluwarsa sendiri dalam 24 jam.
-      }
-    }
+    if (token == null) return;
+    _token = null;
     for (final kunci in ['token', 'kedaluwarsa', 'username', 'nama', 'peran']) {
       await prefs.remove('sesi.$kunci');
     }
-    _token = null;
     notifyListeners();
+    // Pencabutan di server dicoba sekali; gagal (offline atau token sudah ditolak) tidak boleh menahan keluar.
+    try {
+      await _client
+          .post(_alamat.replace(path: '/api/logout'), headers: {'Authorization': 'Bearer $token'})
+          .timeout(const Duration(seconds: 5));
+    } on Exception {
+      // Token tetap kedaluwarsa sendiri dalam 24 jam.
+    }
   }
 }

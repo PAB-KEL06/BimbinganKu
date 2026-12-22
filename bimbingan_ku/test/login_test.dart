@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
+import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +25,51 @@ Object _login({String peran = 'mahasiswa', String? kedaluwarsa}) => {
 };
 
 void main() {
+  test('SCRUM-40 keluar langsung berlaku walau server tidak menjawab', () async {
+    final sesi = SesiLogin(
+      _alamat,
+      client: MockClient(
+        (r) => r.url.path == '/api/logout'
+            ? Completer<http.Response>().future
+            : Future.value(_json(200, _login())),
+      ),
+    );
+    await sesi.masuk('0000000000', 'sandi');
+    unawaited(sesi.keluar());
+    await pumpEventQueue();
+    expect(sesi.sudahMasuk, isFalse);
+    expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+  });
+
+  test('SCRUM-40 401 untuk token lama tidak mengeluarkan sesi baru', () async {
+    var token = 'lama';
+    var ditolak = 0;
+    final klien = MockClient((_) async {
+      token = 'baru';
+      return _json(401, {'error': 'Token tidak valid atau kedaluwarsa'});
+    });
+    await expectLater(
+      ApiBimbingan(
+        _alamat,
+        client: klien,
+        token: () => token,
+        tidakSah: () => ditolak++,
+      ).daftarSlot(),
+      throwsA(isA<ApiException>()),
+    );
+    token = 'lama';
+    await expectLater(
+      SlotService(
+        _alamat,
+        client: klien,
+        token: () => token,
+        tidakSah: () => ditolak++,
+      ).daftarSlot(),
+      throwsA(isA<ApiException>()),
+    );
+    expect(ditolak, 0);
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
   _ujiTokenDitolak();
 

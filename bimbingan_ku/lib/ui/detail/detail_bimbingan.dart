@@ -22,13 +22,13 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
   bool _membatalkan = false;
   String? _errorPembatalan;
 
-  Future<void> _batalkan(BimbinganStore store) async {
+  Future<void> _batalkan(BimbinganStore store, [String? alasan]) async {
     if (_membatalkan || store.memuat || store.menyimpan) return;
     setState(() {
       _membatalkan = true;
       _errorPembatalan = null;
     });
-    final berhasil = await store.batalkan(widget.id);
+    final berhasil = await store.batalkan(widget.id, alasan: alasan);
     if (!mounted) return;
     setState(() {
       _membatalkan = false;
@@ -111,6 +111,9 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
                       onBatalkan: store.memuat || store.menyimpan || _membatalkan
                           ? null
                           : () => _batalkan(store),
+                      onBatalDisetujui: store.memuat || store.menyimpan || _membatalkan
+                          ? null
+                          : (alasan) => _batalkan(store, alasan),
                       onAjukanUlang: () => _ajukanUlang(bimbingan, dosen),
                     ),
                   if (error != null) ...[

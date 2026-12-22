@@ -88,7 +88,13 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
     } else if (_tanggal!.compareTo(_hariIni()) < 0) {
       salah['tanggal'] = 'Tanggal tidak boleh sebelum hari ini.';
     }
-    if (!_polaJam.hasMatch(mulai)) salah['jamMulai'] = 'Format HH.mm';
+    if (!_polaJam.hasMatch(mulai)) {
+      salah['jamMulai'] = 'Format HH.mm';
+    } else if (_idDiubah == null &&
+        salah.isEmpty &&
+        !jadwalBelumBerakhir(_tanggal!, mulai, DateTime.now())) {
+      salah['jamMulai'] = 'Jam mulai sudah lewat.';
+    }
     if (!_polaJam.hasMatch(selesai)) {
       salah['jamSelesai'] = 'Format HH.mm';
     } else if (!salah.containsKey('jamMulai') && selesai.compareTo(mulai) <= 0) {

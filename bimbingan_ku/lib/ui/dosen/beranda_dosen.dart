@@ -80,7 +80,7 @@ class _BerandaDosenState extends State<BerandaDosen> {
             )
             .toList()
           ..sort((a, b) => a.tanggal.compareTo(b.tanggal));
-    final slotTersedia = slotSaya.where((item) => !item.terisi).length;
+    final slotTersedia = slotSaya.where((item) => slotDosenTersedia(item, sekarang)).length;
     final tema = Theme.of(context);
     final judulBagian = tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800);
     final error = _tampilkanSlot ? slot.error : bimbingan.errorPermintaanDosen;
