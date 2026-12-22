@@ -15,32 +15,62 @@ void main() {
     return http.Response(jsonEncode({'data': []}), 200);
   });
 
-  testWidgets('Peran mahasiswa menampilkan 3 tab navigasi dan dapat dipindah', (tester) async {
-    await tester.pumpWidget(
-      BimbinganKuApp(client: buatClientKosong(), peranAwal: PeranPengguna.mahasiswa),
-    );
+  testWidgets(
+    'SCRUM-41 peran mahasiswa menampilkan 4 tab navigasi termasuk Logbook dan dapat dipindah',
+    (tester) async {
+      await tester.pumpWidget(
+        BimbinganKuApp(client: buatClientKosong(), peranAwal: PeranPengguna.mahasiswa),
+      );
+      await tester.pumpAndSettle();
+
+      final navBar = tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
+      expect(navBar.items.map((e) => e.label), ['Beranda', 'Riwayat', 'Logbook', 'Profil']);
+      expect(navBar.currentIndex, 0);
+
+      // Pastikan seluruh store terdaftar di MultiProvider.
+      final elemen = tester.element(find.byType(BottomNavigationBar));
+      expect(elemen.read<SlotStore>(), isNotNull);
+      expect(elemen.read<BimbinganStore>(), isNotNull);
+      expect(elemen.read<Pengaturan>().peran, PeranPengguna.mahasiswa);
+
+      await tester.tap(find.text('Riwayat'));
+      await tester.pumpAndSettle();
+      expect(find.text('Riwayat Bimbingan'), findsOneWidget);
+      expect(find.text('Logbook Bimbingan'), findsNothing);
+      expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 1);
+
+      await tester.tap(find.text('Logbook'));
+      await tester.pumpAndSettle();
+      expect(find.text('Logbook Bimbingan'), findsOneWidget);
+      expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 2);
+
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      expect(find.text('Profil Mahasiswa'), findsOneWidget);
+      expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 3);
+    },
+  );
+
+  testWidgets('SCRUM-41 bilah navigasi di form Ajukan membuka Logbook dan Profil', (tester) async {
+    tester.view.physicalSize = const Size(320, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(BimbinganKuApp(client: buatClientKosong()));
     await tester.pumpAndSettle();
-
-    final navBar = tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
-    expect(navBar.items.length, 3);
-    expect(navBar.items.map((e) => e.label), ['Beranda', 'Riwayat', 'Profil']);
-    expect(navBar.currentIndex, 0);
-
-    // Pastikan seluruh store terdaftar di MultiProvider.
-    final elemen = tester.element(find.byType(BottomNavigationBar));
-    expect(elemen.read<SlotStore>(), isNotNull);
-    expect(elemen.read<BimbinganStore>(), isNotNull);
-    expect(elemen.read<Pengaturan>().peran, PeranPengguna.mahasiswa);
-
-    await tester.tap(find.text('Riwayat'));
-    await tester.pumpAndSettle();
-    expect(find.text('Riwayat Bimbingan'), findsOneWidget);
-    expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 1);
-
-    await tester.tap(find.text('Profil'));
-    await tester.pumpAndSettle();
-    expect(find.text('Profil Mahasiswa'), findsOneWidget);
-    expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).currentIndex, 2);
+    for (final (tab, judul) in [('Logbook', 'Logbook Bimbingan'), ('Profil', 'Profil Mahasiswa')]) {
+      await tester.tap(find.text('Beranda'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Ajukan Bimbingan'));
+      await tester.tap(find.text('Ajukan Bimbingan'));
+      await tester.pumpAndSettle();
+      final bilah = tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
+      expect(bilah.items.map((e) => e.label), ['Beranda', 'Riwayat', 'Logbook', 'Profil']);
+      // Tanpa ini Flutter memakai tipe shifting untuk 4 tab dan menyembunyikan label.
+      expect(bilah.type, BottomNavigationBarType.fixed);
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+      expect(find.text(judul), findsOneWidget);
+    }
   });
 
   testWidgets('Peran dosen menampilkan 4 tab navigasi dan dapat dipindah', (tester) async {

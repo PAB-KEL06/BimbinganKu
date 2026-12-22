@@ -76,8 +76,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Awalnya Mahasiswa (3 tab)
-        expect(tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).items.length, 3);
+        // Awalnya Mahasiswa (4 tab)
+        expect(
+          tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).items.length,
+          4,
+        );
 
         await tester.tap(find.text('Profil'));
         await tester.pumpAndSettle();
@@ -101,8 +104,9 @@ void main() {
         expect(navBar.items.length, 4);
         expect(navBar.items.map((e) => e.label), ['Beranda', 'Slot Saya', 'Riwayat', 'Profil']);
 
-        // Buka tab Profil pada kerangka dosen -> varian 06b tampil
-        await tester.tap(find.text('Profil'));
+        // Tetap di tab Profil pada kerangka dosen -> varian 06b tampil
+        expect(navBar.currentIndex, 3);
+        await tester.drag(find.byType(ListView).first, const Offset(0, 300));
         await tester.pumpAndSettle();
         expect(find.text('Profil Dosen'), findsOneWidget);
         expect(find.text('Mode Dosen Pembimbing'), findsOneWidget);
@@ -126,9 +130,7 @@ void main() {
         sekarang: () => DateTime(2026, 5, 1, 8, 0),
       );
 
-      await tester.pumpWidget(
-        BimbinganKuApp(client: _clientKosong(), pengaturanAwal: pengaturan),
-      );
+      await tester.pumpWidget(BimbinganKuApp(client: _clientKosong(), pengaturanAwal: pengaturan));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Profil'));
@@ -190,7 +192,9 @@ void main() {
       expect(pengawas.statusTerakhir[1], StatusBimbingan.disetujui);
     });
 
-    testWidgets('validasi nama pengguna kosong dan pintasan ikon lonceng di Beranda', (tester) async {
+    testWidgets('validasi nama pengguna kosong dan pintasan ikon lonceng di Beranda', (
+      tester,
+    ) async {
       await tester.pumpWidget(BimbinganKuApp(client: _clientKosong()));
       await tester.pumpAndSettle();
 

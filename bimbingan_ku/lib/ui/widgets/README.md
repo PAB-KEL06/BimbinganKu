@@ -8,7 +8,7 @@ Isi:
 - `kartu_bimbingan.dart` - kartu ringkas bimbingan (judul/topik, jadwal, lokasi, status)
 - `kartu_slot.dart` - kartu ringkas slot
 - `header_layar.dart` - app bar/header layar bersama
-- `bottom_nav_bimbingan.dart` - bottom navigation bar (3 tab mahasiswa / 4 tab dosen)
+- `bottom_nav_bimbingan.dart` - bottom navigation bar (4 tab mahasiswa / 4 tab dosen)
 - `tampilan_state.dart` - state `TampilanMemuat`, `TampilanError` (tombol "Coba lagi"), `TampilanKosong`
 - `widgets.dart` - barrel export
 
