@@ -56,6 +56,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 |---|---|---|
 | `POST /api/login` | Masuk dengan `{"username", "password"}` (NIM atau NIP); respons `{token, kedaluwarsa, pengguna: {username, nama, peran}}` | 400 jika kosong; 401 jika salah |
 | `POST /api/logout` | Mencabut token sesi pemanggil | 204; 401 tanpa token yang berlaku |
+| `POST /api/password` | Ganti kata sandi: `{"passwordLama", "passwordBaru"}` (8 sampai 128 karakter, berbeda dari lama); sesi lain dicabut | 204; 400 jika tidak sah; 429 setelah 5 kali sandi lama salah dalam 15 menit |
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
 | `POST /api/slot` | Buka slot | 409 bentrok dengan slot dosen yang sama |
 | `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok atau slot sudah dipakai pengajuan (diajukan, disetujui, selesai) |
