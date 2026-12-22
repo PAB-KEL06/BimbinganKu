@@ -3,6 +3,7 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/notifikasi.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Label status yang ramah pengguna (huruf pertama kapital).
 String labelStatusBimbingan(StatusBimbingan status) {
@@ -49,7 +50,8 @@ String isiPengingatH1(Bimbingan bimbingan, {Iterable<Bimbingan> sumber = const [
 ///
 /// Pemanggilan pertama hanya mencatat status (tanpa notifikasi). Jika sakelar
 /// mati, data tetap dicatat tetapi notifikasi tidak dikirim. Pengingat H-1
-/// dikirim sekali per bimbingan per tanggal, mulai pemuatan setelah yang pertama.
+/// dijadwalkan 24 jam sebelum mulai; bila aplikasi baru dibuka pada H-1, langsung
+/// tampil sekali. Dengan [kunciSimpan], catatannya bertahan setelah restart.
 class PengawasNotifikasiBimbingan {
   PengawasNotifikasiBimbingan({
     required this.layanan,
@@ -57,6 +59,7 @@ class PengawasNotifikasiBimbingan {
     bool Function()? notifikasiAktif,
     bool Function()? pengingatAktif,
     DateTime Function()? sekarang,
+    this.kunciSimpan,
   }) : _notifikasiAktif = notifikasiAktif ?? (() => pengaturan?.notifikasiStatus ?? true),
        _pengingatAktif = pengingatAktif ?? (() => pengaturan?.pengingatH1 ?? true),
        _sekarang = sekarang ?? DateTime.now;
@@ -65,6 +68,9 @@ class PengawasNotifikasiBimbingan {
   final bool Function() _notifikasiAktif;
   final bool Function() _pengingatAktif;
   final DateTime Function() _sekarang;
+
+  /// Pembeda catatan antar akun di perangkat yang sama.
+  final String? kunciSimpan;
 
   bool _pernahMuat = false;
   Map<int, StatusBimbingan> _statusTerakhir = <int, StatusBimbingan>{};
@@ -89,31 +95,44 @@ class PengawasNotifikasiBimbingan {
         if (sebelumnya == null || sebelumnya == bimbingan.status) continue;
         await layanan.tampilkan(
           judul: 'Status bimbingan berubah',
-          isi:
-              'Bimbingan "${bimbingan.topik}" kini ${labelStatusBimbingan(bimbingan.status)}.',
+          isi: 'Bimbingan "${bimbingan.topik}" kini ${labelStatusBimbingan(bimbingan.status)}.',
         );
       }
     }
 
     _statusTerakhir = statusSekarang;
-    await _perbaruiPengingat(daftar, pertama: pertama);
+    await _perbaruiPengingat(daftar);
   }
 
-  Future<void> _perbaruiPengingat(List<Bimbingan> daftar, {required bool pertama}) async {
-    final besok = _tanggalBesok(_sekarang());
+  Future<void> _perbaruiPengingat(List<Bimbingan> daftar) async {
+    if (!_pengingatAktif()) return layanan.aturTerjadwal(const []);
+    final kunciPrefs = kunciSimpan == null ? null : 'notif.pengingat.$kunciSimpan';
+    final prefs = kunciPrefs == null ? null : await SharedPreferences.getInstance();
+    if (prefs != null) _pengingatTercatat.addAll(prefs.getStringList(kunciPrefs!) ?? const []);
+
+    final sekarang = _sekarang();
+    final besok = _tanggalBesok(sekarang);
+    final terjadwal = <PengingatTerjadwal>[];
     for (final bimbingan in daftar) {
       if (bimbingan.status != StatusBimbingan.disetujui) continue;
-      if (!_samaTanggal(DateTime.parse(bimbingan.slot.tanggal), besok)) continue;
+      final mulai = waktuMulai(bimbingan.slot.tanggal, bimbingan.slot.jamMulai);
+      if (!mulai.isAfter(sekarang)) continue;
 
       final kunci = '${bimbingan.id}:${bimbingan.slot.tanggal}';
-      if (_pengingatTercatat.contains(kunci)) continue;
-      if (pertama || !_pengingatAktif()) {
-        if (!pertama) _pengingatTercatat.add(kunci);
-        continue;
+      final waktu = mulai.subtract(const Duration(days: 1));
+      final isi = isiPengingatH1(bimbingan, sumber: daftar);
+      const judul = 'Pengingat bimbingan besok';
+      if (_samaTanggal(DateTime.parse(bimbingan.slot.tanggal), besok) &&
+          !_pengingatTercatat.contains(kunci)) {
+        _pengingatTercatat.add(kunci);
+        await layanan.tampilkan(judul: judul, isi: isi);
+      } else if (waktu.isAfter(sekarang)) {
+        _pengingatTercatat.add(kunci);
+        terjadwal.add((id: bimbingan.id, judul: judul, isi: isi, waktu: waktu));
       }
-      _pengingatTercatat.add(kunci);
-      await layanan.tampilkan(judul: 'Pengingat bimbingan besok', isi: isiPengingatH1(bimbingan, sumber: daftar));
     }
+    await layanan.aturTerjadwal(terjadwal);
+    await prefs?.setStringList(kunciPrefs!, _pengingatTercatat.toList());
   }
 
   DateTime _tanggalBesok(DateTime sekarang) {
@@ -121,5 +140,6 @@ class PengawasNotifikasiBimbingan {
     return DateTime(besok.year, besok.month, besok.day);
   }
 
-  bool _samaTanggal(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+  bool _samaTanggal(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 }

@@ -17,16 +17,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final layanan = NotifikasiLokal();
   await layanan.siapkan();
-  const mahasiswa = String.fromEnvironment(
-    'BIMBINGAN_MAHASISWA',
-    defaultValue: 'Mahasiswa Contoh',
-  );
+  const mahasiswa = String.fromEnvironment('BIMBINGAN_MAHASISWA', defaultValue: 'Mahasiswa Contoh');
   final pengaturan = await Pengaturan.muat(namaDefault: mahasiswa);
   final sesi = SesiLogin(_alamatApi());
   await sesi.muat();
-  runApp(
-    BimbinganKuApp(layananNotifikasi: layanan, pengaturanAwal: pengaturan, sesi: sesi),
-  );
+  // Tanpa sesi tidak boleh ada pengingat bimbingan milik akun sebelumnya.
+  void hapusPengingatBilaKeluar() {
+    if (sesi.sudahMasuk) return;
+    layanan
+        .aturTerjadwal(const [])
+        .catchError((Object e) => debugPrint('Pengingat gagal dihapus: $e'));
+  }
+
+  sesi.addListener(hapusPengingatBilaKeluar);
+  hapusPengingatBilaKeluar();
+  runApp(BimbinganKuApp(layananNotifikasi: layanan, pengaturanAwal: pengaturan, sesi: sesi));
 }
 
 Uri _alamatApi() {
@@ -127,7 +132,11 @@ class BimbinganKuApp extends StatelessWidget {
           create: (_) {
             final penjaga = layanan == null
                 ? null
-                : PengawasNotifikasiBimbingan(layanan: layanan, pengaturan: pengaturan);
+                : PengawasNotifikasiBimbingan(
+                    layanan: layanan,
+                    pengaturan: pengaturan,
+                    kunciSimpan: nim,
+                  );
             return BimbinganStore(
               ApiBimbingan(uri, client: client, token: token, tidakSah: tidakSah),
               mahasiswa: mahasiswa,
