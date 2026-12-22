@@ -26,7 +26,7 @@ diajukan --> disetujui --> selesai   (wajib ada catatan)
 Perpindahan lain ditolak server dengan **400**. Pembatalan memakai `PATCH` status `dibatalkan` (bukan DELETE) agar riwayat
 tetap tersimpan. Mahasiswa hanya dapat membatalkan pengajuan miliknya selama status `diajukan`. Hanya dosen pemilik slot yang boleh menyetujui, menolak, dan mencatat.
 
-Menyetujui dan menolak: `PATCH` dengan `{"status": "disetujui" | "ditolak", "dosen": "...", "alasanTolak": "..."}`.
+Menyetujui dan menolak: `PATCH` dengan `{"status": "disetujui" | "ditolak", "dosen": "...", "alasanTolak": "..."}`. Menyetujui slot yang jam mulainya sudah lewat dijawab 409 `Slot sudah lewat`; menolak tetap bisa.
 `dosen` wajib dan harus sama dengan dosen pemilik slot (sementara: token belum mengikat identitas, lihat Bagian 4); `alasanTolak` wajib saat menolak.
 Menyelesaikan: `{"status": "selesai", "dosen": "...", "catatan": "...", "tindakLanjut": ["teks", ...]}`; `catatan` wajib,
 `tindakLanjut` opsional (daftar teks; tiap butir dibuat dengan `selesai` = false).

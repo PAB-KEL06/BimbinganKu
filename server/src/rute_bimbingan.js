@@ -40,9 +40,13 @@ export function pasangRuteBimbingan(app, db, sekarang) {
     const isi = bacaObjek(req);
     if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
     const centang = Object.hasOwn(isi, 'butir') && !Object.hasOwn(isi, 'status');
-    return centang ? centangButir(db, req, res, isi, id) : ubahStatus(db, req, res, isi, id);
+    return centang ? centangButir(db, req, res, isi, id) : ubahStatus(db, req, res, isi, id, sekarang);
   });
 }
+
+// shortcut: jam slot dianggap WIB (UTC+7) tetap, ubah bila kampus lain zona waktu.
+const sudahMulai = (slot, sekarang) =>
+  new Date(`${slot.tanggal}T${slot.jamMulai.replace('.', ':')}:00+07:00`) <= sekarang();
 
 /** Tidak ada jeda antara cek slot dan penulisan, jadi satu slot tidak bisa terisi dua kali. */
 function ajukan(db, req, res, sekarang) {
@@ -56,10 +60,7 @@ function ajukan(db, req, res, sekarang) {
   const slot = db.prepare('SELECT terisi, tanggal, jamMulai FROM slot WHERE id = ? AND dihapus = 0').get(slotId);
   if (!slot) return gagal(res, 404, 'Slot tidak ditemukan');
   if (slot.terisi === 1) return gagal(res, 409, 'Slot sudah terisi');
-  // shortcut: jam slot dianggap WIB (UTC+7) tetap, ubah bila kampus lain zona waktu.
-  if (new Date(`${slot.tanggal}T${slot.jamMulai.replace('.', ':')}:00+07:00`) <= sekarang()) {
-    return gagal(res, 409, 'Slot sudah lewat');
-  }
+  if (sudahMulai(slot, sekarang)) return gagal(res, 409, 'Slot sudah lewat');
 
   const tautan = isi.tautanDokumen?.trim() ?? '';
   const waktu = new Date().toISOString();
@@ -77,7 +78,7 @@ function ajukan(db, req, res, sekarang) {
 }
 
 // Kedua PATCH berjalan tanpa jeda dari cek sampai tulis, jadi perubahan tidak saling menimpa.
-function ubahStatus(db, req, res, isi, id) {
+function ubahStatus(db, req, res, isi, id, sekarang) {
   const salah = validasiPerubahan(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Perubahan status tidak valid', salah);
 
@@ -89,6 +90,7 @@ function ubahStatus(db, req, res, isi, id) {
   if (lama.status !== statusAsal[status]) {
     return gagal(res, 400, `Pengajuan berstatus ${lama.status} tidak bisa menjadi ${status}`);
   }
+  if (status === 'disetujui' && sudahMulai(lama, sekarang)) return gagal(res, 409, 'Slot sudah lewat');
 
   const tindakLanjut =
     status === 'selesai'
