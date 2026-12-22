@@ -198,6 +198,7 @@ void main() {
 
       await buka(tester, store);
       expect(find.text('1. Bab 1'), findsOneWidget);
+      expect(find.text('Sudah 1 kali bimbingan'), findsOneWidget);
       expect(find.text('Dosen Contoh A • Ruang 1'), findsOneWidget);
       expect(find.text('Perbaiki sitasi'), findsOneWidget);
       expect(find.text('- Tambah jurnal (belum)'), findsOneWidget);
