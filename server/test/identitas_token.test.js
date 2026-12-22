@@ -113,6 +113,7 @@ test('SCRUM-40 username tak dikenal dibatasi per username, jadi 429 tidak memboc
 });
 
 test('SCRUM-40 nama mahasiswa pada pengajuan diambil dari token, bukan dari isi permintaan', async () => {
+  uji.db.prepare("UPDATE bimbingan SET status = 'dibatalkan' WHERE id = 1").run(); // pengajuan seed tidak boleh menghalangi
   const [status, isi] = await uji.kirim(
     'POST',
     '/api/bimbingan',

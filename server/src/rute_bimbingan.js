@@ -61,6 +61,15 @@ function ajukan(db, req, res, sekarang) {
   if (!slot) return gagal(res, 404, 'Slot tidak ditemukan');
   if (slot.terisi === 1) return gagal(res, 409, 'Slot sudah terisi');
   if (sudahMulai(slot, sekarang)) return gagal(res, 409, 'Slot sudah lewat');
+  // Satu mahasiswa memegang satu pengajuan aktif (belum dimulai), agar slot dosen tidak dihabiskan satu orang.
+  const aktif = db
+    .prepare(
+      "SELECT s.tanggal, s.jamMulai FROM bimbingan b JOIN slot s ON s.id = b.slotId WHERE b.nim = ? AND b.status IN ('diajukan', 'disetujui')",
+    )
+    .all(isi.nim.trim());
+  if (aktif.some((lama) => !sudahMulai(lama, sekarang))) {
+    return gagal(res, 409, 'Masih ada pengajuan bimbingan yang aktif. Selesaikan atau batalkan dulu sebelum mengajukan lagi');
+  }
 
   const tautan = isi.tautanDokumen?.trim() ?? '';
   const waktu = new Date().toISOString();
