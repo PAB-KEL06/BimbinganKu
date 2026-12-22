@@ -22,9 +22,13 @@ dan arahan hasil bimbingan tidak tercatat sehingga mudah terlupa.
 | Ajukan bimbingan: pilih slot, isi topik dan tautan dokumen | Mahasiswa | Selesai |
 | Beranda, detail, pembatalan, riwayat | Mahasiswa | Selesai |
 | Catatan hasil bimbingan dan tindak lanjut yang dapat dicentang | Keduanya | Selesai |
-| Notifikasi lokal untuk perubahan status | Keduanya | Selesai |
+| Notifikasi lokal untuk perubahan status dan pengingat H-1, bisa dimatikan di Profil | Keduanya | Selesai |
 | Kelola slot bimbingan; slot bentrok ditolak server (409) | Dosen | Selesai |
 | Persetujuan: setujui atau tolak dengan alasan | Dosen | Selesai |
+| Logbook: rekap otomatis bimbingan yang selesai, ekspor PDF (SCRUM-41) | Mahasiswa | Selesai |
+| Daftar semua tindak lanjut dari seluruh bimbingan (SCRUM-42) | Mahasiswa | Selesai |
+| Riwayat dosen dengan perkembangan per mahasiswa (SCRUM-43) | Dosen | Selesai |
+| Profil sesuai akun login dan ganti kata sandi | Keduanya | Selesai |
 
 Fitur pembeda: catatan hasil bimbingan dengan daftar tindak lanjut, sehingga riwayat menjadi "ingatan" progres tugas akhir.
 Di luar lingkup: obrolan, unggah berkas langsung, sinkronisasi kalender, notifikasi push lintas perangkat.
@@ -70,17 +74,20 @@ Wireframe awal ada di [`docs/wireframe_01-08.png`](docs/wireframe_01-08.png) dan
 
 | Bagian | Teknologi |
 |---|---|
-| Aplikasi | Flutter, Dart, Provider (`ChangeNotifier`), `http`, `shared_preferences`, `flutter_local_notifications` |
+| Aplikasi | Flutter, Dart, Provider (`ChangeNotifier`), `http`, `shared_preferences`, `flutter_local_notifications`, `timezone`, `pdf`, `printing` |
 | Server | Node.js 22, Express 5, SQLite (`node:sqlite`), `node:crypto` |
 | Keamanan | Login dengan token Bearer (sesi 24 jam, token disimpan sebagai hash SHA-256), kata sandi PBKDF2-SHA256 |
 | Pengujian | `flutter_test`, `node:test`, tes E2E aplikasi ke server nyata |
 
-## Cara Kerja
+## Arsitektur
 
-```text
-Aplikasi Flutter ──HTTP/JSON, Authorization: Bearer──▶ Server Node.js (Express) ──▶ SQLite
-   ui → state (Provider) → data/services
-```
+![Software architecture BimbinganKu](docs/software_architecture.png)
+
+Aplikasi Flutter berlapis `ui` → `state` (Provider) → `data/services`, dan hanya `services` yang memanggil server lewat
+HTTP/JSON dengan header `Authorization: Bearer`. Server Node.js (Express) menyimpan data di SQLite. Notifikasi dan PDF Logbook
+dibuat di perangkat. Penjelasan lengkap: [`docs/SOFTWARE_ARCHITECTURE.md`](docs/SOFTWARE_ARCHITECTURE.md).
+
+## Cara Kerja
 
 Status bimbingan: `diajukan` → `disetujui`, `ditolak`, atau `dibatalkan` (oleh mahasiswa pengaju); `disetujui` → `selesai`.
 Pembatalan memakai `PATCH`, bukan `DELETE`, agar riwayat tetap utuh.
@@ -99,37 +106,49 @@ Rincian bentuk data ada di [`docs/kontrak.md`](docs/kontrak.md).
 
 ## Menjalankan
 
-Prasyarat: Flutter SDK dan Node.js 22.13 atau lebih baru.
+Prasyarat: Flutter SDK, Node.js 22.13 atau lebih baru, dan emulator Android (atau HP dengan USB debugging).
 
-**1. Server**
+### Akun contoh
+
+Semua akun memakai kata sandi `bimbingan123`. Akun ini hanya untuk demo lokal dan dibuat dari `server/data/seed.json`.
+
+| Peran | Username (NIM atau NIP) | Nama |
+|---|---|---|
+| Mahasiswa | `0000000000` | Mahasiswa Contoh |
+| Dosen | `198001012005011001` | Dosen Contoh A |
+| Dosen | `198101012006011002` | Dosen Contoh B |
+
+### 1. Jalankan server
 
 ```bash
 cd server
 npm install
-npm start                          # http://127.0.0.1:8080 (ubah dengan variabel PORT)
+npm start          # http://127.0.0.1:8080, ubah port dengan variabel PORT
 ```
 
-Akun contoh (kata sandi `bimbingan123`): mahasiswa `0000000000`, dosen `198001012005011001` dan `198101012006011002`.
 Database `server/data/bimbingan.db` dibuat saat server pertama berjalan dan tidak dilacak Git. Hapus berkasnya untuk mengulang dari seed.
 
-Slot dari seed bertanggal 14 sampai 16 Desember 2026, sehingga setelah tanggal itu form ajukan tidak menampilkan slot. Buka slot baru dengan akun dosen (PowerShell, server harus sedang berjalan):
+### 2. Buka slot bimbingan
+
+Slot dari seed bertanggal 14 sampai 16 Desember 2026, jadi sudah lewat dan form ajukan kosong. Buka slot baru dengan akun dosen,
+lewat aplikasi (menu Slot Saya) atau PowerShell berikut dengan server yang sedang berjalan:
 
 ```powershell
 $h = @{ 'Content-Type' = 'application/json' }
 $t = (Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/login -Headers $h -Body '{"username":"198001012005011001","password":"bimbingan123"}').data.token
 $h['Authorization'] = "Bearer $t"
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/slot -Headers $h -Body '{"dosen":"Dosen Contoh A","tanggal":"2027-01-05","jamMulai":"10.00","jamSelesai":"11.00","lokasi":"Ruang 301"}'
+$tgl = (Get-Date).AddDays(7).ToString('yyyy-MM-dd')
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8080/api/slot -Headers $h -Body (@{ dosen = 'Dosen Contoh A'; tanggal = $tgl; jamMulai = '10.00'; jamSelesai = '11.00'; lokasi = 'Ruang 301' } | ConvertTo-Json)
 ```
 
-Nama dosen harus persis `Dosen Contoh A`. Ganti tanggalnya dengan tanggal yang belum lewat.
+Nama dosen harus persis `Dosen Contoh A`.
 
-**2. Aplikasi di emulator Android**
+### 3. Jalankan aplikasi di emulator Android
 
-Biarkan server dari langkah 1 tetap berjalan di terminal lain.
+Biarkan server tetap berjalan di terminal lain.
 
 ```bash
-flutter emulators                          # daftar emulator, mis. Pixel_7
-flutter emulators --launch Pixel_7         # tunggu sampai layar beranda Android tampil
+flutter emulators --launch Pixel_7         # ganti dengan nama dari `flutter emulators`
 flutter devices                            # harus ada emulator-5554
 
 cd bimbingan_ku
@@ -137,32 +156,42 @@ flutter pub get
 flutter run -d emulator-5554               # build pertama bisa 3 sampai 5 menit
 ```
 
-Di emulator, alamat server otomatis `10.0.2.2:8080` (alias `localhost` laptop), jadi tidak perlu pengaturan tambahan. Masuk dengan NIM `0000000000` dan kata sandi `bimbingan123`, lalu ketuk **Ajukan Bimbingan**, pilih slot, isi topik, dan kirim. Pada Android 13 ke atas, pilih **Allow** saat izin notifikasi muncul. Saat `flutter run` berjalan: `r` untuk hot reload, `R` untuk restart penuh, `q` untuk keluar.
+Di emulator, alamat server otomatis `10.0.2.2:8080` (alias `localhost` laptop), jadi tidak perlu pengaturan tambahan.
 
-Jika gagal:
+Coba alur utamanya:
+
+1. Masuk sebagai mahasiswa, ketuk **Ajukan Bimbingan**, pilih slot, isi topik, kirim.
+2. Keluar (Profil), masuk sebagai dosen, buka **Beranda** atau **Riwayat**, lalu setujui permintaan.
+3. Masuk lagi sebagai mahasiswa, tarik layar untuk memuat ulang; status berubah dan notifikasi muncul.
+4. Dosen menyelesaikan bimbingan dengan catatan; mahasiswa melihatnya di tab **Logbook** dan bisa mengekspor PDF.
+
+Pada Android 13 ke atas, pilih **Allow** saat izin notifikasi muncul. Saat `flutter run` berjalan: `r` hot reload, `R` restart penuh, `q` keluar.
+
+### Jika gagal
 
 | Gejala | Penyebab dan perbaikan |
 |---|---|
 | "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `npm start` di folder `server/`. |
-| Build gagal dengan `checkDebugAarMetadata` atau `compileSdk` | Kode belum memuat `compileSdk = 37`. Pakai cabang atau `main` yang sudah memuat perbaikan itu. |
-| Form ajukan tidak menampilkan slot | Semua slot sudah lewat tanggalnya. Buka slot baru seperti di langkah 1. |
-| Port 8080 sudah dipakai | Matikan proses lama, atau jalankan server dengan variabel `PORT` (PowerShell: `$env:PORT = 8090`) dan beri `--dart-define=BIMBINGAN_API_URL=http://10.0.2.2:8090` pada `flutter run`. |
+| Form ajukan tidak menampilkan slot | Semua slot sudah lewat tanggalnya. Buka slot baru (langkah 2). |
+| Build gagal dengan `checkDebugAarMetadata` atau `compileSdk` | Pakai `main` terbaru, yang sudah memuat `compileSdk = 37`. |
+| Port 8080 sudah dipakai | Matikan proses lama, atau jalankan server dengan `PORT` (PowerShell: `$env:PORT = 8090`) dan beri `--dart-define=BIMBINGAN_API_URL=http://10.0.2.2:8090` pada `flutter run`. |
 
-Untuk HP fisik, sambungkan port lalu tunjuk alamat server:
+### HP fisik
 
 ```bash
 adb reverse tcp:8080 tcp:8080
 flutter run --dart-define=BIMBINGAN_API_URL=http://127.0.0.1:8080
 ```
 
-**3. Pengujian dan kualitas kode**
+### Pengujian dan kualitas kode
 
 ```bash
 cd bimbingan_ku && dart format . && flutter analyze && flutter test
 cd ../server && npm test
 ```
 
-Tes E2E menyalakan server dengan database sementara dan menjalankan alur login, ajukan, dan batal lewat HTTP nyata (butuh `npm install` di `server/` dan `node` di PATH):
+Tes E2E menyalakan server dengan database sementara dan menjalankan alur login, ajukan, dan batal lewat HTTP nyata
+(butuh `npm install` di `server/` dan `node` di PATH):
 
 ```bash
 cd bimbingan_ku && flutter test test_e2e
@@ -192,7 +221,6 @@ BimbinganKu/
 ├── docs/                         # kontrak API, laporan rancangan, wireframe, gambar Figma
 ├── scripts/                      # pemasangan hook Git
 ├── screenshots/                  # tangkapan layar dari HP untuk laporan
-├── threat-model/                 # laporan model ancaman API
 ├── CONTRIBUTING.md               # alur Git dan aturan kode
 └── README.md
 ```
