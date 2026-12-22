@@ -8,12 +8,14 @@ class RingkasanBeranda extends StatelessWidget {
     required this.jadwalAktif,
     required this.tindakLanjut,
     required this.tampilkanKartu,
+    this.onTindakLanjut,
   });
 
   final String nama;
   final int jadwalAktif;
   final int tindakLanjut;
   final bool tampilkanKartu;
+  final VoidCallback? onTindakLanjut;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +67,7 @@ class RingkasanBeranda extends StatelessWidget {
                         label: 'Tindak Lanjut',
                         labelSemantik: 'Tindak lanjut belum selesai',
                         jumlah: tindakLanjut,
+                        onTap: onTindakLanjut,
                       ),
                     ),
                   ],
@@ -84,12 +87,14 @@ class KartuStatistikBeranda extends StatelessWidget {
     required this.jumlah,
     this.labelSemantik,
     this.bergaris = false,
+    this.onTap,
   });
 
   final String label;
   final int? jumlah;
   final String? labelSemantik;
   final bool bergaris;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -97,28 +102,48 @@ class KartuStatistikBeranda extends StatelessWidget {
     final warna = tema.colorScheme;
     return Semantics(
       label: '${labelSemantik ?? label}, ${jumlah ?? 'data belum tersedia'}',
+      container: true,
+      button: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 72),
-        padding: const EdgeInsets.symmetric(horizontal: Ruang.kartu, vertical: 10),
-        decoration: BoxDecoration(
-          color: panelBeranda(tema),
-          border: bergaris ? Border.all(color: warna.outlineVariant) : null,
+      child: Material(
+        color: panelBeranda(tema),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Ruang.sudut),
+          side: bergaris ? BorderSide(color: warna.outlineVariant) : BorderSide.none,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: tema.textTheme.labelSmall?.copyWith(color: warna.onSurfaceVariant)),
-            const Spacer(),
-            Text(
-              jumlah?.toString().padLeft(2, '0') ?? '—',
-              style: tema.textTheme.headlineSmall?.copyWith(
-                color: warna.primary,
-                fontWeight: FontWeight.w800,
-              ),
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 72),
+            padding: const EdgeInsets.symmetric(horizontal: Ruang.kartu, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: tema.textTheme.labelSmall?.copyWith(color: warna.onSurfaceVariant),
+                      ),
+                    ),
+                    if (onTap != null)
+                      Icon(Icons.chevron_right, size: 16, color: warna.onSurfaceVariant),
+                  ],
+                ),
+                const Spacer(),
+                Text(
+                  jumlah?.toString().padLeft(2, '0') ?? '—',
+                  style: tema.textTheme.headlineSmall?.copyWith(
+                    color: warna.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
