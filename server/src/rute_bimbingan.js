@@ -15,7 +15,7 @@ const pilih =
   'SELECT b.*, s.dosen, s.tanggal, s.jamMulai, s.jamSelesai, s.lokasi ' +
   'FROM bimbingan b JOIN slot s ON s.id = b.slotId';
 
-export function pasangRuteBimbingan(app, db) {
+export function pasangRuteBimbingan(app, db, sekarang) {
   // Pemanggil hanya melihat bimbingannya sendiri: mahasiswa menurut nim, dosen menurut nama pemilik slot.
   app.get('/api/bimbingan', (req, res) => {
     const { peran, username, nama } = req.pengguna;
@@ -33,7 +33,7 @@ export function pasangRuteBimbingan(app, db) {
     sukses(res, baris.map((b) => bimbingan(db, b)));
   });
 
-  app.post('/api/bimbingan', (req, res) => ajukan(db, req, res));
+  app.post('/api/bimbingan', (req, res) => ajukan(db, req, res, sekarang));
   app.patch('/api/bimbingan/:id', (req, res, next) => {
     const id = idDariJalur(req.params.id);
     if (id === undefined) return next('route');
@@ -45,7 +45,7 @@ export function pasangRuteBimbingan(app, db) {
 }
 
 /** Tidak ada jeda antara cek slot dan penulisan, jadi satu slot tidak bisa terisi dua kali. */
-function ajukan(db, req, res) {
+function ajukan(db, req, res, sekarang) {
   const isi = bacaObjek(req);
   if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
   const salah = validasiBimbingan(isi);
@@ -53,9 +53,13 @@ function ajukan(db, req, res) {
   if (!sebagaiMahasiswa(req, isi.nim.trim())) return bukanPihakTerkait(res);
 
   const slotId = isi.slotId;
-  const slot = db.prepare('SELECT terisi FROM slot WHERE id = ? AND dihapus = 0').get(slotId);
+  const slot = db.prepare('SELECT terisi, tanggal, jamMulai FROM slot WHERE id = ? AND dihapus = 0').get(slotId);
   if (!slot) return gagal(res, 404, 'Slot tidak ditemukan');
   if (slot.terisi === 1) return gagal(res, 409, 'Slot sudah terisi');
+  // shortcut: jam slot dianggap WIB (UTC+7) tetap, ubah bila kampus lain zona waktu.
+  if (new Date(`${slot.tanggal}T${slot.jamMulai.replace('.', ':')}:00+07:00`) <= sekarang()) {
+    return gagal(res, 409, 'Slot sudah lewat');
+  }
 
   const tautan = isi.tautanDokumen?.trim() ?? '';
   const waktu = new Date().toISOString();

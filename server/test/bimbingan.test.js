@@ -120,3 +120,16 @@ test('SCRUM-12 GET tetap memuat riwayat yang slotnya sudah dihapus', async () =>
   assert.equal((await kirim('DELETE', '/api/slot/1'))[0], 204);
   assert.equal((await daftar())[0].slot.lokasi, 'Ruang Dosen 301');
 });
+
+test('SCRUM-12 POST ke slot yang sudah dimulai merespons 409 tanpa menyimpan (WIB)', async () => {
+  // Slot 2 seed mulai 15 Des 2026 13.00 WIB; 1 menit sesudahnya sudah lewat.
+  const lewat = await mulaiUji({ sekarang: () => new Date('2026-12-15T13:01:00+07:00') });
+  try {
+    const [status, isi] = await lewat.kirim('POST', '/api/bimbingan', pengajuan());
+    assert.equal(status, 409);
+    assert.equal(isi.error, 'Slot sudah lewat');
+    assert.equal(lewat.db.prepare('SELECT COUNT(*) AS n FROM bimbingan').get().n, 1);
+  } finally {
+    await lewat.tutup();
+  }
+});

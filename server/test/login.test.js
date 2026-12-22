@@ -101,3 +101,20 @@ test('SCRUM-40 PBKDF2-HMAC-SHA256 sesuai vektor uji RFC 7914', () => {
   const hasil = turunkanKunci(Buffer.from('passwd'), Buffer.from('salt'), 1);
   assert.equal(hasil.toString('hex'), '55ac046e56e3089fec1691c22544b605f94185216dde0465e68b9d57c20dacbc');
 });
+
+test('SCRUM-40 POST /api/logout mencabut token di server: 204 lalu token ditolak 401', async () => {
+  const [, isi] = await masuk({ username: '0000000000', password: sandiDemo });
+  const header = { authorization: `Bearer ${isi.data.token}` };
+  assert.equal(await statusDengan(header), 200);
+  assert.equal((await uji.kirim('POST', '/api/logout', null, header))[0], 204);
+  assert.equal(await statusDengan(header), 401);
+  assert.equal(uji.db.prepare('SELECT COUNT(*) AS n FROM sesi').get().n, 0);
+});
+
+test('SCRUM-40 logout hanya mencabut sesi pemanggil dan butuh token', async () => {
+  const [, a] = await masuk({ username: '0000000000', password: sandiDemo });
+  const [, b] = await masuk({ username: '198001012005011001', password: sandiDemo });
+  assert.equal((await uji.kirim('POST', '/api/logout', null, {}))[0], 401);
+  await uji.kirim('POST', '/api/logout', null, { authorization: `Bearer ${a.data.token}` });
+  assert.equal(await statusDengan({ authorization: `Bearer ${b.data.token}` }), 200);
+});

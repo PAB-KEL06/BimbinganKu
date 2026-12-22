@@ -39,6 +39,8 @@ CREATE TABLE IF NOT EXISTS sesi (
   penggunaId INTEGER NOT NULL REFERENCES pengguna (id),
   kedaluwarsa TEXT NOT NULL
 );
+-- Identitas dosen dicocokkan lewat nama (slot.dosen), jadi nama dosen harus unik.
+CREATE UNIQUE INDEX IF NOT EXISTS pengguna_nama_dosen ON pengguna (nama) WHERE peran = 'dosen';
 `;
 
 /** Membuka basis data, membuat tabel, dan mengisi data awal jika tabel slot masih kosong. */

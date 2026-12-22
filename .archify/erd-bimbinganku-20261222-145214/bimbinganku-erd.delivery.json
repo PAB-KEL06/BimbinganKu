@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "a87f314b-a487-43d4-8fad-0298df11236a",
+  "status": "current",
+  "command": "deliver",
+  "type": "erd",
+  "input": "C:\\Users\\MyBook Hype AMD\\Documents\\SEMESTER 7\\TUGAS PAB\\BimbinganKu\\.archify\\erd-bimbinganku-20261222-145214\\candidate.json",
+  "output": "C:\\Users\\MyBook Hype AMD\\Documents\\SEMESTER 7\\TUGAS PAB\\BimbinganKu\\.archify\\erd-bimbinganku-20261222-145214\\bimbinganku-erd.html",
+  "specification": {
+    "sha256": "7b2651e84017d3e8e3b14003af11f2543c7aa0253010e2940e63be0dfe211ca7",
+    "bytes": 3747
+  },
+  "artifact": {
+    "sha256": "109743674dd4bc9278bc86ef622e82112be345aa8930e9a9561140a3f5740768",
+    "bytes": 850512
+  }
+}

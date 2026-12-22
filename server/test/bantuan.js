@@ -5,15 +5,20 @@ import { bukaPenyimpanan } from '../src/penyimpanan.js';
 
 export const seed = 'data/seed.json';
 
+/** Jam tetap sebelum slot seed (14-16 Des 2026) agar tes tidak bergantung pada tanggal hari ini. */
+export const jamUji = () => new Date('2026-12-01T00:00:00+07:00');
+
 /** Basis data memori dengan seed, plus server HTTP sungguhan di port bebas. */
-export async function mulaiUji() {
+export async function mulaiUji({ sekarang = jamUji } = {}) {
   const db = bukaPenyimpanan(':memory:', { seed });
-  const server = buatApp(db).listen(0, '127.0.0.1');
+  const server = buatApp(db, { sekarang }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const alamat = `http://127.0.0.1:${server.address().port}`;
 
   /** Id pengguna untuk [peran] bernama [nama]; dibuat jika belum ada. [username] default [nama]. */
   function penggunaId(peran, nama, username = nama) {
+    const ada = peran === 'dosen' && db.prepare("SELECT id FROM pengguna WHERE nama = ? AND peran = 'dosen'").get(nama);
+    if (ada) return ada.id;
     db.prepare('INSERT OR IGNORE INTO pengguna (username, nama, peran, hashPassword) VALUES (?, ?, ?, ?)').run(
       username,
       nama,

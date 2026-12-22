@@ -55,3 +55,12 @@ test('SCRUM-10 status tak dikenal dan slotId tanpa slot ditolak basis data', () 
   assert.throws(() => db.exec("UPDATE bimbingan SET status = 'ngawur'"));
   assert.throws(() => db.exec('UPDATE bimbingan SET slotId = 999'));
 });
+
+test('SCRUM-40 dua dosen tidak boleh bernama sama: identitas dosen dicocokkan lewat nama', async () => {
+  const db = bukaPenyimpanan(':memory:', { seed });
+  const tambah = (username, nama, peran) =>
+    db.prepare('INSERT INTO pengguna (username, nama, peran, hashPassword) VALUES (?, ?, ?, ?)').run(username, nama, peran, 'x');
+  assert.throws(() => tambah('999', 'Dosen Contoh A', 'dosen'), /UNIQUE/);
+  tambah('888', 'Mahasiswa Contoh', 'dosen'); // nama mahasiswa boleh sama dengan dosen lain
+  db.close();
+});

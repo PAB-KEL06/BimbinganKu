@@ -73,6 +73,39 @@ void main() {
     expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
   });
 
+  test(
+    'SCRUM-40 keluar mencabut token di server, dan tetap keluar bila server tak terjangkau',
+    () async {
+      final dicabut = <String?>[];
+      final sesi = SesiLogin(
+        _alamat,
+        client: MockClient((r) async {
+          if (r.url.path == '/api/logout') {
+            dicabut.add(r.headers['Authorization']);
+            return http.Response('', 204);
+          }
+          return _json(200, _login());
+        }),
+      );
+      await sesi.masuk('0000000000', 'sandi');
+      await sesi.keluar();
+      expect(dicabut, ['Bearer token-uji']);
+      expect(sesi.sudahMasuk, isFalse);
+
+      final mati = SesiLogin(
+        _alamat,
+        client: MockClient((r) async {
+          if (r.url.path == '/api/logout') throw http.ClientException('putus');
+          return _json(200, _login());
+        }),
+      );
+      await mati.masuk('0000000000', 'sandi');
+      await mati.keluar();
+      expect(mati.sudahMasuk, isFalse);
+      expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+    },
+  );
+
   testWidgets('SCRUM-40 layar login: validasi, galat server, lalu masuk membawa Bearer ke API', (
     tester,
   ) async {
