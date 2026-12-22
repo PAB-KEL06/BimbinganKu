@@ -4,11 +4,12 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/detail/isi_detail_bimbingan.dart';
+import 'package:bimbingan_ku/ui/widgets/form_batal_bimbingan.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-/// Layar 10 — Detail Permintaan: dosen menyetujui atau menolak (dengan alasan).
+/// Layar 10 — Detail Permintaan: dosen menyetujui, menolak, atau membatalkan (dengan alasan).
 class LayarDetailPermintaan extends StatefulWidget {
   const LayarDetailPermintaan({super.key, required this.id, this.onIsiCatatan});
 
@@ -33,7 +34,11 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
     super.dispose();
   }
 
-  Future<void> _putuskan(BimbinganStore store, StatusBimbingan status) async {
+  Future<void> _putuskan(
+    BimbinganStore store,
+    StatusBimbingan status, {
+    String? alasanBatal,
+  }) async {
     if (_mengirim || store.menyimpan) return;
     final alasan = _alasan.text.trim();
     if (status == StatusBimbingan.ditolak && alasan.isEmpty) {
@@ -48,6 +53,8 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
       id: widget.id,
       status: status,
       alasanTolak: status == StatusBimbingan.ditolak ? alasan : null,
+      alasanBatal: alasanBatal,
+      olehDosen: true,
     );
     if (!mounted) return;
     setState(() {
@@ -106,7 +113,13 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
       StatusBimbingan.disetujui => ('Bimbingan disetujui', 'Mahasiswa sudah diberi tahu.'),
       StatusBimbingan.ditolak => ('Pengajuan ditolak', 'Alasan: ${b.alasanTolak ?? '-'}'),
       StatusBimbingan.selesai => ('Bimbingan selesai', b.catatan ?? 'Catatan belum diisi.'),
-      StatusBimbingan.dibatalkan => ('Pengajuan dibatalkan', 'Dibatalkan oleh mahasiswa.'),
+      StatusBimbingan.dibatalkan => (
+        'Pengajuan dibatalkan',
+        [
+          if (b.dibatalkanOleh != 'dosen') 'Dibatalkan oleh mahasiswa.',
+          ?b.keteranganBatal,
+        ].join('\n'),
+      ),
     };
 
     return [
@@ -186,6 +199,13 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
             style: FilledButton.styleFrom(minimumSize: tinggi, shape: bentuk),
             onPressed: widget.onIsiCatatan == null ? null : () => widget.onIsiCatatan!(b.id),
             child: const Text('Isi Catatan Bimbingan'),
+          ),
+          const SizedBox(height: Ruang.l),
+          FormBatalBimbingan(
+            jadwal: jadwal,
+            onBatalkan: aktif
+                ? (alasan) => _putuskan(store, StatusBimbingan.dibatalkan, alasanBatal: alasan)
+                : null,
           ),
         ],
       ],

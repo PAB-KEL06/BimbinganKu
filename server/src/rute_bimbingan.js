@@ -85,12 +85,22 @@ function ubahStatus(db, req, res, isi, id, sekarang) {
   const lama = cariBimbingan(db, id);
   if (!lama) return gagal(res, 404, 'Pengajuan tidak ditemukan');
   const status = isi.status;
-  const sesiBerhak = status === 'dibatalkan' ? sebagaiMahasiswa(req, lama.nim) : sebagaiDosen(req, lama.dosen);
-  if (!sesiBerhak || !pelakuCocok(isi, lama, [fieldPelaku(status)])) return bukanPihakTerkait(res);
-  if (lama.status !== statusAsal[status]) {
+  const batal = status === 'dibatalkan';
+  const batalDisetujui = batal && lama.status === 'disetujui';
+  const olehMahasiswa = batal && sebagaiMahasiswa(req, lama.nim);
+  // Dosen hanya boleh membatalkan yang sudah ia setujui; pengajuan yang belum diputuskan ia tolak.
+  const dosenBerhak = sebagaiDosen(req, lama.dosen) && !(batal && lama.status === 'diajukan');
+  const sesiBerhak = olehMahasiswa || dosenBerhak;
+  if (!sesiBerhak || !pelakuCocok(isi, lama, [fieldPelaku(status, isi)])) return bukanPihakTerkait(res);
+  if (lama.status !== statusAsal[status] && !batalDisetujui) {
     return gagal(res, 400, `Pengajuan berstatus ${lama.status} tidak bisa menjadi ${status}`);
   }
-  if (status === 'disetujui' && sudahMulai(lama, sekarang)) return gagal(res, 409, 'Slot sudah lewat');
+  if (batalDisetujui && (typeof isi.alasanBatal !== 'string' || isi.alasanBatal.trim() === '')) {
+    return gagal(res, 400, 'Perubahan status tidak valid', { alasanBatal: 'Wajib diisi' });
+  }
+  if ((status === 'disetujui' || batalDisetujui) && sudahMulai(lama, sekarang)) {
+    return gagal(res, 409, 'Slot sudah lewat');
+  }
 
   const tindakLanjut =
     status === 'selesai'
@@ -98,12 +108,15 @@ function ubahStatus(db, req, res, isi, id, sekarang) {
       : lama.tindakLanjut;
   transaksi(db, () => {
     db.prepare(
-      'UPDATE bimbingan SET status = ?, alasanTolak = ?, catatan = ?, tindakLanjut = ?, diubah = ? WHERE id = ?',
+      'UPDATE bimbingan SET status = ?, alasanTolak = ?, catatan = ?, tindakLanjut = ?, ' +
+        'alasanBatal = ?, dibatalkanOleh = ?, diubah = ? WHERE id = ?',
     ).run(
       status,
       status === 'ditolak' ? isi.alasanTolak.trim() : null,
       status === 'selesai' ? isi.catatan.trim() : null,
       tindakLanjut,
+      batalDisetujui ? isi.alasanBatal.trim() : null,
+      batal ? (olehMahasiswa ? 'mahasiswa' : 'dosen') : null,
       new Date().toISOString(),
       lama.id,
     );
@@ -182,6 +195,8 @@ const bimbingan = (db, b) => ({
   tautanDokumen: b.tautanDokumen,
   status: b.status,
   alasanTolak: b.alasanTolak,
+  alasanBatal: b.alasanBatal,
+  dibatalkanOleh: b.dibatalkanOleh,
   catatan: b.catatan,
   tindakLanjut: JSON.parse(b.tindakLanjut),
   dibuat: b.dibuat,
