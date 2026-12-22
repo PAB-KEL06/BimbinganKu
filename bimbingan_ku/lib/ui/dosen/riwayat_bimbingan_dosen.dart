@@ -84,14 +84,6 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
     if (error != null && sumber.isEmpty) {
       return TampilanError(pesan: error, onCobaLagi: store.muatPermintaanDosen);
     }
-    if (tampil.isEmpty) {
-      return TampilanKosong(
-        key: const Key('riwayat-dosen-kosong'),
-        pesan: _filter == FilterRiwayatDosen.semua
-            ? 'Belum ada riwayat bimbingan.'
-            : 'Tidak ada riwayat pada filter ${_filter.label}.',
-      );
-    }
 
     return Column(
       children: [
@@ -106,13 +98,22 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
         Expanded(
           child: RefreshIndicator(
             onRefresh: store.muatPermintaanDosen,
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: Ruang.daftar,
-              itemCount: tampil.length,
-              separatorBuilder: (_, _) => const SizedBox(height: Ruang.l),
-              itemBuilder: (_, i) => _KartuRiwayatDosen(bimbingan: tampil[i]),
-            ),
+            child: tampil.isEmpty
+                ? IsiBisaDitarik(
+                    child: TampilanKosong(
+                      key: const Key('riwayat-dosen-kosong'),
+                      pesan: _filter == FilterRiwayatDosen.semua
+                          ? 'Belum ada riwayat bimbingan.'
+                          : 'Tidak ada riwayat pada filter ${_filter.label}.',
+                    ),
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: Ruang.daftar,
+                    itemCount: tampil.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: Ruang.l),
+                    itemBuilder: (_, i) => _KartuRiwayatDosen(bimbingan: tampil[i]),
+                  ),
           ),
         ),
       ],

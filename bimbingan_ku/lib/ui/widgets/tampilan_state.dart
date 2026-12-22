@@ -81,3 +81,16 @@ class TampilanKosong extends StatelessWidget {
     );
   }
 }
+
+/// Membuat [child] setinggi area bisa digulir, karena RefreshIndicator butuh isi yang bisa ditarik.
+class IsiBisaDitarik extends StatelessWidget {
+  const IsiBisaDitarik({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    physics: const AlwaysScrollableScrollPhysics(),
+    slivers: [SliverFillRemaining(hasScrollBody: false, child: child)],
+  );
+}
