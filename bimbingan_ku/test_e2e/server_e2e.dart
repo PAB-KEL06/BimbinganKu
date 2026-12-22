@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 
 const sandi = 'bimbingan123';
 const nim = '0000000000';
+// Mahasiswa kedua: satu mahasiswa hanya boleh punya satu pengajuan aktif, jadi tes dua pengajuan butuh dua akun.
+const nimDua = '0000000001';
 const nipDosen = '198001012005011001';
 const nipDosenB = '198101012006011002';
 
@@ -47,7 +49,16 @@ Future<void> mulaiServer() async {
   final proyek = Directory.current.parent.path;
   _kerja = Directory.systemTemp.createTempSync('bimbinganku_e2e_');
   Directory('${_kerja.path}/data').createSync();
-  File('$proyek/server/data/seed.json').copySync('${_kerja.path}/data/seed.json');
+  final seed =
+      jsonDecode(File('$proyek/server/data/seed.json').readAsStringSync()) as Map<String, dynamic>;
+  final pengguna = (seed['pengguna'] as List).cast<Map<String, dynamic>>();
+  pengguna.add({
+    ...pengguna.first,
+    'id': pengguna.length + 1,
+    'username': nimDua,
+    'nama': 'Mahasiswa Dua',
+  });
+  File('${_kerja.path}/data/seed.json').writeAsStringSync(jsonEncode(seed));
 
   final soket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   final port = soket.port;

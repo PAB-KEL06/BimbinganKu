@@ -105,7 +105,7 @@ Pembatalan memakai `PATCH`, bukan `DELETE`, agar riwayat tetap utuh.
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
 | `POST` `PUT` `DELETE` `/api/slot/{id}` | Buka, ubah, hapus slot | 409 jika bentrok atau slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
-| `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi |
+| `POST /api/bimbingan` | Mahasiswa mengajukan; satu mahasiswa hanya boleh punya satu pengajuan aktif (`diajukan` atau `disetujui`, jadwal belum dimulai) | 409 jika slot terisi atau masih ada pengajuan aktif |
 | `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, batalkan, ubah catatan, centang tindak lanjut | 400 jika status tidak sah |
 
 Semua endpoint `/api/*` kecuali login mewajibkan header `Authorization: Bearer <token>`.

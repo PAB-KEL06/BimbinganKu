@@ -3,7 +3,8 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { mulaiUji } from './bantuan.js';
 
 let uji;
-beforeEach(async () => (uji = await mulaiUji()));
+// Jam tetap setelah slot 1 mulai: bimbingan 1 tidak lagi menjadi pengajuan aktif yang menghalangi POST baru.
+beforeEach(async () => (uji = await mulaiUji({ sekarang: () => new Date('2026-12-14T12:00:00+07:00') })));
 afterEach(() => uji.tutup());
 
 // Seed: slot 1 (Dosen Contoh A, 2026-12-14 09.00) berisi bimbingan 1 (NIM 0000000000, diajukan);

@@ -21,11 +21,16 @@ Future<Map<String, dynamic>> _buatSlot(String token, String tanggal, String loka
   },
 );
 
-Future<Map<String, dynamic>> _ajukan(String token, int slotId, String topik) => api(
+Future<Map<String, dynamic>> _ajukan(
+  String token,
+  int slotId,
+  String topik, {
+  String pemilik = nim,
+}) => api(
   'POST',
   '/api/bimbingan',
   token: token,
-  isi: {'slotId': slotId, 'mahasiswa': 'Mahasiswa Contoh', 'nim': nim, 'topik': topik},
+  isi: {'slotId': slotId, 'mahasiswa': 'Mahasiswa Contoh', 'nim': pemilik, 'topik': topik},
 );
 
 Future<Map<String, dynamic>> _status(String token, int id) async {
@@ -49,6 +54,7 @@ void main() {
     // Mahasiswa mengajukan dua bimbingan lewat API (alur UI mahasiswa diuji di berkas lain).
     final tokenDosen = (await tester.runAsync(() => masuk(nipDosen)))!;
     final tokenMhs = (await tester.runAsync(() => masuk(nim)))!;
+    final tokenMhsDua = (await tester.runAsync(() => masuk(nimDua)))!;
     final slotSetuju = (await tester.runAsync(
       () => _buatSlot(tokenDosen, '2099-12-17', 'Ruang E2E Setuju'),
     ))!;
@@ -62,7 +68,12 @@ void main() {
             as int;
     final idTolak =
         ((await tester.runAsync(
-              () => _ajukan(tokenMhs, slotTolak['data']['id'] as int, 'Topik Tolak'),
+              () => _ajukan(
+                tokenMhsDua,
+                slotTolak['data']['id'] as int,
+                'Topik Tolak',
+                pemilik: nimDua,
+              ),
             ))!['data']['id'])
             as int;
 
@@ -114,11 +125,11 @@ void main() {
     await tester.tap(find.text('Tolak'));
     await tester.pump();
     expect(find.text('Alasan penolakan wajib diisi.'), findsOneWidget);
-    expect((await tester.runAsync(() => _status(tokenMhs, idTolak)))!['status'], 'diajukan');
+    expect((await tester.runAsync(() => _status(tokenMhsDua, idTolak)))!['status'], 'diajukan');
     await tester.enterText(find.byType(TextField).first, 'Jadwal bentrok');
     await tester.tap(find.text('Tolak'));
     await tunggu(tester, find.text('Pengajuan ditolak'));
-    final ditolak = (await tester.runAsync(() => _status(tokenMhs, idTolak)))!;
+    final ditolak = (await tester.runAsync(() => _status(tokenMhsDua, idTolak)))!;
     expect(ditolak['status'], 'ditolak');
     expect(ditolak['alasanTolak'], 'Jadwal bentrok');
 
