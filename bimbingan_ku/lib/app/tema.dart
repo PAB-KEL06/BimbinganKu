@@ -115,5 +115,8 @@ ThemeData buatTema(Brightness kecerahan) {
     colorScheme: skema,
     textTheme: Tipografi.teks,
     scaffoldBackgroundColor: skema.surface,
+    inputDecorationTheme: const InputDecorationTheme(
+      border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(Ruang.sudut))),
+    ),
   );
 }

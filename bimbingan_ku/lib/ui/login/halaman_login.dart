@@ -116,7 +116,9 @@ class _HalamanLoginState extends State<HalamanLogin> {
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
                             ),
-                            onPressed: () => setState(() => _sandiTersembunyi = !_sandiTersembunyi),
+                            onPressed: _memuat
+                                ? null
+                                : () => setState(() => _sandiTersembunyi = !_sandiTersembunyi),
                           ),
                         ),
                         validator: (v) => (v ?? '').isEmpty ? 'Kata sandi wajib diisi' : null,

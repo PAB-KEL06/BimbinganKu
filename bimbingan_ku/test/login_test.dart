@@ -142,22 +142,23 @@ void main() {
     expect(header.toSet(), {'Bearer token-uji'});
   });
 
-  testWidgets('SCRUM-40 layar login: tombol mata menampilkan dan menyembunyikan kata sandi', (
+  testWidgets('SCRUM-40 kolom kata sandi punya tombol mata untuk tampil dan sembunyi', (
     tester,
   ) async {
-    final client = MockClient((_) async => _json(401, {'error': 'NIM/NIP atau kata sandi salah'}));
+    final client = MockClient((_) async => _json(500, {}));
     await tester.pumpWidget(
       BimbinganKuApp(
         client: client,
         sesi: SesiLogin(_alamat, client: client),
       ),
     );
-
     bool tersembunyi() => tester.widget<EditableText>(find.byType(EditableText).last).obscureText;
+
     expect(tersembunyi(), isTrue);
     await tester.tap(find.byTooltip('Tampilkan kata sandi'));
     await tester.pump();
     expect(tersembunyi(), isFalse);
+
     await tester.tap(find.byTooltip('Sembunyikan kata sandi'));
     await tester.pump();
     expect(tersembunyi(), isTrue);
@@ -178,6 +179,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.error_outline), findsOneWidget);
     expect(find.text('NIM/NIP atau kata sandi salah'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-40 kolom login memberi petunjuk autofill username dan password', (
+    tester,
+  ) async {
+    final client = MockClient((_) async => _json(500, {}));
+    await tester.pumpWidget(
+      BimbinganKuApp(
+        client: client,
+        sesi: SesiLogin(_alamat, client: client),
+      ),
+    );
+    final isian = tester.widgetList<EditableText>(find.byType(EditableText)).toList();
+    expect(isian.first.autofillHints, [AutofillHints.username]);
+    expect(isian.last.autofillHints, [AutofillHints.password]);
   });
 }
 
