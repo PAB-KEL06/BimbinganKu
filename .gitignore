@@ -35,3 +35,6 @@ server/node_modules/
 CLAUDE.md
 CLAUDE.local.md
 .mcp.json
+
+# Laporan threat model berisi jalur serangan; simpan lokal, jangan di-commit
+threat-model/
