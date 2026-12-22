@@ -194,8 +194,6 @@ class _LayarProfilState extends State<LayarProfil> {
                       ),
                     ),
                   ] else ...[
-                  ),
-                  if (context.read<SesiLogin?>() case final sesi?) ...[
                     const SizedBox(height: Ruang.xl),
                     GantiKataSandi(sesi: sesi),
                     const SizedBox(height: Ruang.l),

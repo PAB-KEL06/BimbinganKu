@@ -17,13 +17,6 @@ void main() {
     return http.Response(jsonEncode({'data': []}), 200);
   });
 
-  testWidgets(
-    'SCRUM-41 peran mahasiswa menampilkan 4 tab navigasi termasuk Logbook dan dapat dipindah',
-    (tester) async {
-      await tester.pumpWidget(
-        BimbinganKuApp(client: buatClientKosong(), peranAwal: PeranPengguna.mahasiswa),
-      );
-      await tester.pumpAndSettle();
   testWidgets('SCRUM-26 form Ajukan menampilkan tombol Kembali dan kembali ke Beranda', (
     tester,
   ) async {
@@ -53,11 +46,13 @@ void main() {
     expect(find.byTooltip('Notifikasi'), findsNothing);
   });
 
-  testWidgets('Peran mahasiswa menampilkan 3 tab navigasi dan dapat dipindah', (tester) async {
-    await tester.pumpWidget(
-      BimbinganKuApp(client: buatClientKosong(), peranAwal: PeranPengguna.mahasiswa),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'SCRUM-41 peran mahasiswa menampilkan 4 tab navigasi termasuk Logbook dan dapat dipindah',
+    (tester) async {
+      await tester.pumpWidget(
+        BimbinganKuApp(client: buatClientKosong(), peranAwal: PeranPengguna.mahasiswa),
+      );
+      await tester.pumpAndSettle();
 
       final navBar = tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
       expect(navBar.items.map((e) => e.label), ['Beranda', 'Riwayat', 'Logbook', 'Profil']);

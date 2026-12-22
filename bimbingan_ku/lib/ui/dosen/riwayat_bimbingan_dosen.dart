@@ -101,20 +101,6 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
         Expanded(
           child: RefreshIndicator(
             onRefresh: store.muatPermintaanDosen,
-            child: ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: Ruang.daftar,
-              itemCount: tampil.length + 1,
-              separatorBuilder: (_, _) => const SizedBox(height: Ruang.l),
-              itemBuilder: (_, i) => i == tampil.length
-                  ? Text(
-                      'Pilih riwayat untuk melihat catatan bimbingan dan tindak lanjut.',
-                      style: tema.textTheme.bodySmall?.copyWith(
-                        color: tema.colorScheme.onSurfaceVariant,
-                      ),
-                    )
-                  : _KartuRiwayatDosen(bimbingan: tampil[i]),
-            ),
             child: tampil.isEmpty
                 ? IsiBisaDitarik(
                     child: TampilanKosong(
@@ -127,9 +113,16 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
                 : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: Ruang.daftar,
-                    itemCount: tampil.length,
+                    itemCount: tampil.length + 1,
                     separatorBuilder: (_, _) => const SizedBox(height: Ruang.l),
-                    itemBuilder: (_, i) => _KartuRiwayatDosen(bimbingan: tampil[i]),
+                    itemBuilder: (_, i) => i == tampil.length
+                        ? Text(
+                            'Pilih riwayat untuk melihat catatan bimbingan dan tindak lanjut.',
+                            style: tema.textTheme.bodySmall?.copyWith(
+                              color: tema.colorScheme.onSurfaceVariant,
+                            ),
+                          )
+                        : _KartuRiwayatDosen(bimbingan: tampil[i]),
                   ),
           ),
         ),
