@@ -40,9 +40,13 @@ export function pasangRuteBimbingan(app, db, sekarang) {
     const isi = bacaObjek(req);
     if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
     const centang = Object.hasOwn(isi, 'butir') && !Object.hasOwn(isi, 'status');
-    return centang ? centangButir(db, req, res, isi, id) : ubahStatus(db, req, res, isi, id);
+    return centang ? centangButir(db, req, res, isi, id) : ubahStatus(db, req, res, isi, id, sekarang);
   });
 }
+
+// shortcut: jam slot dianggap WIB (UTC+7) tetap, ubah bila kampus lain zona waktu.
+const sudahMulai = (slot, sekarang) =>
+  new Date(`${slot.tanggal}T${slot.jamMulai.replace('.', ':')}:00+07:00`) <= sekarang();
 
 /** Tidak ada jeda antara cek slot dan penulisan, jadi satu slot tidak bisa terisi dua kali. */
 function ajukan(db, req, res, sekarang) {
@@ -56,10 +60,7 @@ function ajukan(db, req, res, sekarang) {
   const slot = db.prepare('SELECT terisi, tanggal, jamMulai FROM slot WHERE id = ? AND dihapus = 0').get(slotId);
   if (!slot) return gagal(res, 404, 'Slot tidak ditemukan');
   if (slot.terisi === 1) return gagal(res, 409, 'Slot sudah terisi');
-  // shortcut: jam slot dianggap WIB (UTC+7) tetap, ubah bila kampus lain zona waktu.
-  if (new Date(`${slot.tanggal}T${slot.jamMulai.replace('.', ':')}:00+07:00`) <= sekarang()) {
-    return gagal(res, 409, 'Slot sudah lewat');
-  }
+  if (sudahMulai(slot, sekarang)) return gagal(res, 409, 'Slot sudah lewat');
 
   const tautan = isi.tautanDokumen?.trim() ?? '';
   const waktu = new Date().toISOString();
@@ -69,7 +70,7 @@ function ajukan(db, req, res, sekarang) {
         'INSERT INTO bimbingan (slotId, mahasiswa, nim, topik, tautanDokumen, dibuat, diubah) ' +
           'VALUES (?, ?, ?, ?, ?, ?, ?)',
       )
-      .run(slotId, isi.mahasiswa.trim(), isi.nim.trim(), isi.topik.trim(), tautan === '' ? null : tautan, waktu, waktu);
+      .run(slotId, req.pengguna.nama, isi.nim.trim(), isi.topik.trim(), tautan === '' ? null : tautan, waktu, waktu);
     db.prepare('UPDATE slot SET terisi = 1 WHERE id = ?').run(slotId);
     return lastInsertRowid;
   });
@@ -77,17 +78,28 @@ function ajukan(db, req, res, sekarang) {
 }
 
 // Kedua PATCH berjalan tanpa jeda dari cek sampai tulis, jadi perubahan tidak saling menimpa.
-function ubahStatus(db, req, res, isi, id) {
+function ubahStatus(db, req, res, isi, id, sekarang) {
   const salah = validasiPerubahan(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Perubahan status tidak valid', salah);
 
   const lama = cariBimbingan(db, id);
   if (!lama) return gagal(res, 404, 'Pengajuan tidak ditemukan');
   const status = isi.status;
-  const sesiBerhak = status === 'dibatalkan' ? sebagaiMahasiswa(req, lama.nim) : sebagaiDosen(req, lama.dosen);
-  if (!sesiBerhak || !pelakuCocok(isi, lama, [fieldPelaku(status)])) return bukanPihakTerkait(res);
-  if (lama.status !== statusAsal[status]) {
+  const batal = status === 'dibatalkan';
+  const batalDisetujui = batal && lama.status === 'disetujui';
+  const olehMahasiswa = batal && sebagaiMahasiswa(req, lama.nim);
+  // Dosen hanya boleh membatalkan yang sudah ia setujui; pengajuan yang belum diputuskan ia tolak.
+  const dosenBerhak = sebagaiDosen(req, lama.dosen) && !(batal && lama.status === 'diajukan');
+  const sesiBerhak = olehMahasiswa || dosenBerhak;
+  if (!sesiBerhak || !pelakuCocok(isi, lama, [fieldPelaku(status, isi)])) return bukanPihakTerkait(res);
+  if (lama.status !== statusAsal[status] && !batalDisetujui) {
     return gagal(res, 400, `Pengajuan berstatus ${lama.status} tidak bisa menjadi ${status}`);
+  }
+  if (batalDisetujui && (typeof isi.alasanBatal !== 'string' || isi.alasanBatal.trim() === '')) {
+    return gagal(res, 400, 'Perubahan status tidak valid', { alasanBatal: 'Wajib diisi' });
+  }
+  if ((status === 'disetujui' || batalDisetujui) && sudahMulai(lama, sekarang)) {
+    return gagal(res, 409, 'Slot sudah lewat');
   }
 
   const tindakLanjut =
@@ -96,12 +108,15 @@ function ubahStatus(db, req, res, isi, id) {
       : lama.tindakLanjut;
   transaksi(db, () => {
     db.prepare(
-      'UPDATE bimbingan SET status = ?, alasanTolak = ?, catatan = ?, tindakLanjut = ?, diubah = ? WHERE id = ?',
+      'UPDATE bimbingan SET status = ?, alasanTolak = ?, catatan = ?, tindakLanjut = ?, ' +
+        'alasanBatal = ?, dibatalkanOleh = ?, diubah = ? WHERE id = ?',
     ).run(
       status,
       status === 'ditolak' ? isi.alasanTolak.trim() : null,
       status === 'selesai' ? isi.catatan.trim() : null,
       tindakLanjut,
+      batalDisetujui ? isi.alasanBatal.trim() : null,
+      batal ? (olehMahasiswa ? 'mahasiswa' : 'dosen') : null,
       new Date().toISOString(),
       lama.id,
     );
@@ -180,6 +195,8 @@ const bimbingan = (db, b) => ({
   tautanDokumen: b.tautanDokumen,
   status: b.status,
   alasanTolak: b.alasanTolak,
+  alasanBatal: b.alasanBatal,
+  dibatalkanOleh: b.dibatalkanOleh,
   catatan: b.catatan,
   tindakLanjut: JSON.parse(b.tindakLanjut),
   dibuat: b.dibuat,

@@ -15,6 +15,7 @@ String? validasiTransisi(
   StatusBimbingan dari,
   StatusBimbingan ke, {
   String? alasanTolak,
+  String? alasanBatal,
   String? catatan,
 }) {
   final sah = switch ((dari, ke)) {
@@ -22,6 +23,7 @@ String? validasiTransisi(
     (StatusBimbingan.diajukan, StatusBimbingan.ditolak) => true,
     (StatusBimbingan.diajukan, StatusBimbingan.dibatalkan) => true,
     (StatusBimbingan.disetujui, StatusBimbingan.selesai) => true,
+    (StatusBimbingan.disetujui, StatusBimbingan.dibatalkan) => true,
     _ => false,
   };
   if (!sah) {
@@ -29,6 +31,11 @@ String? validasiTransisi(
   }
   if (ke == StatusBimbingan.ditolak && (alasanTolak == null || alasanTolak.trim().isEmpty)) {
     return 'Alasan penolakan wajib diisi.';
+  }
+  if (dari == StatusBimbingan.disetujui &&
+      ke == StatusBimbingan.dibatalkan &&
+      (alasanBatal == null || alasanBatal.trim().isEmpty)) {
+    return 'Alasan pembatalan wajib diisi.';
   }
   if (ke == StatusBimbingan.selesai && (catatan == null || catatan.trim().isEmpty)) {
     return 'Catatan bimbingan wajib diisi.';
@@ -70,6 +77,8 @@ Bimbingan salinBimbingan(
   Bimbingan b, {
   StatusBimbingan? status,
   String? alasanTolak,
+  String? alasanBatal,
+  String? dibatalkanOleh,
   String? catatan,
   List<TindakLanjut>? tindakLanjut,
   Kesiapan? kesiapan,
@@ -83,6 +92,8 @@ Bimbingan salinBimbingan(
   tautanDokumen: b.tautanDokumen,
   status: status ?? b.status,
   alasanTolak: alasanTolak ?? b.alasanTolak,
+  alasanBatal: alasanBatal ?? b.alasanBatal,
+  dibatalkanOleh: dibatalkanOleh ?? b.dibatalkanOleh,
   catatan: catatan ?? b.catatan,
   tindakLanjut: tindakLanjut ?? b.tindakLanjut,
   dibuat: b.dibuat,

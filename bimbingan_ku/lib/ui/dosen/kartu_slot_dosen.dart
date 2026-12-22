@@ -4,8 +4,9 @@ import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Slot yang sudah mulai ditolak server saat diajukan, jadi batasnya jam mulai.
 bool slotDosenTersedia(Slot slot, DateTime sekarang) =>
-    !slot.terisi && jadwalBelumBerakhir(slot.tanggal, slot.jamSelesai, sekarang);
+    !slot.terisi && jadwalBelumBerakhir(slot.tanggal, slot.jamMulai, sekarang);
 
 String statusSlotDosen(Slot slot, DateTime sekarang) => slot.terisi
     ? 'Terisi'

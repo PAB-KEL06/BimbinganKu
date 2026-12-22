@@ -49,7 +49,7 @@ class _FormAjukanState extends State<FormAjukan> {
     setState(() => _validasiAktif = true);
     final slot = jadwal.where((item) => item.id == _idSlot).firstOrNull;
     final slotValid =
-        slot != null && jadwalBelumBerakhir(slot.tanggal, slot.jamSelesai, DateTime.now());
+        slot != null && jadwalBelumBerakhir(slot.tanggal, slot.jamMulai, DateTime.now());
     final formValid = _form.currentState!.validate();
     if (!formValid || !slotValid) {
       if (_bidangTopik.currentState!.hasError) {
@@ -115,7 +115,7 @@ class _FormAjukanState extends State<FormAjukan> {
         .where(
           (slot) =>
               !terpakai.contains(slot.id) &&
-              jadwalBelumBerakhir(slot.tanggal, slot.jamSelesai, sekarang),
+              jadwalBelumBerakhir(slot.tanggal, slot.jamMulai, sekarang),
         )
         .toList();
     final pilihanDosen = slotStore.daftar.map((slot) => slot.dosen).toSet();

@@ -24,7 +24,7 @@ export function validasiBimbingan(isi) {
   return salah;
 }
 
-/** Status tujuan dan satu-satunya status asal yang sah (docs/kontrak.md Bagian 2). */
+/** Status tujuan dan status asalnya (docs/kontrak.md Bagian 2); `dibatalkan` juga sah dari `disetujui`. */
 export const statusAsal = {
   disetujui: 'diajukan',
   ditolak: 'diajukan',
@@ -34,15 +34,16 @@ export const statusAsal = {
 
 const statusSah = (status) => typeof status === 'string' && Object.hasOwn(statusAsal, status);
 
-/** Field identitas pelaku: pembatalan oleh mahasiswa, perubahan lain oleh dosen. */
-export const fieldPelaku = (status) => (status === 'dibatalkan' ? 'nim' : 'dosen');
+/** Field identitas pelaku: pembatalan oleh mahasiswa atau dosen, perubahan lain oleh dosen. */
+export const fieldPelaku = (status, isi) =>
+  status === 'dibatalkan' && !Object.hasOwn(isi, 'dosen') ? 'nim' : 'dosen';
 
 export function validasiPerubahan(isi) {
   const status = isi.status;
   return {
     ...(!statusSah(status) && { status: 'Pilih disetujui, ditolak, selesai, atau dibatalkan' }),
     ...wajibDiisi(isi, [
-      fieldPelaku(status),
+      fieldPelaku(status, isi),
       ...(status === 'ditolak' ? ['alasanTolak'] : []),
       ...(status === 'selesai' ? ['catatan'] : []),
     ]),

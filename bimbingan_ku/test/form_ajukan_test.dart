@@ -8,6 +8,27 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('SCRUM-26 slot yang sudah mulai tidak ditawarkan karena server menolaknya', (
+    tester,
+  ) async {
+    final hariIni = DateTime.now().toUtc().add(const Duration(hours: 7)).toIso8601String();
+    final berlangsung = {
+      ..._slot(7, 'Ruang berlangsung', tanggal: hariIni.substring(0, 10)),
+      'jamMulai': '00.00',
+      'jamSelesai': '23.59',
+    };
+    final client = MockClient(
+      (r) async =>
+          _respons(r.url.path == '/api/slot' ? [_slot(2, 'Ruang tersedia'), berlangsung] : []),
+    );
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan Bimbingan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ruang tersedia'), findsOneWidget);
+    expect(find.text('Ruang berlangsung'), findsNothing);
+  });
+
   testWidgets('Form memfilter slot per dosen dan menyimpan centang dari referensi kesiapan', (
     tester,
   ) async {
