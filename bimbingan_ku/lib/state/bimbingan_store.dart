@@ -1,3 +1,4 @@
+import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
@@ -15,7 +16,9 @@ class BimbinganStore extends ChangeNotifier {
     String? dosen,
     this.saatDimuat,
     this.akunDosen = false,
-  }) : dosen = dosen ?? _dosenBawaan;
+    DateTime Function()? sekarang,
+  }) : dosen = dosen ?? _dosenBawaan,
+       _sekarang = sekarang ?? DateTime.now;
 
   /// Konstruktor tanpa server untuk pengembangan UI dan pengujian dengan data contoh.
   BimbinganStore.contoh({
@@ -24,12 +27,15 @@ class BimbinganStore extends ChangeNotifier {
     String? dosen,
     this.saatDimuat,
     this.akunDosen = false,
+    DateTime Function()? sekarang,
   }) : _api = null,
-       dosen = dosen ?? _dosenBawaan;
+       dosen = dosen ?? _dosenBawaan,
+       _sekarang = sekarang ?? DateTime.now;
 
   static const _dosenBawaan = 'Dr. Rina Amelia';
 
   final ApiBimbingan? _api;
+  final DateTime Function() _sekarang;
   final String mahasiswa;
   final String nim;
   final String dosen;
@@ -197,6 +203,19 @@ class BimbinganStore extends ChangeNotifier {
         slotDipilih.terisi || _daftar.any((b) => b.slotId == slotId && menempatiSlot(b.status));
     if (sudahTerisi) {
       _gagalLokal('Slot sudah terisi.', lemparStatus: 409);
+    }
+    // Sama dengan server: satu mahasiswa hanya boleh punya satu pengajuan aktif yang belum dimulai.
+    final sudahAda = _daftar.any(
+      (b) =>
+          b.nim == nim &&
+          (b.status == StatusBimbingan.diajukan || b.status == StatusBimbingan.disetujui) &&
+          waktuMulai(b.slot.tanggal, b.slot.jamMulai).isAfter(_sekarang()),
+    );
+    if (sudahAda) {
+      _gagalLokal(
+        'Masih ada pengajuan bimbingan yang aktif. Selesaikan atau batalkan dulu sebelum mengajukan lagi',
+        lemparStatus: 409,
+      );
     }
 
     final idBaru = _daftar.isEmpty

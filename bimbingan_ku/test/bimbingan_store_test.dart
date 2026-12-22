@@ -57,6 +57,35 @@ void main() {
     expect(store.daftar.length, jumlahAwal);
   });
 
+  test(
+    'SCRUM-xxx ajukan() ditolak 409 selama masih ada pengajuan aktif yang belum dimulai',
+    () async {
+      final store = BimbinganStore.contoh(
+        sekarang: () => DateTime.parse('2026-12-01T08:00:00+07:00'),
+      )..muatDataContoh();
+      final jumlahAwal = store.daftar.length;
+
+      await expectLater(
+        () => store.ajukan(slotId: store.slotTersedia.first.id, topik: 'Topik Kedua'),
+        throwsA(
+          isA<ApiException>()
+              .having((e) => e.statusCode, 'statusCode', 409)
+              .having((e) => e.pesan, 'pesan', contains('pengajuan bimbingan yang aktif')),
+        ),
+      );
+      expect(store.daftar.length, jumlahAwal);
+    },
+  );
+
+  test('SCRUM-xxx ajukan() diizinkan bila pengajuan aktif sudah lewat jadwalnya', () async {
+    final store = BimbinganStore.contoh(sekarang: () => DateTime.parse('2026-12-30T08:00:00+07:00'))
+      ..muatDataContoh();
+    final jumlahAwal = store.daftar.length;
+
+    await store.ajukan(slotId: store.slotTersedia.first.id, topik: 'Topik Setelah Lewat');
+    expect(store.daftar.length, jumlahAwal + 1);
+  });
+
   test('ubahStatus() ke status tidak sah mengembalikan error tanpa mengubah data', () async {
     final store = BimbinganStore.contoh()..muatDataContoh();
     final diajukan = store.daftar.firstWhere((b) => b.status == StatusBimbingan.diajukan);
