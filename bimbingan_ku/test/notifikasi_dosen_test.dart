@@ -85,6 +85,34 @@ void main() {
     expect(layanan.judul, ['Pengajuan bimbingan baru']);
   });
 
+  test('SCRUM-37 penyegaran bertumpuk hanya sekali, dan diam setelah store ditutup', () async {
+    var panggilan = 0;
+    final diterima = <int>[];
+    final client = MockClient((r) async {
+      panggilan++;
+      return http.Response(
+        jsonEncode({
+          'data': [_json(1, 'diajukan')],
+        }),
+        200,
+      );
+    });
+    final store = BimbinganStore(
+      ApiBimbingan(Uri.parse('http://server.uji'), client: client),
+      mahasiswa: 'Dosen Contoh A',
+      nim: '1980',
+      akunDosen: true,
+      saatDimuat: (b) async => diterima.add(b.length),
+    );
+    await Future.wait([store.periksaNotifikasi(), store.periksaNotifikasi()]);
+    expect((panggilan, diterima.length), (1, 1));
+
+    final muat = store.muatPermintaanDosen();
+    store.dispose();
+    await muat;
+    expect(diterima.length, 1);
+  });
+
   test('SCRUM-37 akun dosen: permintaan masuk ke pengawas tanpa mengganggu status muat', () async {
     var daftar = [_json(1, 'diajukan')];
     final client = MockClient(

@@ -5,6 +5,9 @@ import 'package:timezone/timezone.dart' as tz;
 /// Notifikasi yang dimunculkan sistem pada [waktu], walau aplikasi tertutup.
 typedef PengingatTerjadwal = ({int id, String judul, String isi, DateTime waktu});
 
+/// Id notifikasi pengingat suatu bimbingan, dipisah dari id langsung yang mulai dari 1.
+int idPengingat(int idBimbingan) => 1000000 + idBimbingan;
+
 /// Antarmuka layanan notifikasi lokal.
 ///
 /// [siapkan] menyiapkan plugin tanpa meminta izin. [tampilkan] menampilkan
@@ -14,7 +17,7 @@ abstract class LayananNotifikasi {
 
   Future<void> siapkan();
 
-  Future<void> tampilkan({required String judul, required String isi});
+  Future<void> tampilkan({required String judul, required String isi, int? id});
 
   /// Mengganti seluruh pengingat terjadwal dengan [daftar]; daftar kosong menghapus semuanya.
   Future<void> aturTerjadwal(List<PengingatTerjadwal> daftar);
@@ -61,7 +64,7 @@ class NotifikasiCatat extends LayananNotifikasi {
   }
 
   @override
-  Future<void> tampilkan({required String judul, required String isi}) async {
+  Future<void> tampilkan({required String judul, required String isi, int? id}) async {
     _daftar.add(NotifikasiTercatat(judul: judul, isi: isi, waktu: _sekarang()));
   }
 
@@ -160,16 +163,16 @@ class NotifikasiLokal extends LayananNotifikasi {
   }
 
   @override
-  Future<void> tampilkan({required String judul, required String isi}) async {
+  Future<void> tampilkan({required String judul, required String isi, int? id}) async {
     await siapkan();
     await _mintaIzinJikaPerlu();
-    final id = _idBerikutnya++;
+    final idPakai = id ?? _idBerikutnya++;
     final kirim = _kirim;
     if (kirim != null) {
-      await kirim(id, judul, isi);
+      await kirim(idPakai, judul, isi);
       return;
     }
-    await _plugin.show(id: id, title: judul, body: isi, notificationDetails: _detail(isi));
+    await _plugin.show(id: idPakai, title: judul, body: isi, notificationDetails: _detail(isi));
   }
 
   NotificationDetails _detail(String isi) => NotificationDetails(
@@ -194,8 +197,7 @@ class NotifikasiLokal extends LayananNotifikasi {
     await _mintaIzinJikaPerlu();
     for (final pengingat in daftar) {
       await _plugin.zonedSchedule(
-        // Dipisah dari id notifikasi langsung yang mulai dari 1.
-        id: 1000000 + pengingat.id,
+        id: idPengingat(pengingat.id),
         title: pengingat.judul,
         body: pengingat.isi,
         scheduledDate: tz.TZDateTime.from(pengingat.waktu, tz.UTC),

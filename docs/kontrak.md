@@ -48,7 +48,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | 401 | Login gagal, atau permintaan `/api/...` tanpa token sesi yang berlaku |
 | 403 | Bukan dosen pemilik slot atau bukan mahasiswa pengaju |
 | 404 | Id tidak ditemukan |
-| 409 | Slot bentrok atau sudah terisi |
+| 409 | Slot bentrok, sudah terisi, atau jam mulainya sudah lewat |
 
 ## 4. Endpoint
 
@@ -63,7 +63,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `DELETE /api/slot/{id}` | Hapus slot | 204; 409 jika slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi atau sudah lewat (mulai slot dihitung WIB, UTC+7) |
-| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot atau bukan mahasiswa pengaju |
+| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, membatalkan yang disetujui tanpa `alasanBatal`, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot atau bukan mahasiswa pengaju; 409 jika menyetujui atau membatalkan setelah jam mulai |
 
 Semua endpoint `/api/...` selain `POST /api/login` wajib membawa header `Authorization: Bearer <token>` (berlaku 24 jam); tanpa token yang berlaku server menolak dengan **401**.
 Identitas pelaku diambil dari token, bukan dari isi permintaan: field `dosen` atau `nim` yang dikirim harus sama dengan pemilik token, dan peran harus sesuai. Selain itu **403**:
@@ -80,7 +80,7 @@ Identitas pelaku diambil dari token, bukan dari isi permintaan: field `dosen` at
 |---|---|---|
 | `SlotStore` | B | `daftar`, `memuat`, `error`, `muat()`, `buka()`, `ubah()`, `hapus()` |
 | `BimbinganStore` | B | `daftar`, `memuat`, `error`, `muat()`, `ajukan()`, `ubahStatus()`, `batalkan()`, `simpanCatatan()`, `centangTindakLanjut()` |
-| `LayananNotifikasi` | E | `siapkan()`, `tampilkan({judul, isi})` |
+| `LayananNotifikasi` | E | `siapkan()`, `tampilkan({judul, isi, id})`, `aturTerjadwal(daftar)` |
 | `NotifikasiCatat` | E | Versi untuk test: mencatat `judul` yang ditampilkan |
 | `Pengaturan` | E | `peran` (mahasiswa atau dosen), `nama`, `notifikasiStatus`, `pengingatH1` |
 | `ApiException` | B | `pesan`, `detail`, `statusCode` |

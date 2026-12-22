@@ -50,6 +50,7 @@ class BimbinganStore extends ChangeNotifier {
 
   /// Bertambah tiap simpan, agar penyegaran latar yang basi dibuang.
   int _versi = 0;
+  bool _memeriksa = false;
   String? _error;
   List<Bimbingan> _permintaanDosen = const [];
   bool _memuatPermintaanDosen = false;
@@ -89,6 +90,7 @@ class BimbinganStore extends ChangeNotifier {
     }
     if (_memuat || _menyimpan) return;
     _memuat = true;
+    _versi++;
     _error = null;
     notifyListeners();
     try {
@@ -108,6 +110,7 @@ class BimbinganStore extends ChangeNotifier {
 
   /// Galat notifikasi tidak boleh menggagalkan pemuatan yang sudah berhasil.
   Future<void> _beritahu(List<Bimbingan> daftar) async {
+    if (_disposed) return;
     try {
       await saatDimuat?.call(daftar);
     } catch (e) {
@@ -118,6 +121,7 @@ class BimbinganStore extends ChangeNotifier {
   Future<void> muatPermintaanDosen() async {
     if (_memuatPermintaanDosen || _disposed) return;
     _memuatPermintaanDosen = true;
+    _versi++;
     _errorPermintaanDosen = null;
     notifyListeners();
     try {
@@ -138,7 +142,9 @@ class BimbinganStore extends ChangeNotifier {
   /// Penyegaran latar untuk notifikasi: tanpa indikator muat dan tanpa pesan galat.
   Future<void> periksaNotifikasi() async {
     final api = _api;
-    if (api == null || _disposed || _memuat || _menyimpan) return;
+    if (api == null || _disposed || _memeriksa) return;
+    if (_memuat || _memuatPermintaanDosen || _menyimpan) return;
+    _memeriksa = true;
     final versi = _versi;
     final List<Bimbingan> hasil;
     try {
@@ -147,6 +153,8 @@ class BimbinganStore extends ChangeNotifier {
           : await api.daftarBimbingan(mahasiswa);
     } on ApiException {
       return;
+    } finally {
+      _memeriksa = false;
     }
     if (_disposed || _memuat || _menyimpan || versi != _versi) return;
     final daftarBaru = List<Bimbingan>.unmodifiable(

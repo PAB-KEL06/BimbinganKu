@@ -166,16 +166,18 @@ class PengawasNotifikasiBimbingan {
       final waktu = mulai.subtract(const Duration(days: 1));
       final isi = isiPengingatH1(bimbingan, sumber: daftar);
       const judul = 'Pengingat bimbingan besok';
-      if (_samaTanggal(DateTime.parse(bimbingan.slot.tanggal), besok) &&
-          !_pengingatTercatat.contains(kunci)) {
+      // Hanya yang sudah ditampilkan yang dicatat: jadwal yang belum berbunyi boleh disusun ulang.
+      if (_pengingatTercatat.contains(kunci)) continue;
+      if (_samaTanggal(DateTime.parse(bimbingan.slot.tanggal), besok)) {
         _pengingatTercatat.add(kunci);
-        await layanan.tampilkan(judul: judul, isi: isi);
+        // Id sama dengan jadwalnya, agar alarm yang sudah berbunyi diganti, bukan ditumpuk.
+        await layanan.tampilkan(judul: judul, isi: isi, id: idPengingat(bimbingan.id));
       } else if (waktu.isAfter(sekarang)) {
-        _pengingatTercatat.add(kunci);
         terjadwal.add((id: bimbingan.id, judul: judul, isi: isi, waktu: waktu));
       }
     }
-    await layanan.aturTerjadwal(terjadwal);
+    // Diperiksa lagi: sakelar atau sesi dapat berubah selama menunggu di atas.
+    await layanan.aturTerjadwal(_pengingatAktif() ? terjadwal : const []);
     await prefs?.setStringList(kunciPrefs!, _pengingatTercatat.toList());
   }
 

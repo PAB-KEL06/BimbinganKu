@@ -318,6 +318,30 @@ void main() {
       await pengawas(layanan, h1).perbarui([lusa]);
       expect(layanan.jumlah, 1);
     });
+
+    test('SCRUM-37 tampil pada H-1 sebelum tanda 24 jam tidak dijadwalkan lagi', () async {
+      final layanan = NotifikasiCatat();
+      final penjaga = pengawas(layanan, DateTime.utc(2026, 5, 11, 1));
+      await penjaga.perbarui([lusa]);
+      await penjaga.perbarui([lusa]);
+      expect(layanan.jumlah, 1);
+      expect(layanan.terjadwal, isEmpty);
+    });
+
+    test('SCRUM-37 jadwal yang belum berbunyi tidak hilang saat diperiksa pada H-1', () async {
+      final layanan = NotifikasiCatat();
+      await pengawas(layanan, DateTime.utc(2026, 5, 1)).perbarui([lusa]);
+      await pengawas(layanan, DateTime.utc(2026, 5, 11, 4)).perbarui([
+        _buatBimbingan(
+          id: 7,
+          status: StatusBimbingan.disetujui,
+          tanggal: '2026-05-12',
+          jamMulai: '23.00',
+          jamSelesai: '23.30',
+        ),
+      ]);
+      expect(layanan.jumlah, 1);
+    });
   });
 
   test('SCRUM-37 galat layanan notifikasi tidak menggagalkan BimbinganStore.muat', () async {
