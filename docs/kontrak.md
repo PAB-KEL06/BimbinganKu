@@ -56,7 +56,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `POST /api/login` | Masuk dengan `{"username", "password"}` (NIM atau NIP); respons `{token, kedaluwarsa, pengguna: {username, nama, peran}}` | 400 jika kosong; 401 jika salah |
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
 | `POST /api/slot` | Buka slot | 409 bentrok dengan slot dosen yang sama |
-| `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok |
+| `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok atau slot sudah dipakai pengajuan (diajukan, disetujui, selesai) |
 | `DELETE /api/slot/{id}` | Hapus slot | 204; 409 jika slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi |
