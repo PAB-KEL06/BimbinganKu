@@ -51,6 +51,9 @@ Future<void> _bukaProfil(
   expect(find.byKey(const Key('tombol-simpan-profil')), findsNothing);
   expect(find.text('Notifikasi Perubahan Status'), findsOneWidget);
   expect(find.byKey(const Key('tombol-keluar')), findsOneWidget);
+  // SCRUM-38: ganti kata sandi bukan bagian layar Profil (desain layar 06).
+  expect(find.text('Ganti Kata Sandi'), findsNothing);
+  expect(find.byKey(const Key('sandi-lama')), findsNothing);
 }
 
 void main() {
@@ -80,6 +83,7 @@ void main() {
       peranLama: 'mahasiswa',
     );
     expect(find.text('Profil Dosen'), findsOneWidget);
+    expect(find.text('NIP: 198001012005011001'), findsOneWidget);
     expect(find.text('Slot Saya'), findsOneWidget);
   });
 }
