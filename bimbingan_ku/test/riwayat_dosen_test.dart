@@ -64,6 +64,8 @@ void main() {
     await tester.pumpWidget(_bungkus(store));
 
     expect(find.text('Riwayat Bimbingan Dosen'), findsOneWidget);
+    expect(find.text('BimbinganKu'), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(ChoiceChip).first).dx, 16);
     expect(find.widgetWithText(ChoiceChip, 'Semua'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Disetujui'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Selesai'), findsOneWidget);

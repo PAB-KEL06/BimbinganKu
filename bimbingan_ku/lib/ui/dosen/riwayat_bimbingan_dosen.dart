@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/ui/dosen/perkembangan_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -50,22 +53,21 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
     final tampil = _terapkanFilter(store.permintaanDosen);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat Bimbingan Dosen')),
+      appBar: const HeaderLayar(judul: 'Riwayat Bimbingan Dosen', tampilkanBrand: true),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: Ruang.xl, vertical: Ruang.m),
-            child: Row(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Ruang.xl, vertical: Ruang.s),
+            child: Wrap(
+              spacing: Ruang.m,
               children: [
-                for (final opsi in FilterRiwayatDosen.values) ...[
+                for (final opsi in FilterRiwayatDosen.values)
                   ChoiceChip(
                     label: Text(opsi.label),
                     selected: _filter == opsi,
                     onSelected: (_) => setState(() => _filter = opsi),
                   ),
-                  if (opsi != FilterRiwayatDosen.values.last) const SizedBox(width: Ruang.m),
-                ],
               ],
             ),
           ),
@@ -76,6 +78,7 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
   }
 
   Widget _isi(BuildContext context, BimbinganStore store, List<Bimbingan> tampil) {
+    final tema = Theme.of(context);
     final sumber = store.permintaanDosen;
     final error = store.errorPermintaanDosen;
     if (store.memuatPermintaanDosen && sumber.isEmpty) {
@@ -98,6 +101,20 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
         Expanded(
           child: RefreshIndicator(
             onRefresh: store.muatPermintaanDosen,
+            child: ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: Ruang.daftar,
+              itemCount: tampil.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(height: Ruang.l),
+              itemBuilder: (_, i) => i == tampil.length
+                  ? Text(
+                      'Pilih riwayat untuk melihat catatan bimbingan dan tindak lanjut.',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    )
+                  : _KartuRiwayatDosen(bimbingan: tampil[i]),
+            ),
             child: tampil.isEmpty
                 ? IsiBisaDitarik(
                     child: TampilanKosong(
@@ -135,24 +152,34 @@ class _KartuRiwayatDosen extends StatelessWidget {
 
     return Card.outlined(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Ruang.sudut),
         side: BorderSide(color: garisAplikasi(tema)),
       ),
-      child: Padding(
-        padding: Ruang.isiKartu,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Bimbingan ${bimbingan.id} • ${bimbingan.mahasiswa}',
-              style: tema.textTheme.titleSmall,
-            ),
-            const SizedBox(height: Ruang.s),
-            Text('${bimbingan.topik} • $jadwalTeks', style: teksIsi),
-            const SizedBox(height: Ruang.m),
-            ChipStatusBimbingan(status: bimbingan.status),
-          ],
+      child: InkWell(
+        onTap: () {
+          // Mahasiswa bisa mencentang tindak lanjut kapan saja, jadi ambil progres terbaru.
+          unawaited(context.read<BimbinganStore>().muatPermintaanDosen());
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => LayarPerkembanganMahasiswa(nim: bimbingan.nim)),
+          );
+        },
+        child: Padding(
+          padding: Ruang.isiKartu,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Bimbingan ${bimbingan.id} • ${bimbingan.mahasiswa}',
+                style: tema.textTheme.titleSmall,
+              ),
+              const SizedBox(height: Ruang.s),
+              Text('${bimbingan.topik} • $jadwalTeks', style: teksIsi),
+              const SizedBox(height: Ruang.m),
+              ChipStatusBimbingan(status: bimbingan.status),
+            ],
+          ),
         ),
       ),
     );
