@@ -84,6 +84,13 @@ class _LayarLogbookState extends State<LayarLogbook> {
               title: Text(error),
               trailing: TextButton(onPressed: store.muat, child: const Text('Coba lagi')),
             ),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Ruang.l),
+            child: Text(
+              'Sudah ${sesi.length} kali bimbingan',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
           for (final (i, b) in sesi.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: Ruang.l),
