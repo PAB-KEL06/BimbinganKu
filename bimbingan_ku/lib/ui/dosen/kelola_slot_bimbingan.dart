@@ -4,8 +4,8 @@ import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/dosen/form_slot.dart';
 import 'package:bimbingan_ku/ui/dosen/kartu_slot_dosen.dart';
-import 'package:bimbingan_ku/ui/form/bidang_ajukan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -204,7 +204,20 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
                     style: tema.textTheme.bodyMedium?.copyWith(color: Warna.abuTua),
                   ),
                   const SizedBox(height: Ruang.l),
-                  _bentuk(tema, store),
+                  FormSlot(
+                    jamMulai: _jamMulai,
+                    jamSelesai: _jamSelesai,
+                    lokasi: _lokasi,
+                    tanggal: _tanggal,
+                    salah: _salah,
+                    galat: _galat,
+                    sedangMengubah: _idDiubah != null,
+                    menyimpan: store.menyimpan,
+                    memuat: store.memuat,
+                    onPilihTanggal: _pilihTanggal,
+                    onSimpan: _simpan,
+                    onBatalUbah: () => setState(_kosongkan),
+                  ),
                   const SizedBox(height: Ruang.xl),
                   Text(
                     'Slot saya',
@@ -238,94 +251,6 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _bentuk(ThemeData tema, SlotStore store) {
-    InputDecoration dekorasi(String kunci, {String? petunjuk}) =>
-        dekorasiAjukan(tema, petunjuk: petunjuk, error: _salah[kunci]);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Ruang.l,
-      children: [
-        BidangAjukan(
-          label: 'Tanggal',
-          input: InkWell(
-            key: const Key('tanggal'),
-            onTap: _pilihTanggal,
-            child: InputDecorator(
-              isEmpty: _tanggal == null,
-              decoration: dekorasi('tanggal', petunjuk: 'Pilih tanggal'),
-              child: _tanggal == null ? null : Text(formatTanggal(_tanggal!)),
-            ),
-          ),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: Ruang.xl,
-          children: [
-            Expanded(
-              child: BidangAjukan(
-                label: 'Jam mulai',
-                input: TextField(
-                  key: const Key('jamMulai'),
-                  enabled: !store.menyimpan,
-                  controller: _jamMulai,
-                  keyboardType: TextInputType.datetime,
-                  decoration: dekorasi('jamMulai', petunjuk: '10.00'),
-                ),
-              ),
-            ),
-            Expanded(
-              child: BidangAjukan(
-                label: 'Jam selesai',
-                input: TextField(
-                  key: const Key('jamSelesai'),
-                  enabled: !store.menyimpan,
-                  controller: _jamSelesai,
-                  keyboardType: TextInputType.datetime,
-                  decoration: dekorasi('jamSelesai', petunjuk: '11.00'),
-                ),
-              ),
-            ),
-          ],
-        ),
-        BidangAjukan(
-          label: 'Lokasi',
-          input: TextField(
-            key: const Key('lokasi'),
-            enabled: !store.menyimpan,
-            controller: _lokasi,
-            decoration: dekorasi('lokasi', petunjuk: 'Ruang dosen atau tautan rapat'),
-          ),
-        ),
-        if (_galat case final pesan?)
-          PesanSlot(
-            judul: 'Permintaan gagal',
-            isi: pesan,
-            teks: Warna.ditolakTeks,
-            latar: Warna.ditolakLatar,
-          )
-        else
-          const PesanSlot(
-            judul: 'Periksa jadwal sebelum menyimpan',
-            isi: 'Slot yang bentrok dengan slot Anda yang lain akan ditolak.',
-            teks: Warna.diajukanTeks,
-            latar: Warna.diajukanLatar,
-          ),
-        SizedBox(
-          height: Ruang.tinggiTombol,
-          child: FilledButton(
-            onPressed: store.menyimpan || store.memuat ? null : _simpan,
-            child: const Text('Simpan Slot'),
-          ),
-        ),
-        if (_idDiubah != null)
-          TextButton(
-            onPressed: store.menyimpan ? null : () => setState(_kosongkan),
-            child: const Text('Batal ubah'),
-          ),
-      ],
     );
   }
 }
