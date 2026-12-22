@@ -3,6 +3,7 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/widgets/form_batal_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 
 class IsiDetailBimbingan extends StatelessWidget {
@@ -12,6 +13,7 @@ class IsiDetailBimbingan extends StatelessWidget {
     required this.dosen,
     required this.membatalkan,
     required this.onBatalkan,
+    required this.onBatalDisetujui,
     required this.onAjukanUlang,
   });
 
@@ -19,6 +21,7 @@ class IsiDetailBimbingan extends StatelessWidget {
   final String? dosen;
   final bool membatalkan;
   final VoidCallback? onBatalkan;
+  final ValueChanged<String>? onBatalDisetujui;
   final VoidCallback onAjukanUlang;
 
   @override
@@ -42,7 +45,10 @@ class IsiDetailBimbingan extends StatelessWidget {
             ? 'Alasan penolakan tidak tersedia.'
             : 'Alasan dosen: $alasan',
       ),
-      StatusBimbingan.dibatalkan => ('Pengajuan dibatalkan', 'Slot bimbingan sudah dilepas.'),
+      StatusBimbingan.dibatalkan => (
+        'Pengajuan dibatalkan',
+        [?bimbingan.keteranganBatal, 'Slot bimbingan sudah dilepas.'].join('\n'),
+      ),
       StatusBimbingan.selesai => ('Bimbingan selesai', 'Pertemuan bimbingan telah selesai.'),
     };
     final (aksen, _) = warnaStatus(status.name);
@@ -77,6 +83,8 @@ class IsiDetailBimbingan extends StatelessWidget {
           liveRegion: true,
           child: KartuInfo(judul: judulStatus, isi: pesanStatus, aksen: aksen),
         ),
+        if (status == StatusBimbingan.disetujui)
+          FormBatalBimbingan(jadwal: jadwal, onBatalkan: onBatalDisetujui),
         if (status == StatusBimbingan.diajukan)
           OutlinedButton(
             style: OutlinedButton.styleFrom(

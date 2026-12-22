@@ -56,6 +56,8 @@ class Bimbingan {
     required this.tautanDokumen,
     required this.status,
     required this.alasanTolak,
+    this.alasanBatal,
+    this.dibatalkanOleh,
     required this.catatan,
     required this.tindakLanjut,
     required this.dibuat,
@@ -73,6 +75,8 @@ class Bimbingan {
     tautanDokumen: json['tautanDokumen'] as String?,
     status: StatusBimbingan.fromJson(json['status']),
     alasanTolak: json['alasanTolak'] as String?,
+    alasanBatal: json['alasanBatal'] as String?,
+    dibatalkanOleh: json['dibatalkanOleh'] as String?,
     catatan: json['catatan'] as String?,
     tindakLanjut: [
       for (final t in json['tindakLanjut'] as List)
@@ -94,6 +98,10 @@ class Bimbingan {
   final String? tautanDokumen;
   final StatusBimbingan status;
   final String? alasanTolak;
+  final String? alasanBatal;
+
+  /// `mahasiswa` atau `dosen`; null bila tidak dibatalkan.
+  final String? dibatalkanOleh;
   final String? catatan;
   final List<TindakLanjut> tindakLanjut;
 
@@ -101,6 +109,10 @@ class Bimbingan {
   final String dibuat;
   final String diubah;
   final Kesiapan? kesiapan;
+
+  /// Siapa yang membatalkan bimbingan disetujui dan alasannya; null bila tanpa alasan.
+  String? get keteranganBatal =>
+      alasanBatal == null ? null : 'Alasan ${dibatalkanOleh ?? 'pembatalan'}: $alasanBatal';
 
   /// Tanpa `kesiapan`: nilai itu dihitung server, tidak pernah dikirim balik.
   Map<String, dynamic> toJson() => {
@@ -113,6 +125,8 @@ class Bimbingan {
     'tautanDokumen': tautanDokumen,
     'status': status.toJson(),
     'alasanTolak': alasanTolak,
+    'alasanBatal': ?alasanBatal,
+    'dibatalkanOleh': ?dibatalkanOleh,
     'catatan': catatan,
     'tindakLanjut': [for (final t in tindakLanjut) t.toJson()],
     'dibuat': dibuat,

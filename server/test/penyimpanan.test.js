@@ -17,7 +17,7 @@ test('SCRUM-10 kolom tabel sesuai docs/kontrak.md Bagian 1, ditambah dihapus', (
   assert.deepEqual(kolom('slot'), ['id', 'dosen', 'tanggal', 'jamMulai', 'jamSelesai', 'lokasi', 'terisi', 'dihapus']);
   assert.deepEqual(kolom('bimbingan'), [
     'id', 'slotId', 'mahasiswa', 'nim', 'topik', 'tautanDokumen', 'status',
-    'alasanTolak', 'catatan', 'tindakLanjut', 'dibuat', 'diubah',
+    'alasanTolak', 'alasanBatal', 'dibatalkanOleh', 'catatan', 'tindakLanjut', 'dibuat', 'diubah',
   ]);
 });
 
@@ -74,6 +74,27 @@ test('SCRUM-40 database lama dengan dosen kembar nama ditolak dengan pesan jelas
     lama.prepare("INSERT INTO pengguna (username, nama, peran, hashPassword) VALUES ('777', 'Dosen Contoh A', 'dosen', 'x')").run();
     lama.close();
     assert.throws(() => bukaPenyimpanan(jalur, { seed }), /dosen bernama sama.*Dosen Contoh A/s);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('SCRUM-14 database lama mendapat kolom pembatalan tanpa kehilangan data', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'bimbingan'));
+  try {
+    const jalur = join(folder, 'uji.db');
+    const lama = bukaPenyimpanan(jalur, { seed });
+    lama.exec('ALTER TABLE bimbingan DROP COLUMN alasanBatal; ALTER TABLE bimbingan DROP COLUMN dibatalkanOleh');
+    lama.close();
+    const baru = bukaPenyimpanan(jalur, { seed });
+    try {
+      const baris = baru.prepare('SELECT topik, alasanBatal, dibatalkanOleh FROM bimbingan').get();
+      assert.ok(baris.topik);
+      assert.equal(baris.alasanBatal, null);
+      assert.equal(baris.dibatalkanOleh, null);
+    } finally {
+      baru.close();
+    }
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

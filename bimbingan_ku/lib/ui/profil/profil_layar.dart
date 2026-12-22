@@ -2,6 +2,7 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
+import 'package:bimbingan_ku/ui/profil/ganti_kata_sandi.dart';
 import 'package:bimbingan_ku/ui/widgets/header_layar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +11,7 @@ import 'package:provider/provider.dart';
 ///
 /// Mengatur peran pengguna (Mahasiswa/Dosen), nama pengguna, dan sakelar
 /// notifikasi yang disimpan melalui [Pengaturan] (`shared_preferences`).
+/// Dengan akun login, peran dan nama hanya ditampilkan dari akun.
 class LayarProfil extends StatefulWidget {
   const LayarProfil({super.key, this.tampilkanTombolKembali = false});
 
@@ -58,14 +60,11 @@ class _LayarProfilState extends State<LayarProfil> {
 
   Future<void> _simpan() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    await context.read<Pengaturan>().simpanProfil(
-      peran: _peranDipilih,
-      nama: _namaController.text,
-    );
+    await context.read<Pengaturan>().simpanProfil(peran: _peranDipilih, nama: _namaController.text);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Pengaturan profil disimpan.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Pengaturan profil disimpan.')));
   }
 
   @override
@@ -75,6 +74,7 @@ class _LayarProfilState extends State<LayarProfil> {
     final pengaturan = context.watch<Pengaturan>();
     final bimbingan = context.watch<BimbinganStore>();
     final isDosen = pengaturan.peran == PeranPengguna.dosen;
+    final sesi = context.read<SesiLogin?>();
 
     return Scaffold(
       backgroundColor: latarAplikasi(tema),
@@ -90,62 +90,60 @@ class _LayarProfilState extends State<LayarProfil> {
             child: Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  Ruang.tepi,
-                  Ruang.m,
-                  Ruang.tepi,
-                  Ruang.xxl,
-                ),
+                padding: const EdgeInsets.fromLTRB(Ruang.tepi, Ruang.m, Ruang.tepi, Ruang.xxl),
                 children: [
                   _KartuIdentitas(
                     nama: pengaturan.nama,
                     nim: isDosen ? null : bimbingan.nim,
                     isDosen: isDosen,
                   ),
-                  const SizedBox(height: Ruang.xl),
-                  Text('Peran Aplikasi', style: tema.textTheme.titleMedium),
-                  const SizedBox(height: Ruang.m),
-                  SegmentedButton<PeranPengguna>(
-                    segments: const [
-                      ButtonSegment<PeranPengguna>(
-                        value: PeranPengguna.mahasiswa,
-                        label: Text('Mahasiswa'),
-                        icon: Icon(Icons.school_outlined),
-                      ),
-                      ButtonSegment<PeranPengguna>(
-                        value: PeranPengguna.dosen,
-                        label: Text('Dosen'),
-                        icon: Icon(Icons.badge_outlined),
-                      ),
-                    ],
-                    selected: {_peranDipilih},
-                    onSelectionChanged: (pilihan) {
-                      setState(() => _peranDipilih = pilihan.first);
-                    },
-                  ),
-                  const SizedBox(height: Ruang.xl),
-                  Text('Nama Pengguna', style: tema.textTheme.titleMedium),
-                  const SizedBox(height: Ruang.m),
-                  TextFormField(
-                    key: const Key('input-nama-pengguna'),
-                    controller: _namaController,
-                    textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      labelText: _peranDipilih == PeranPengguna.dosen
-                          ? 'Nama Dosen'
-                          : 'Nama Mahasiswa',
-                      hintText: 'Masukkan nama lengkap',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(Ruang.sudut),
-                      ),
+                  // Peran dan nama akun login ditentukan server, tidak diubah dari sini.
+                  if (sesi == null) ...[
+                    const SizedBox(height: Ruang.xl),
+                    Text('Peran Aplikasi', style: tema.textTheme.titleMedium),
+                    const SizedBox(height: Ruang.m),
+                    SegmentedButton<PeranPengguna>(
+                      segments: const [
+                        ButtonSegment<PeranPengguna>(
+                          value: PeranPengguna.mahasiswa,
+                          label: Text('Mahasiswa'),
+                          icon: Icon(Icons.school_outlined),
+                        ),
+                        ButtonSegment<PeranPengguna>(
+                          value: PeranPengguna.dosen,
+                          label: Text('Dosen'),
+                          icon: Icon(Icons.badge_outlined),
+                        ),
+                      ],
+                      selected: {_peranDipilih},
+                      onSelectionChanged: (pilihan) {
+                        setState(() => _peranDipilih = pilihan.first);
+                      },
                     ),
-                    validator: (nilai) {
-                      if (nilai == null || nilai.trim().isEmpty) {
-                        return 'Nama pengguna wajib diisi.';
-                      }
-                      return null;
-                    },
-                  ),
+                    const SizedBox(height: Ruang.xl),
+                    Text('Nama Pengguna', style: tema.textTheme.titleMedium),
+                    const SizedBox(height: Ruang.m),
+                    TextFormField(
+                      key: const Key('input-nama-pengguna'),
+                      controller: _namaController,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        labelText: _peranDipilih == PeranPengguna.dosen
+                            ? 'Nama Dosen'
+                            : 'Nama Mahasiswa',
+                        hintText: 'Masukkan nama lengkap',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(Ruang.sudut),
+                        ),
+                      ),
+                      validator: (nilai) {
+                        if (nilai == null || nilai.trim().isEmpty) {
+                          return 'Nama pengguna wajib diisi.';
+                        }
+                        return null;
+                      },
+                    ),
+                  ],
                   const SizedBox(height: Ruang.xl),
                   Text('Notifikasi', style: tema.textTheme.titleMedium),
                   const SizedBox(height: Ruang.m),
@@ -178,23 +176,28 @@ class _LayarProfilState extends State<LayarProfil> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: Ruang.xxl),
-                  SizedBox(
-                    height: Ruang.tinggiTombol,
-                    child: FilledButton(
-                      key: const Key('tombol-simpan-profil'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: warna.primary,
-                        foregroundColor: warna.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(Ruang.sudut),
+                  if (sesi == null) ...[
+                    const SizedBox(height: Ruang.xxl),
+                    SizedBox(
+                      height: Ruang.tinggiTombol,
+                      child: FilledButton(
+                        key: const Key('tombol-simpan-profil'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: warna.primary,
+                          foregroundColor: warna.onPrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(Ruang.sudut),
+                          ),
                         ),
+                        onPressed: _simpan,
+                        child: const Text('Simpan Pengaturan'),
                       ),
-                      onPressed: _simpan,
-                      child: const Text('Simpan Pengaturan'),
                     ),
+                  ] else ...[
                   ),
                   if (context.read<SesiLogin?>() case final sesi?) ...[
+                    const SizedBox(height: Ruang.xl),
+                    GantiKataSandi(sesi: sesi),
                     const SizedBox(height: Ruang.l),
                     OutlinedButton(
                       key: const Key('tombol-keluar'),
@@ -213,11 +216,7 @@ class _LayarProfilState extends State<LayarProfil> {
 }
 
 class _KartuIdentitas extends StatelessWidget {
-  const _KartuIdentitas({
-    required this.nama,
-    required this.nim,
-    required this.isDosen,
-  });
+  const _KartuIdentitas({required this.nama, required this.nim, required this.isDosen});
 
   final String nama;
   final String? nim;

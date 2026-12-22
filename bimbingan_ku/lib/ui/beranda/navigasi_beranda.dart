@@ -78,12 +78,14 @@ class HeaderBeranda extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: Ruang.l),
-          child: IconButton(
-            tooltip: 'Notifikasi',
-            color: warna.primary,
-            icon: const Icon(Icons.notifications_none_rounded, size: 22),
-            onPressed: () => _bukaDaftarBimbingan(context, notifikasi: true),
-          ),
+          child:
+              aksi ??
+              IconButton(
+                tooltip: 'Notifikasi',
+                color: warna.primary,
+                icon: const Icon(Icons.notifications_none_rounded, size: 22),
+                onPressed: () => _bukaDaftarBimbingan(context, notifikasi: true),
+              ),
         ),
       ],
     );

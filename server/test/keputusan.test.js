@@ -101,3 +101,12 @@ test('SCRUM-13 id tak ada merespons 404 dan isi bukan objek JSON 400', async () 
   }
   assert.equal((await putuskan('bukan json'))[0], 400);
 });
+
+test('SCRUM-13 menyetujui slot yang sudah lewat ditolak 409, menolak tetap bisa', async (t) => {
+  const lewat = await mulaiUji({ sekarang: () => new Date('2026-12-14T09:00:00+07:00') });
+  t.after(() => lewat.tutup());
+  const [status, isi] = await lewat.kirim('PATCH', '/api/bimbingan/1', setuju);
+  assert.equal(status, 409);
+  assert.equal(isi.error, 'Slot sudah lewat');
+  assert.equal((await lewat.kirim('PATCH', '/api/bimbingan/1', tolak))[0], 200);
+});

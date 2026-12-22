@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Bimbingan _buatBimbingan({
   required int id,
@@ -102,27 +103,30 @@ void main() {
   });
 
   group('PengawasNotifikasiBimbingan', () {
-    test('pemuatan pertama hanya mencatat data tanpa mengirim notifikasi', () async {
-      final layanan = NotifikasiCatat();
-      final pengaturan = Pengaturan();
-      final pengawas = PengawasNotifikasiBimbingan(
-        layanan: layanan,
-        pengaturan: pengaturan,
-        sekarang: () => DateTime(2026, 5, 9, 8, 0),
-      );
+    test(
+      'pemuatan pertama tidak mengirim notifikasi status, tetapi pengingat H-1 tetap tampil',
+      () async {
+        final layanan = NotifikasiCatat();
+        final pengaturan = Pengaturan();
+        final pengawas = PengawasNotifikasiBimbingan(
+          layanan: layanan,
+          pengaturan: pengaturan,
+          sekarang: () => DateTime(2026, 5, 9, 8, 0),
+        );
 
-      await pengawas.perbarui([
-        _buatBimbingan(id: 1, status: StatusBimbingan.diajukan),
-        _buatBimbingan(id: 2, status: StatusBimbingan.disetujui, tanggal: '2026-05-10'),
-      ]);
+        await pengawas.perbarui([
+          _buatBimbingan(id: 1, status: StatusBimbingan.diajukan),
+          _buatBimbingan(id: 2, status: StatusBimbingan.disetujui, tanggal: '2026-05-10'),
+        ]);
 
-      expect(pengawas.pernahMuat, isTrue);
-      expect(pengawas.statusTerakhir, {
-        1: StatusBimbingan.diajukan,
-        2: StatusBimbingan.disetujui,
-      });
-      expect(layanan.jumlah, 0);
-    });
+        expect(pengawas.pernahMuat, isTrue);
+        expect(pengawas.statusTerakhir, {
+          1: StatusBimbingan.diajukan,
+          2: StatusBimbingan.disetujui,
+        });
+        expect(layanan.judul, ['Pengingat bimbingan besok']);
+      },
+    );
 
     test('mengirim notifikasi ketika status bimbingan berubah pada pemuatan ulang', () async {
       final layanan = NotifikasiCatat();
@@ -149,79 +153,75 @@ void main() {
       expect(pengawas.statusTerakhir[1], StatusBimbingan.disetujui);
     });
 
-    test('sakelar notifikasi mati tetap mencatat status tetapi tidak mengirim notifikasi', () async {
-      final layanan = NotifikasiCatat();
-      final pengaturan = Pengaturan()..aturNotifikasiStatus(false);
-      final pengawas = PengawasNotifikasiBimbingan(
-        layanan: layanan,
-        pengaturan: pengaturan,
-        sekarang: () => DateTime(2026, 5, 1, 8, 0),
-      );
+    test(
+      'sakelar notifikasi mati tetap mencatat status tetapi tidak mengirim notifikasi',
+      () async {
+        final layanan = NotifikasiCatat();
+        final pengaturan = Pengaturan()..aturNotifikasiStatus(false);
+        final pengawas = PengawasNotifikasiBimbingan(
+          layanan: layanan,
+          pengaturan: pengaturan,
+          sekarang: () => DateTime(2026, 5, 1, 8, 0),
+        );
 
-      await pengawas.perbarui([
-        _buatBimbingan(id: 1, status: StatusBimbingan.diajukan),
-      ]);
-      await pengawas.perbarui([
-        _buatBimbingan(id: 1, status: StatusBimbingan.ditolak),
-      ]);
+        await pengawas.perbarui([_buatBimbingan(id: 1, status: StatusBimbingan.diajukan)]);
+        await pengawas.perbarui([_buatBimbingan(id: 1, status: StatusBimbingan.ditolak)]);
 
-      expect(layanan.jumlah, 0);
-      expect(pengawas.statusTerakhir[1], StatusBimbingan.ditolak);
-    });
+        expect(layanan.jumlah, 0);
+        expect(pengawas.statusTerakhir[1], StatusBimbingan.ditolak);
+      },
+    );
 
-    test('pengingat H-1 mencakup jadwal, lokasi, dan ringkasan tindak lanjut belum selesai', () async {
-      final layanan = NotifikasiCatat();
-      final pengaturan = Pengaturan();
-      final pengawas = PengawasNotifikasiBimbingan(
-        layanan: layanan,
-        pengaturan: pengaturan,
-        sekarang: () => DateTime(2026, 5, 9, 9, 0),
-      );
+    test(
+      'pengingat H-1 mencakup jadwal, lokasi, dan ringkasan tindak lanjut belum selesai',
+      () async {
+        final layanan = NotifikasiCatat();
+        final pengaturan = Pengaturan();
+        final pengawas = PengawasNotifikasiBimbingan(
+          layanan: layanan,
+          pengaturan: pengaturan,
+          sekarang: () => DateTime(2026, 5, 9, 9, 0),
+        );
 
-      final bimbinganLalu = _buatBimbingan(
-        id: 10,
-        status: StatusBimbingan.selesai,
-        tanggal: '2026-05-02',
-        tindakLanjut: const [
-          TindakLanjut(teks: 'Perbaiki abstrak', selesai: true),
-          TindakLanjut(teks: 'Lengkapi BAB II', selesai: false),
-        ],
-      );
-      final bimbinganBesok = _buatBimbingan(
-        id: 11,
-        status: StatusBimbingan.disetujui,
-        topik: 'Review BAB II',
-        tanggal: '2026-05-10',
-        jamMulai: '10.00',
-        jamSelesai: '10.30',
-        lokasi: 'Ruang Rapat A',
-        tindakLanjut: const [
-          TindakLanjut(teks: 'Bawa draf cetak', selesai: false),
-        ],
-        kesiapan: const Kesiapan(selesai: 1, total: 2, dariBimbinganId: 10),
-      );
+        final bimbinganLalu = _buatBimbingan(
+          id: 10,
+          status: StatusBimbingan.selesai,
+          tanggal: '2026-05-02',
+          tindakLanjut: const [
+            TindakLanjut(teks: 'Perbaiki abstrak', selesai: true),
+            TindakLanjut(teks: 'Lengkapi BAB II', selesai: false),
+          ],
+        );
+        final bimbinganBesok = _buatBimbingan(
+          id: 11,
+          status: StatusBimbingan.disetujui,
+          topik: 'Review BAB II',
+          tanggal: '2026-05-10',
+          jamMulai: '10.00',
+          jamSelesai: '10.30',
+          lokasi: 'Ruang Rapat A',
+          tindakLanjut: const [TindakLanjut(teks: 'Bawa draf cetak', selesai: false)],
+          kesiapan: const Kesiapan(selesai: 1, total: 2, dariBimbinganId: 10),
+        );
 
-      // Pemuatan pertama hanya mencatat
-      await pengawas.perbarui([bimbinganLalu, bimbinganBesok]);
-      expect(layanan.jumlah, 0);
+        // Pemuatan pertama sudah mengirim pengingat H-1
+        await pengawas.perbarui([bimbinganLalu, bimbinganBesok]);
+        expect(layanan.jumlah, 1);
+        expect(layanan.judul, ['Pengingat bimbingan besok']);
+        final isi = layanan.daftar.single.isi;
+        expect(isi, contains('Review BAB II'));
+        expect(isi, contains('10 Mei 2026'));
+        expect(isi, contains('10.00–10.30 WIB'));
+        expect(isi, contains('Ruang Rapat A'));
+        expect(isi, contains('Bawa draf cetak'));
+        expect(isi, contains('Lengkapi BAB II'));
+        expect(isi, contains('1/2'));
 
-      // Pemuatan kedua mengirim pengingat H-1 sekali
-      await pengawas.perbarui([bimbinganLalu, bimbinganBesok]);
-      expect(layanan.jumlah, 1);
-      expect(layanan.judul, ['Pengingat bimbingan besok']);
-      final isi = layanan.daftar.single.isi;
-      expect(isi, contains('Review BAB II'));
-      expect(isi, contains('10 Mei 2026'));
-      expect(isi, contains('10.00–10.30 WIB'));
-      expect(isi, contains('Ruang Rapat A'));
-      expect(isi, contains('Bawa draf cetak'));
-      expect(isi, contains('Lengkapi BAB II'));
-      expect(isi, contains('1/2'));
-
-      // Pemuatan ketiga tidak mengirim ulang pengingat untuk bimbingan & tanggal yang sama
-      await pengawas.perbarui([bimbinganLalu, bimbinganBesok]);
-      expect(layanan.jumlah, 1);
-    });
+        // Pemuatan berikutnya tidak mengirim ulang pengingat untuk bimbingan & tanggal yang sama
+        await pengawas.perbarui([bimbinganLalu, bimbinganBesok]);
+        expect(layanan.jumlah, 1);
+      },
+    );
 
     test('sakelar pengingat H-1 mati tidak mengirim notifikasi pengingat', () async {
       final layanan = NotifikasiCatat();
@@ -266,6 +266,84 @@ void main() {
     });
   });
 
+  group('SCRUM-37 pengingat H-1 terjadwal', () {
+    final lusa = _buatBimbingan(
+      id: 7,
+      status: StatusBimbingan.disetujui,
+      tanggal: '2026-05-12',
+      jamMulai: '10.00',
+      jamSelesai: '11.00',
+    );
+
+    PengawasNotifikasiBimbingan pengawas(
+      NotifikasiCatat layanan,
+      DateTime sekarang, {
+      Pengaturan? p,
+    }) => PengawasNotifikasiBimbingan(
+      layanan: layanan,
+      pengaturan: p ?? Pengaturan(),
+      kunciSimpan: 'uji',
+      sekarang: () => sekarang,
+    );
+
+    setUp(() => SharedPreferences.setMockInitialValues({}));
+
+    test('bimbingan disetujui dijadwalkan 24 jam sebelum jam mulai WIB', () async {
+      final layanan = NotifikasiCatat();
+      await pengawas(layanan, DateTime.utc(2026, 5, 1)).perbarui([lusa]);
+      expect(layanan.jumlah, 0);
+      expect(layanan.terjadwal.single.id, 7);
+      expect(layanan.terjadwal.single.waktu.toUtc(), DateTime.utc(2026, 5, 11, 3));
+    });
+
+    test('batal atau sakelar mati menghapus jadwal', () async {
+      final layanan = NotifikasiCatat();
+      final p = Pengaturan();
+      final penjaga = pengawas(layanan, DateTime.utc(2026, 5, 1), p: p);
+      await penjaga.perbarui([lusa]);
+      await penjaga.perbarui([
+        _buatBimbingan(id: 7, status: StatusBimbingan.dibatalkan, tanggal: '2026-05-12'),
+      ]);
+      expect(layanan.terjadwal, isEmpty);
+      await penjaga.perbarui([lusa]);
+      p.aturPengingatH1(false);
+      await penjaga.perbarui([lusa]);
+      expect(layanan.terjadwal, isEmpty);
+    });
+
+    test('pengingat H-1 yang sudah ditampilkan tidak diulang setelah restart', () async {
+      final layanan = NotifikasiCatat();
+      final h1 = DateTime(2026, 5, 11, 12);
+      await pengawas(layanan, h1).perbarui([lusa]);
+      await pengawas(layanan, h1).perbarui([lusa]);
+      expect(layanan.jumlah, 1);
+    });
+
+    test('SCRUM-37 tampil pada H-1 sebelum tanda 24 jam tidak dijadwalkan lagi', () async {
+      final layanan = NotifikasiCatat();
+      final penjaga = pengawas(layanan, DateTime.utc(2026, 5, 11, 1));
+      await penjaga.perbarui([lusa]);
+      await penjaga.perbarui([lusa]);
+      expect(layanan.jumlah, 1);
+      expect(layanan.terjadwal, isEmpty);
+    });
+
+    test('SCRUM-37 jadwal yang belum berbunyi tidak hilang saat diperiksa pada H-1', () async {
+      final layanan = NotifikasiCatat();
+      await pengawas(layanan, DateTime.utc(2026, 5, 1)).perbarui([lusa]);
+      await pengawas(layanan, DateTime.utc(2026, 5, 11, 4)).perbarui([
+        _buatBimbingan(
+          id: 7,
+          status: StatusBimbingan.disetujui,
+          tanggal: '2026-05-12',
+          jamMulai: '23.00',
+          jamSelesai: '23.30',
+        ),
+      ]);
+      expect(layanan.jumlah, 1);
+    });
+  });
+
   test('SCRUM-37 galat layanan notifikasi tidak menggagalkan BimbinganStore.muat', () async {
     final store = BimbinganStore.contoh(saatDimuat: (_) async => throw StateError('plugin gagal'));
 
@@ -276,7 +354,9 @@ void main() {
   });
 
   group('Sakelar Notifikasi di Profil', () {
-    testWidgets('menampilkan dan mengubah sakelar notifikasi status dan pengingat H-1', (tester) async {
+    testWidgets('menampilkan dan mengubah sakelar notifikasi status dan pengingat H-1', (
+      tester,
+    ) async {
       final client = MockClient((_) async => http.Response('{"data": []}', 200));
       await tester.pumpWidget(BimbinganKuApp(client: client));
       await tester.pumpAndSettle();

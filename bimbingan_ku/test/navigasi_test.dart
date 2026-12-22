@@ -4,6 +4,8 @@ import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
+import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
+import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -22,6 +24,40 @@ void main() {
         BimbinganKuApp(client: buatClientKosong(), peranAwal: PeranPengguna.mahasiswa),
       );
       await tester.pumpAndSettle();
+  testWidgets('SCRUM-26 form Ajukan menampilkan tombol Kembali dan kembali ke Beranda', (
+    tester,
+  ) async {
+    await tester.pumpWidget(BimbinganKuApp(client: buatClientKosong()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan Bimbingan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FormAjukan), findsOneWidget);
+    await tester.tap(find.text('‹ Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FormAjukan), findsNothing);
+  });
+
+  testWidgets('SCRUM-29 Beranda Dosen: tombol header membuka Profil, Slot Saya tanpa tombol', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      BimbinganKuApp(client: buatClientKosong(), peranAwal: PeranPengguna.dosen),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Notifikasi'), findsNothing);
+    await tester.tap(find.byTooltip('Pengaturan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LayarProfil), findsOneWidget);
+    await tester.tap(find.text('Slot Saya'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Notifikasi'), findsNothing);
+  });
+
+  testWidgets('Peran mahasiswa menampilkan 3 tab navigasi dan dapat dipindah', (tester) async {
+    await tester.pumpWidget(
+      BimbinganKuApp(client: buatClientKosong(), peranAwal: PeranPengguna.mahasiswa),
+    );
+    await tester.pumpAndSettle();
 
       final navBar = tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar));
       expect(navBar.items.map((e) => e.label), ['Beranda', 'Riwayat', 'Logbook', 'Profil']);

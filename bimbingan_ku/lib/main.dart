@@ -1,4 +1,5 @@
 import 'package:bimbingan_ku/app/aplikasi.dart';
+import 'package:bimbingan_ku/app/penyegar_notifikasi.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/notifikasi.dart';
 import 'package:bimbingan_ku/data/services/pengawas_notifikasi.dart';
@@ -17,16 +18,22 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final layanan = NotifikasiLokal();
   await layanan.siapkan();
-  const mahasiswa = String.fromEnvironment(
-    'BIMBINGAN_MAHASISWA',
-    defaultValue: 'Mahasiswa Contoh',
-  );
+  const mahasiswa = String.fromEnvironment('BIMBINGAN_MAHASISWA', defaultValue: 'Mahasiswa Contoh');
   final pengaturan = await Pengaturan.muat(namaDefault: mahasiswa);
   final sesi = SesiLogin(_alamatApi());
   await sesi.muat();
-  runApp(
-    BimbinganKuApp(layananNotifikasi: layanan, pengaturanAwal: pengaturan, sesi: sesi),
-  );
+  // Tanpa sesi atau dengan sakelar mati tidak boleh ada pengingat yang tertinggal.
+  void hapusPengingatBilaKeluar() {
+    if (sesi.sudahMasuk && pengaturan.pengingatH1) return;
+    layanan
+        .aturTerjadwal(const [])
+        .catchError((Object e) => debugPrint('Pengingat gagal dihapus: $e'));
+  }
+
+  sesi.addListener(hapusPengingatBilaKeluar);
+  pengaturan.addListener(hapusPengingatBilaKeluar);
+  hapusPengingatBilaKeluar();
+  runApp(BimbinganKuApp(layananNotifikasi: layanan, pengaturanAwal: pengaturan, sesi: sesi));
 }
 
 Uri _alamatApi() {
@@ -116,6 +123,8 @@ class BimbinganKuApp extends StatelessWidget {
       pengaturan.ubahNama(mahasiswa);
       pengaturan.ubahPeran(peran);
     }
+    final akunDosen = token != null && peran == PeranPengguna.dosen;
+    final tokenAwal = token?.call();
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: pengaturan),
@@ -127,18 +136,28 @@ class BimbinganKuApp extends StatelessWidget {
           create: (_) {
             final penjaga = layanan == null
                 ? null
-                : PengawasNotifikasiBimbingan(layanan: layanan, pengaturan: pengaturan);
+                : PengawasNotifikasiBimbingan(
+                    layanan: layanan,
+                    pengaturan: pengaturan,
+                    // Pemuatan yang selesai setelah keluar tidak boleh menjadwalkan lagi.
+                    pengingatAktif: () => pengaturan.pengingatH1 && token?.call() == tokenAwal,
+                    kunciSimpan: nim,
+                    untukDosen: akunDosen,
+                  );
             return BimbinganStore(
               ApiBimbingan(uri, client: client, token: token, tidakSah: tidakSah),
               mahasiswa: mahasiswa,
               nim: nim,
-              dosen: token != null && peran == PeranPengguna.dosen ? mahasiswa : null,
+              dosen: akunDosen ? mahasiswa : null,
+              akunDosen: akunDosen,
               saatDimuat: penjaga?.perbarui,
             )..muat();
           },
         ),
       ],
-      child: const AplikasiBimbinganKu(),
+      child: layanan == null
+          ? const AplikasiBimbinganKu()
+          : const PenyegarNotifikasi(child: AplikasiBimbinganKu()),
     );
   }
 }

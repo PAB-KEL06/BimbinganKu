@@ -1,5 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/timezone.dart' as tz;
+
+/// Notifikasi yang dimunculkan sistem pada [waktu], walau aplikasi tertutup.
+typedef PengingatTerjadwal = ({int id, String judul, String isi, DateTime waktu});
+
+/// Id notifikasi pengingat suatu bimbingan, dipisah dari id langsung yang mulai dari 1.
+int idPengingat(int idBimbingan) => 1000000 + idBimbingan;
 
 /// Antarmuka layanan notifikasi lokal.
 ///
@@ -10,16 +17,15 @@ abstract class LayananNotifikasi {
 
   Future<void> siapkan();
 
-  Future<void> tampilkan({required String judul, required String isi});
+  Future<void> tampilkan({required String judul, required String isi, int? id});
+
+  /// Mengganti seluruh pengingat terjadwal dengan [daftar]; daftar kosong menghapus semuanya.
+  Future<void> aturTerjadwal(List<PengingatTerjadwal> daftar);
 }
 
 /// Satu notifikasi yang tercatat pada [NotifikasiCatat].
 class NotifikasiTercatat {
-  const NotifikasiTercatat({
-    required this.judul,
-    required this.isi,
-    required this.waktu,
-  });
+  const NotifikasiTercatat({required this.judul, required this.isi, required this.waktu});
 
   final String judul;
   final String isi;
@@ -37,6 +43,10 @@ class NotifikasiCatat extends LayananNotifikasi {
   final List<NotifikasiTercatat> _daftar = <NotifikasiTercatat>[];
 
   bool _siap = false;
+  List<PengingatTerjadwal> _terjadwal = const [];
+
+  /// Pengingat yang masih menunggu waktunya.
+  List<PengingatTerjadwal> get terjadwal => _terjadwal;
 
   /// Daftar notifikasi yang sudah ditampilkan (urutan sesuai pemanggilan).
   List<NotifikasiTercatat> get daftar => List.unmodifiable(_daftar);
@@ -54,8 +64,13 @@ class NotifikasiCatat extends LayananNotifikasi {
   }
 
   @override
-  Future<void> tampilkan({required String judul, required String isi}) async {
+  Future<void> tampilkan({required String judul, required String isi, int? id}) async {
     _daftar.add(NotifikasiTercatat(judul: judul, isi: isi, waktu: _sekarang()));
+  }
+
+  @override
+  Future<void> aturTerjadwal(List<PengingatTerjadwal> daftar) async {
+    _terjadwal = List.unmodifiable(daftar);
   }
 
   void bersihkan() => _daftar.clear();
@@ -75,8 +90,7 @@ class NotifikasiLokal extends LayananNotifikasi {
 
   static const String saluranId = 'bimbingan_ku_status';
   static const String saluranNama = 'Status Bimbingan';
-  static const String saluranDeskripsi =
-      'Perubahan status dan pengingat jadwal bimbingan.';
+  static const String saluranDeskripsi = 'Perubahan status dan pengingat jadwal bimbingan.';
 
   final FlutterLocalNotificationsPlugin _plugin;
   final Future<void> Function()? _siapkanPlugin;
@@ -100,13 +114,14 @@ class NotifikasiLokal extends LayananNotifikasi {
     _siap = true;
   }
 
+  bool get _didukung =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
   Future<void> _siapkanBawaan() async {
-    if (kIsWeb) return;
-    final platform = defaultTargetPlatform;
-    final didukung = platform == TargetPlatform.android ||
-        platform == TargetPlatform.iOS ||
-        platform == TargetPlatform.macOS;
-    if (!didukung) return;
+    if (!_didukung) return;
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -148,27 +163,48 @@ class NotifikasiLokal extends LayananNotifikasi {
   }
 
   @override
-  Future<void> tampilkan({required String judul, required String isi}) async {
+  Future<void> tampilkan({required String judul, required String isi, int? id}) async {
     await siapkan();
     await _mintaIzinJikaPerlu();
-    final id = _idBerikutnya++;
+    final idPakai = id ?? _idBerikutnya++;
     final kirim = _kirim;
     if (kirim != null) {
-      await kirim(id, judul, isi);
+      await kirim(idPakai, judul, isi);
       return;
     }
-    final detail = NotificationDetails(
-      android: AndroidNotificationDetails(
-        saluranId,
-        saluranNama,
-        channelDescription: saluranDeskripsi,
-        importance: Importance.high,
-        priority: Priority.high,
-        styleInformation: BigTextStyleInformation(isi),
-      ),
-      iOS: const DarwinNotificationDetails(),
-      macOS: const DarwinNotificationDetails(),
-    );
-    await _plugin.show(id: id, title: judul, body: isi, notificationDetails: detail);
+    await _plugin.show(id: idPakai, title: judul, body: isi, notificationDetails: _detail(isi));
+  }
+
+  NotificationDetails _detail(String isi) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      saluranId,
+      saluranNama,
+      channelDescription: saluranDeskripsi,
+      importance: Importance.high,
+      priority: Priority.high,
+      styleInformation: BigTextStyleInformation(isi),
+    ),
+    iOS: const DarwinNotificationDetails(),
+    macOS: const DarwinNotificationDetails(),
+  );
+
+  @override
+  Future<void> aturTerjadwal(List<PengingatTerjadwal> daftar) async {
+    await siapkan();
+    if (!_didukung) return;
+    await _plugin.cancelAllPendingNotifications();
+    if (daftar.isEmpty) return;
+    await _mintaIzinJikaPerlu();
+    for (final pengingat in daftar) {
+      await _plugin.zonedSchedule(
+        id: idPengingat(pengingat.id),
+        title: pengingat.judul,
+        body: pengingat.isi,
+        scheduledDate: tz.TZDateTime.from(pengingat.waktu, tz.UTC),
+        notificationDetails: _detail(pengingat.isi),
+        // Waktu tidak perlu presisi menit, jadi tidak meminta izin alarm tepat.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    }
   }
 }

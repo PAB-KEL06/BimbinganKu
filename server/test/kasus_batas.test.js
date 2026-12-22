@@ -33,11 +33,11 @@ describe('SCRUM-17 perpindahan status', () => {
     disetujui: { dosen: 'Dosen Contoh A' },
     ditolak: { dosen: 'Dosen Contoh A', alasanTolak: 'Penuh' },
     selesai: { dosen: 'Dosen Contoh A', catatan: 'Baik' },
-    dibatalkan: { nim: '0000000000' },
+    dibatalkan: { nim: '0000000000', alasanBatal: 'Sakit' },
   };
   for (const [tujuan, asalSah] of Object.entries(sah)) {
     for (const asal of ['diajukan', 'disetujui', 'ditolak', 'dibatalkan', 'selesai']) {
-      const kode = asal === asalSah ? 200 : 400;
+      const kode = asal === asalSah || (tujuan === 'dibatalkan' && asal === 'disetujui') ? 200 : 400;
       test(`${asal} menjadi ${tujuan} merespons ${kode}`, async () => {
         uji.db.prepare('UPDATE bimbingan SET status = ?').run(asal);
         const [status] = await kirim('PATCH', '/api/bimbingan/1', { status: tujuan, ...badan[tujuan] });

@@ -8,6 +8,7 @@ import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
+import 'package:bimbingan_ku/ui/beranda/semua_tindak_lanjut.dart';
 import 'package:bimbingan_ku/ui/catatan/catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/detail/detail_bimbingan.dart';
 import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
@@ -137,6 +138,7 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
                     jadwalAktif: aktif.length,
                     tindakLanjut: tertunda.length,
                     tampilkanKartu: !memuatPertama && tampilkanIsi,
+                    onTindakLanjut: () => _bukaLayar(const LayarSemuaTindakLanjut()),
                   ),
                   const SizedBox(height: Ruang.kartu),
                   if (memuatPertama)

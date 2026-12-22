@@ -38,6 +38,40 @@ String _dataContoh() => jsonEncode({
 });
 
 void main() {
+  testWidgets('SCRUM-31 daftar kosong dan filter kosong tetap bisa ditarik untuk memuat ulang', (
+    tester,
+  ) async {
+    _ukuranLayar(tester);
+    var data = '{"data": []}';
+    final store = _storeApi(MockClient((_) async => http.Response(data, 200)));
+    await tester.pumpWidget(_bungkus(store));
+    await tester.pumpAndSettle();
+
+    final contoh = [for (final b in buatBimbinganContoh()) b.toJson()];
+    data = jsonEncode({
+      'data': [
+        for (final b in contoh)
+          if (b['status'] == 'disetujui') b,
+      ],
+    });
+    await tester.drag(find.text('Belum ada permintaan bimbingan.'), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada permintaan pada filter Diajukan.'), findsOneWidget);
+
+    data = 'rusak';
+    await store.muatPermintaanDosen();
+    await tester.pumpAndSettle();
+    expect(find.text('Coba lagi'), findsOneWidget);
+
+    data = jsonEncode({'data': contoh});
+    await tester.drag(
+      find.text('Tidak ada permintaan pada filter Diajukan.'),
+      const Offset(0, 400),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Review Bab 3 Metodologi Penelitian'), findsOneWidget);
+  });
+
   testWidgets('SCRUM-31 filter awal Diajukan menampilkan hanya permintaan diajukan', (
     tester,
   ) async {
