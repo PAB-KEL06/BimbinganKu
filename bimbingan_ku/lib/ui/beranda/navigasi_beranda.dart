@@ -3,6 +3,7 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
+import 'package:bimbingan_ku/ui/riwayat/logbook.dart';
 import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -121,6 +122,7 @@ class NavigasiBeranda extends StatelessWidget {
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(border: Border.all(color: garisAplikasi(tema))),
             child: BottomNavigationBar(
+              type: BottomNavigationBarType.fixed,
               elevation: 0,
               backgroundColor: latarBeranda(tema),
               currentIndex: indeksAktif,
@@ -132,6 +134,7 @@ class NavigasiBeranda extends StatelessWidget {
               items: const [
                 BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Beranda'),
                 BottomNavigationBarItem(icon: Icon(Icons.grid_view_rounded), label: 'Riwayat'),
+                BottomNavigationBarItem(icon: Icon(Icons.menu_book_outlined), label: 'Logbook'),
                 BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded), label: 'Profil'),
               ],
               onTap: !aktif
@@ -144,6 +147,10 @@ class NavigasiBeranda extends StatelessWidget {
                             case 1:
                               _bukaDaftarBimbingan(context);
                             case 2:
+                              Navigator.of(
+                                context,
+                              ).push(MaterialPageRoute<void>(builder: (_) => const LayarLogbook()));
+                            case 3:
                               final store = context.read<BimbinganStore>();
                               _bukaPanel(context, 'Profil Mahasiswa', [
                                 ListTile(

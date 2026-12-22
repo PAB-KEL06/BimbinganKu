@@ -99,6 +99,29 @@ TextStyle? labelNavigasi(ThemeData tema, {required bool aktif}) => aktif
     ? tema.textTheme.labelSmall
     : tema.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w400);
 
+/// Chip filter: terpilih memakai merah merek, sesuai desain 04.
+ChipThemeData _temaChip(ColorScheme skema, {required bool gelap}) {
+  // Di Figma teks terpilih #E4002B; di atas latar merah muda dipakai merahTua agar lolos 4,5:1.
+  final teksTerpilih = gelap ? skema.onPrimaryContainer : Warna.merahTua;
+  return ChipThemeData(
+    showCheckmark: false,
+    selectedColor: gelap ? skema.primaryContainer : Warna.ditolakLatar,
+    labelStyle: Tipografi.teks.labelLarge?.copyWith(
+      color: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? teksTerpilih : skema.onSurfaceVariant,
+      ),
+    ),
+    side: WidgetStateBorderSide.resolveWith(
+      (s) => BorderSide(
+        color: s.contains(WidgetState.selected)
+            ? (gelap ? teksTerpilih : skema.primary)
+            : (gelap ? skema.outlineVariant : Warna.garis),
+      ),
+    ),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.sudut)),
+  );
+}
+
 /// Tema terpusat yang dipasang di `MaterialApp` (light dan dark).
 ThemeData buatTema(Brightness kecerahan) {
   final gelap = kecerahan == Brightness.dark;
@@ -115,6 +138,7 @@ ThemeData buatTema(Brightness kecerahan) {
     colorScheme: skema,
     textTheme: Tipografi.teks,
     scaffoldBackgroundColor: skema.surface,
+    chipTheme: _temaChip(skema, gelap: gelap),
     inputDecorationTheme: const InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(Ruang.sudut))),
     ),

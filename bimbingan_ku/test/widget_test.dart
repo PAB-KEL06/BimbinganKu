@@ -236,7 +236,7 @@ void main() {
 
         expect(
           tester.widget<BottomNavigationBar>(find.byType(BottomNavigationBar)).items.length,
-          3,
+          4,
         );
       },
     );

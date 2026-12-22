@@ -6,6 +6,7 @@ import 'package:bimbingan_ku/ui/dosen/beranda_dosen.dart';
 import 'package:bimbingan_ku/ui/dosen/kelola_slot_bimbingan.dart';
 import 'package:bimbingan_ku/ui/dosen/riwayat_bimbingan_dosen.dart';
 import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
+import 'package:bimbingan_ku/ui/riwayat/logbook.dart';
 import 'package:bimbingan_ku/ui/riwayat/riwayat_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -100,11 +101,8 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
         onPengajuanTerkirim: _kembaliKeBerandaSetelahPengajuan,
       ),
     ),
-    _TabNavigasi(
-      label: 'Profil',
-      ikon: Icons.person_outline_rounded,
-      halaman: LayarProfil(),
-    ),
+    const _TabNavigasi(label: 'Logbook', ikon: Icons.menu_book_outlined, halaman: LayarLogbook()),
+    _TabNavigasi(label: 'Profil', ikon: Icons.person_outline_rounded, halaman: LayarProfil()),
   ];
 
   List<_TabNavigasi> _tabDosen() => [
@@ -123,11 +121,7 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       ikon: Icons.grid_view_rounded,
       halaman: LayarRiwayatBimbinganDosen(),
     ),
-    _TabNavigasi(
-      label: 'Profil',
-      ikon: Icons.person_outline_rounded,
-      halaman: LayarProfil(),
-    ),
+    _TabNavigasi(label: 'Profil', ikon: Icons.person_outline_rounded, halaman: LayarProfil()),
   ];
 }
 
