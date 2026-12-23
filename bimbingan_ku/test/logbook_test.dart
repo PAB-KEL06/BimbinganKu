@@ -78,6 +78,18 @@ void main() {
     expect(teksPdf('10.00–11.00 • “ok” ‘ya’ … é 😀'), '10.00-11.00 - "ok" \'ya\' ... é ?');
   });
 
+  test('SCRUM-xxx identitas PDF logbook memuat total bimbingan selesai', () {
+    final baris = identitasLogbook(
+      nama: 'Mahasiswa Contoh',
+      nim: '0000000000',
+      sesi: [_b(1, StatusBimbingan.selesai), _b(2, StatusBimbingan.selesai)],
+      dosenPerSlot: {1: 'Dosen Contoh A'},
+      dicetak: DateTime(2026, 12, 22),
+    );
+    expect(baris, contains('Total bimbingan: 2 kali'));
+    expect(baris, contains('Dosen pembimbing: Dosen Contoh A'));
+  });
+
   test('SCRUM-41 banyak sesi dan catatan sangat panjang berlanjut ke halaman berikutnya', () async {
     final sesi = [
       for (var i = 1; i <= 40; i++)

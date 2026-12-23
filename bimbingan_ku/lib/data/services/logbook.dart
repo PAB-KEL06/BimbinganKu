@@ -31,6 +31,27 @@ const _kolom = [
   ('Paraf dosen', 66.0),
 ];
 
+/// Baris identitas di atas tabel logbook, termasuk total sesi selesai.
+List<String> identitasLogbook({
+  required String nama,
+  required String nim,
+  required List<Bimbingan> sesi,
+  required Map<int, String> dosenPerSlot,
+  required DateTime dicetak,
+}) {
+  final dosen = {for (final b in sesi) ?dosenPerSlot[b.slotId]};
+  return [
+    for (final (label, isi) in [
+      ('Nama', nama),
+      ('NIM', nim),
+      ('Dosen pembimbing', dosen.isEmpty ? '-' : dosen.join(', ')),
+      ('Total bimbingan', '${sesi.length} kali'),
+      ('Dicetak', formatTanggal(dicetak.toIso8601String().substring(0, 10))),
+    ])
+      '$label: $isi',
+  ];
+}
+
 /// Logbook PDF: identitas, lalu tabel sesi dengan kepala tabel di tiap halaman.
 pw.Document susunLogbook({
   required String nama,
@@ -74,7 +95,6 @@ pw.Document susunLogbook({
     ];
   }
 
-  final dosen = {for (final b in sesi) ?dosenPerSlot[b.slotId]};
   return dokumen..addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,
@@ -91,13 +111,14 @@ pw.Document susunLogbook({
           style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 6),
-        for (final (label, isi) in [
-          ('Nama', nama),
-          ('NIM', nim),
-          ('Dosen pembimbing', dosen.isEmpty ? '-' : dosen.join(', ')),
-          ('Dicetak', formatTanggal(dicetak.toIso8601String().substring(0, 10))),
-        ])
-          pw.Text(teksPdf('$label: $isi'), style: gaya),
+        for (final teks in identitasLogbook(
+          nama: nama,
+          nim: nim,
+          sesi: sesi,
+          dosenPerSlot: dosenPerSlot,
+          dicetak: dicetak,
+        ))
+          pw.Text(teksPdf(teks), style: gaya),
         pw.SizedBox(height: 10),
         pw.Table(
           border: pw.TableBorder.all(width: 0.5),
