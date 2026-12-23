@@ -128,6 +128,29 @@ void main() {
     expect(find.widgetWithText(FilledButton, 'Setuju'), findsOneWidget);
   });
 
+  testWidgets('SCRUM-32 galat server hilang saat dosen mengubah alasan penolakan', (tester) async {
+    _ukuranLayar(tester);
+    final data = buatBimbinganContoh().where((b) => b.id == 105).map((b) => b.toJson()).toList();
+    final client = MockClient((req) async {
+      if (req.method == 'PATCH') {
+        return http.Response(jsonEncode({'error': 'Slot sudah lewat'}), 409);
+      }
+      return http.Response(jsonEncode({'data': data}), 200);
+    });
+    final store = BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
+    await store.muatPermintaanDosen();
+    await tester.pumpWidget(_bungkus(store, 105));
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Setuju'));
+    await tester.pumpAndSettle();
+    expect(find.text('Slot sudah lewat'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Alasan baru');
+    await tester.pump();
+
+    expect(find.text('Slot sudah lewat'), findsNothing);
+  });
+
   testWidgets('SCRUM-32 permintaan tidak ditemukan menampilkan pesan', (tester) async {
     _ukuranLayar(tester);
     await tester.pumpWidget(_bungkus(await _storeContoh(), 999));

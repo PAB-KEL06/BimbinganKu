@@ -159,7 +159,9 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
             errorText: _errorAlasan,
           ),
           onChanged: (_) {
-            if (_errorAlasan != null) setState(() => _errorAlasan = null);
+            if (_errorAlasan != null || _error != null) {
+              setState(() => _errorAlasan = _error = null);
+            }
           },
         ),
         const SizedBox(height: Ruang.l),
