@@ -78,10 +78,10 @@ Future<void> _isiForm(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('tanggal')));
   await tester.pumpAndSettle();
   // Bulan depan, agar jam 09.00 tidak pernah sudah lewat.
-  await tester.tap(find.byTooltip('Next month'));
+  await tester.tap(find.byTooltip('Bulan berikutnya'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('15'));
-  await tester.tap(find.text('OK'));
+  await tester.tap(find.text('OKE'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('jamMulai')), '09.00');
   await tester.enterText(find.byKey(const Key('jamSelesai')), '10.00');
@@ -96,7 +96,7 @@ void main() {
     await _bukaKelolaSlot(tester, server);
     await tester.tap(find.byKey(const Key('tanggal')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('OK'));
+    await tester.tap(find.text('OKE'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('jamMulai')), '00.00');
     await tester.enterText(find.byKey(const Key('jamSelesai')), '23.59');

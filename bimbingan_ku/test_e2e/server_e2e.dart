@@ -58,6 +58,11 @@ Future<void> mulaiServer() async {
     'username': nimDua,
     'nama': 'Mahasiswa Dua',
   });
+  // Tanpa pengajuan seed: slot seed kini jatuh besok, jadi pengajuannya masih aktif dan memblokir mahasiswa seed.
+  seed['bimbingan'] = [];
+  for (final slot in (seed['slot'] as List).cast<Map<String, dynamic>>()) {
+    slot['terisi'] = 0;
+  }
   File('${_kerja.path}/data/seed.json').writeAsStringSync(jsonEncode(seed));
 
   final soket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);

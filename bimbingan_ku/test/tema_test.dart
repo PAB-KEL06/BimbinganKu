@@ -1,3 +1,4 @@
+import 'package:bimbingan_ku/app/aplikasi.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
@@ -94,5 +95,22 @@ void main() {
     final sapaan = tester.widget<Text>(find.text('Halo, Uji! 👋'));
     expect(sapaan.style?.fontSize, tema.textTheme.titleLarge?.fontSize);
     expect(sapaan.style?.fontWeight, FontWeight.w800);
+  });
+
+  testWidgets('Aplikasi memakai lokalisasi Indonesia untuk dialog bawaan', (tester) async {
+    late MaterialLocalizations teks;
+    await tester.pumpWidget(
+      AplikasiBimbinganKu(
+        home: Builder(
+          builder: (context) {
+            teks = MaterialLocalizations.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+
+    expect(teks.cancelButtonLabel, 'Batal');
+    expect(teks.formatFullDate(DateTime(2026, 12, 28)), 'Senin, 28 Desember 2026');
   });
 }

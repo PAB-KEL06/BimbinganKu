@@ -86,7 +86,7 @@ void main() {
 
     await tester.tap(find.text('Butir lama'));
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Kembali'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Tindak lanjut belum selesai, 1'), findsOneWidget);
     semantik.dispose();

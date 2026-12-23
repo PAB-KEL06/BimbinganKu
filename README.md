@@ -137,8 +137,9 @@ Database `server/data/bimbingan.db` dibuat saat server pertama berjalan dan tida
 
 ### 2. Buka slot bimbingan
 
-Slot dari seed bertanggal 14 sampai 16 Desember 2026, jadi sudah lewat dan form ajukan kosong. Buka slot baru dengan akun dosen,
-lewat aplikasi (menu Slot Saya) atau PowerShell berikut dengan server yang sedang berjalan:
+Saat database dibuat, tanggal slot seed digeser: slot paling awal jatuh besok, dua lainnya menyusul. Database lama masih berisi
+tanggal seed asli (14 sampai 16 Desember 2026) yang sudah lewat, jadi form ajukan kosong; hapus `bimbingan.db` untuk membuatnya ulang.
+Untuk menambah slot dengan akun dosen, pakai aplikasi (menu Slot Saya) atau PowerShell berikut dengan server yang sedang berjalan:
 
 ```powershell
 $h = @{ 'Content-Type' = 'application/json' }

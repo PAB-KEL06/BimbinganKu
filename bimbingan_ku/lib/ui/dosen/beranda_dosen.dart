@@ -42,16 +42,20 @@ class _BerandaDosenState extends State<BerandaDosen> {
             Navigator.of(rute).pop();
             widget.onKelolaSlot();
           },
-          onBuka: (b) => Navigator.of(rute).push(
-            MaterialPageRoute<void>(
-              builder: (detail) => LayarDetailPermintaan(
-                id: b.id,
-                onIsiCatatan: (id) => Navigator.of(
-                  detail,
-                ).push(MaterialPageRoute<void>(builder: (_) => LayarInputCatatanBimbingan(id: id))),
-              ),
-            ),
-          ),
+          onBuka: (b) => _bukaDetail(Navigator.of(rute), b),
+        ),
+      ),
+    );
+  }
+
+  void _bukaDetail(NavigatorState navigator, Bimbingan b) {
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (detail) => LayarDetailPermintaan(
+          id: b.id,
+          onIsiCatatan: (id) => Navigator.of(
+            detail,
+          ).push(MaterialPageRoute<void>(builder: (_) => LayarInputCatatanBimbingan(id: id))),
         ),
       ),
     );
@@ -196,8 +200,18 @@ class _BerandaDosenState extends State<BerandaDosen> {
                     for (final item in permintaan.take(2))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: _KartuPermintaan(bimbingan: item),
+                        child: _KartuPermintaan(
+                          bimbingan: item,
+                          onTap: () => _bukaDetail(Navigator.of(context), item),
+                        ),
                       ),
+                  if (!_tampilkanSlot && permintaan.isNotEmpty)
+                    Text(
+                      'Ketuk permintaan untuk melihat detail dan memberi keputusan.',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   if (!_tampilkanSlot)
                     Align(
                       alignment: Alignment.centerLeft,
@@ -235,9 +249,10 @@ int permintaanTerbaru(Bimbingan a, Bimbingan b) {
 }
 
 class _KartuPermintaan extends StatelessWidget {
-  const _KartuPermintaan({required this.bimbingan});
+  const _KartuPermintaan({required this.bimbingan, required this.onTap});
 
   final Bimbingan bimbingan;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -245,29 +260,33 @@ class _KartuPermintaan extends StatelessWidget {
     final jadwal = bimbingan.slot;
     return Card.outlined(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       color: panelBeranda(tema),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: tema.colorScheme.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
-          children: [
-            Text(
-              '${bimbingan.topik} • ${bimbingan.mahasiswa}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              formatJadwal(jadwal.tanggal, jadwal.jamMulai, null, tampilkanTahun: false),
-              style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-            ),
-            ChipStatusBimbingan(status: bimbingan.status),
-          ],
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text(
+                '${bimbingan.topik} • ${bimbingan.mahasiswa}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                formatJadwal(jadwal.tanggal, jadwal.jamMulai, null, tampilkanTahun: false),
+                style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+              ),
+              ChipStatusBimbingan(status: bimbingan.status),
+            ],
+          ),
         ),
       ),
     );
