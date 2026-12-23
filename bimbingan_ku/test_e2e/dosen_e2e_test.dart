@@ -115,7 +115,7 @@ void main() {
     expect(selesai['catatan'], 'Bab 3 perlu revisi');
 
     // Tolak tanpa alasan ditahan di layar; dengan alasan tersimpan di server.
-    await tester.tap(find.byTooltip('Back').last);
+    await tester.tap(find.byTooltip('Kembali').last);
     await tester.pumpAndSettle();
     await tunggu(tester, find.textContaining('Topik Tolak'));
     await tester.tap(find.textContaining('Topik Tolak').last);

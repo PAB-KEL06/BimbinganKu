@@ -43,6 +43,29 @@ void main() {
     expect(find.textContaining('Data beranda mahasiswa'), findsNothing);
   });
 
+  testWidgets('SCRUM-31 mengetuk kartu permintaan di Beranda membuka Detail Permintaan', (
+    tester,
+  ) async {
+    _ukuranPonsel(tester);
+    final klien = _klienDosen((_) async {
+      return _respons([
+        _permintaan(1, dibuat: '2099-12-14T09:00:00Z', topik: 'Rancangan pengujian'),
+      ]);
+    });
+    await tester.pumpWidget(BimbinganKuApp(client: klien, peranAwal: PeranPengguna.dosen));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Ketuk permintaan untuk melihat detail dan memberi keputusan.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Rancangan pengujian • Mahasiswa 1'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail Permintaan'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Setuju'), findsOneWidget);
+  });
+
   testWidgets('SCRUM-31 Lihat semua permintaan membuka layar 09 dengan permintaan diajukan', (
     tester,
   ) async {

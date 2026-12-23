@@ -45,14 +45,17 @@ CREATE TABLE IF NOT EXISTS sesi (
 CREATE UNIQUE INDEX IF NOT EXISTS pengguna_nama_dosen ON pengguna (nama) WHERE peran = 'dosen';
 `;
 
-/** Membuka basis data, membuat tabel, dan mengisi data awal jika tabel slot masih kosong. */
-export function bukaPenyimpanan(jalur, { seed }) {
+/**
+ * Membuka basis data, membuat tabel, dan mengisi data awal jika tabel slot masih kosong.
+ * Dengan [hariIni], tanggal slot seed digeser agar slot paling awal jatuh besok (WIB).
+ */
+export function bukaPenyimpanan(jalur, { seed, hariIni }) {
   const db = new DatabaseSync(jalur);
   db.exec('PRAGMA foreign_keys = ON');
   tolakDosenKembar(db);
   db.exec(skema);
   tambahKolomBatal(db);
-  if (!db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed);
+  if (!db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed, hariIni);
   return db;
 }
 
@@ -91,8 +94,17 @@ export function transaksi(db, kerja) {
   }
 }
 
-function isiSeed(db, seed) {
+const HARI_MS = 86_400_000;
+
+function geserSlot(slot, hariIni) {
+  const besok = Date.parse(new Date(hariIni.getTime() + 7 * 3_600_000).toISOString().slice(0, 10)) + HARI_MS;
+  const selisih = besok - Math.min(...slot.map((s) => Date.parse(s.tanggal)));
+  for (const s of slot) s.tanggal = new Date(Date.parse(s.tanggal) + selisih).toISOString().slice(0, 10);
+}
+
+function isiSeed(db, seed, hariIni) {
   const isi = JSON.parse(readFileSync(seed, 'utf8'));
+  if (hariIni) geserSlot(isi.slot, hariIni);
   transaksi(db, () => {
     for (const [tabel, daftar] of Object.entries(isi)) {
       for (const baris of daftar) {
