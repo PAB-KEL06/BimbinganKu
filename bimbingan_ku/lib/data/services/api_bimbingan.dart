@@ -98,6 +98,17 @@ class ApiBimbingan {
     return Bimbingan.fromJson(data as Map<String, dynamic>);
   }
 
+  Future<Bimbingan> ubahPengajuan({
+    required int id,
+    required String nim,
+    required String topik,
+    String? tautanDokumen,
+  }) async {
+    final isi = {'nim': nim, 'topik': topik, 'tautanDokumen': tautanDokumen};
+    final data = await _minta('PATCH', '/api/bimbingan/$id', isi: isi);
+    return Bimbingan.fromJson(data as Map<String, dynamic>);
+  }
+
   Future<Bimbingan> batalkan({required int id, required String nim}) =>
       ubahStatus(id: id, status: StatusBimbingan.dibatalkan, nim: nim);
 

@@ -52,6 +52,16 @@ export function validasiPerubahan(isi) {
   };
 }
 
+/** Mengubah topik dan/atau tautan pengajuan; `nim` pengaju wajib, tautan boleh null untuk menghapus. */
+export function validasiUbahPengajuan(isi) {
+  return {
+    ...wajibDiisi(isi, ['nim', ...(Object.hasOwn(isi, 'topik') ? ['topik'] : [])]),
+    ...(Object.hasOwn(isi, 'tautanDokumen') &&
+      isi.tautanDokumen !== null &&
+      !tautanSah(isi.tautanDokumen) && { tautanDokumen: 'Harus tautan http atau https' }),
+  };
+}
+
 /** Mencentang satu butir; pelakunya `nim` (mahasiswa) dan/atau `dosen`, minimal satu. */
 export function validasiCentang(isi) {
   const pelaku = ['nim', 'dosen'].filter((field) => Object.hasOwn(isi, field));

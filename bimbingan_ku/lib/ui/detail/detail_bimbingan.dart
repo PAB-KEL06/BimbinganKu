@@ -2,6 +2,7 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/detail/dialog_ubah_pengajuan.dart';
 import 'package:bimbingan_ku/ui/detail/isi_detail_bimbingan.dart';
 import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,6 +36,11 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
       if (!berhasil) _errorPembatalan = store.error ?? 'Pengajuan gagal dibatalkan. Coba lagi.';
     });
   }
+
+  Future<void> _ubah(BimbinganStore store, Bimbingan bimbingan) => showDialog<bool>(
+    context: context,
+    builder: (_) => DialogUbahPengajuan(store: store, bimbingan: bimbingan),
+  );
 
   Future<void> _ajukanUlang(Bimbingan bimbingan, String? dosen) async {
     final navigator = Navigator.of(context);
@@ -115,6 +121,9 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
                           ? null
                           : (alasan) => _batalkan(store, alasan),
                       onAjukanUlang: () => _ajukanUlang(bimbingan, dosen),
+                      onUbah: store.memuat || store.menyimpan
+                          ? null
+                          : () => _ubah(store, bimbingan),
                     ),
                   if (error != null) ...[
                     const SizedBox(height: 8),

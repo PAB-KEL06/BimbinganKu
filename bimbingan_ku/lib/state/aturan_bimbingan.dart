@@ -43,6 +43,16 @@ String? validasiTransisi(
   return null;
 }
 
+/// Pesan galat untuk perubahan topik dan tautan pengajuan, atau null bila sah.
+String? validasiUbahPengajuan({required String topik, String? tautanDokumen}) {
+  if (topik.trim().isEmpty) return 'Topik bimbingan wajib diisi.';
+  final tautan = tautanDokumen?.trim() ?? '';
+  if (tautan.isEmpty) return null;
+  final uri = Uri.tryParse(tautan);
+  final sah = uri != null && (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty;
+  return sah ? null : 'Gunakan tautan http atau https.';
+}
+
 bool lebihAwal(JadwalBimbingan a, int idA, JadwalBimbingan b, int idB) {
   final cmpTanggal = a.tanggal.compareTo(b.tanggal);
   if (cmpTanggal != 0) return cmpTanggal < 0;
@@ -82,14 +92,17 @@ Bimbingan salinBimbingan(
   String? catatan,
   List<TindakLanjut>? tindakLanjut,
   Kesiapan? kesiapan,
+  String? topik,
+  String? tautanDokumen,
+  bool kosongkanTautan = false,
 }) => Bimbingan(
   id: b.id,
   slotId: b.slotId,
   slot: b.slot,
   mahasiswa: b.mahasiswa,
   nim: b.nim,
-  topik: b.topik,
-  tautanDokumen: b.tautanDokumen,
+  topik: topik ?? b.topik,
+  tautanDokumen: kosongkanTautan ? null : (tautanDokumen ?? b.tautanDokumen),
   status: status ?? b.status,
   alasanTolak: alasanTolak ?? b.alasanTolak,
   alasanBatal: alasanBatal ?? b.alasanBatal,

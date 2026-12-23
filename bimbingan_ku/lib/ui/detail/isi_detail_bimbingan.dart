@@ -15,6 +15,7 @@ class IsiDetailBimbingan extends StatelessWidget {
     required this.onBatalkan,
     required this.onBatalDisetujui,
     required this.onAjukanUlang,
+    this.onUbah,
   });
 
   final Bimbingan bimbingan;
@@ -23,6 +24,7 @@ class IsiDetailBimbingan extends StatelessWidget {
   final VoidCallback? onBatalkan;
   final ValueChanged<String>? onBatalDisetujui;
   final VoidCallback onAjukanUlang;
+  final VoidCallback? onUbah;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +87,16 @@ class IsiDetailBimbingan extends StatelessWidget {
         ),
         if (status == StatusBimbingan.disetujui)
           FormBatalBimbingan(jadwal: jadwal, onBatalkan: onBatalDisetujui),
+        if (status == StatusBimbingan.diajukan && onUbah != null)
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              shape: bentukAksi,
+              textStyle: gayaAksi,
+            ),
+            onPressed: membatalkan ? null : onUbah,
+            child: const Text('Ubah Topik dan Tautan'),
+          ),
         if (status == StatusBimbingan.diajukan)
           OutlinedButton(
             style: OutlinedButton.styleFrom(

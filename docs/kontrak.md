@@ -27,6 +27,8 @@ diajukan --> disetujui --> selesai   (wajib ada catatan)
 Perpindahan lain ditolak server dengan **400**. Pembatalan memakai `PATCH` status `dibatalkan` (bukan DELETE) agar riwayat
 tetap tersimpan. Selama status `diajukan`, hanya mahasiswa pengaju yang dapat membatalkan. Bimbingan `disetujui` dapat dibatalkan mahasiswa pengaju atau dosen pemilik slot sebelum jam mulai (409 `Slot sudah lewat` sesudahnya), dengan `alasanBatal` wajib. Jadwal ulang berarti membatalkan lalu mengajukan slot lain. Hanya dosen pemilik slot yang boleh menyetujui, menolak, dan mencatat.
 
+Mengubah topik atau tautan: `PATCH` dengan `{"nim": "...", "topik": "...", "tautanDokumen": "..." | null}` (salah satu atau keduanya), hanya oleh mahasiswa pengaju dan hanya selama status `diajukan`; status lain dijawab 400. Status, slot, dan field lain tidak berubah.
+
 Menyetujui dan menolak: `PATCH` dengan `{"status": "disetujui" | "ditolak", "dosen": "...", "alasanTolak": "..."}`. Menyetujui slot yang jam mulainya sudah lewat dijawab 409 `Slot sudah lewat`; menolak tetap bisa.
 `dosen` wajib dan harus sama dengan dosen pemilik slot (sementara: token belum mengikat identitas, lihat Bagian 4); `alasanTolak` wajib saat menolak.
 Menyelesaikan: `{"status": "selesai", "dosen": "...", "catatan": "...", "tindakLanjut": ["teks", ...]}`; `catatan` wajib,
@@ -62,7 +64,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `DELETE /api/slot/{id}` | Hapus slot | 204; 409 jika slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi atau sudah lewat (mulai slot dihitung WIB, UTC+7) |
-| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, membatalkan yang disetujui tanpa `alasanBatal`, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot atau bukan mahasiswa pengaju; 409 jika menyetujui atau membatalkan setelah jam mulai |
+| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah topik atau tautan pengajuan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, membatalkan yang disetujui tanpa `alasanBatal`, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot atau bukan mahasiswa pengaju; 409 jika menyetujui atau membatalkan setelah jam mulai |
 
 Semua endpoint `/api/...` selain `POST /api/login` wajib membawa header `Authorization: Bearer <token>` (berlaku 24 jam); tanpa token yang berlaku server menolak dengan **401**.
 Identitas pelaku diambil dari token, bukan dari isi permintaan: field `dosen` atau `nim` yang dikirim harus sama dengan pemilik token, dan peran harus sesuai. Selain itu **403**:
