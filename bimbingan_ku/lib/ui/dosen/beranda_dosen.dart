@@ -73,7 +73,9 @@ class _BerandaDosenState extends State<BerandaDosen> {
     final bimbingan = context.watch<BimbinganStore>();
     final slot = context.watch<SlotStore>();
     final sekarang = DateTime.now();
-    final permintaan = [...bimbingan.permintaanDosen]..sort(permintaanTerbaru);
+    final permintaan = [
+      ...bimbingan.permintaanDosen.where((item) => item.status != StatusBimbingan.dibatalkan),
+    ]..sort(permintaanTerbaru);
     final menunggu = permintaan.where((item) => item.status == StatusBimbingan.diajukan).length;
     final slotSaya =
         slot.daftar

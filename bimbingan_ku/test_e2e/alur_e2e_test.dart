@@ -170,6 +170,8 @@ void main() {
     await tunggu(tester, batalkan);
     await tester.ensureVisible(batalkan);
     await tester.tap(batalkan);
+    await tunggu(tester, find.text('Ya, batalkan'));
+    await tester.tap(find.text('Ya, batalkan'));
     await tunggu(tester, find.text('Dibatalkan'));
 
     final akhir = await _bimbinganMahasiswa(tester, tokenMhs);
