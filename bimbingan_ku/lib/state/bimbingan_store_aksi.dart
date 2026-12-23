@@ -141,6 +141,41 @@ extension AksiBimbinganStore on BimbinganStore {
     return true;
   }
 
+  /// Pengaju mengubah topik dan tautan selama pengajuan masih berstatus diajukan.
+  Future<bool> ubahPengajuan({required int id, required String topik, String? tautanDokumen}) {
+    final target = _cariBimbingan(id);
+    final salah = target == null
+        ? 'Bimbingan tidak ditemukan.'
+        : target.nim != nim
+        ? 'Hanya mahasiswa pengaju yang dapat mengubah pengajuan.'
+        : target.status != StatusBimbingan.diajukan
+        ? 'Hanya pengajuan berstatus diajukan yang dapat diubah.'
+        : validasiUbahPengajuan(topik: topik, tautanDokumen: tautanDokumen);
+    if (target == null || salah != null) {
+      _setError(salah!);
+      return Future.value(false);
+    }
+
+    final topikBersih = topik.trim();
+    final tautan = tautanDokumen?.trim();
+    final tautanBersih = tautan == null || tautan.isEmpty ? null : tautan;
+    final api = _api;
+    if (api != null) {
+      return _kirimKeApi(
+        () => api.ubahPengajuan(id: id, nim: nim, topik: topikBersih, tautanDokumen: tautanBersih),
+      );
+    }
+    _perbaruiDaftarDanSlot(
+      salinBimbingan(
+        target,
+        topik: topikBersih,
+        tautanDokumen: tautanBersih,
+        kosongkanTautan: tautanBersih == null,
+      ),
+    );
+    return Future.value(true);
+  }
+
   /// Pembatalan oleh mahasiswa; [alasan] wajib bila sudah disetujui.
   Future<bool> batalkan(int id, {String? alasan}) {
     final target = _cariBimbingan(id);

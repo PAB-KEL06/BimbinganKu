@@ -8,6 +8,7 @@ import {
   validasiBimbingan,
   validasiCentang,
   validasiPerubahan,
+  validasiUbahPengajuan,
 } from './validasi.js';
 
 // Tanpa saringan `dihapus`: riwayat tetap membawa data slot yang sudah dihapus.
@@ -40,6 +41,9 @@ export function pasangRuteBimbingan(app, db, sekarang) {
     const isi = bacaObjek(req);
     if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
     const centang = Object.hasOwn(isi, 'butir') && !Object.hasOwn(isi, 'status');
+    const ubahIsi =
+      !Object.hasOwn(isi, 'status') && (Object.hasOwn(isi, 'topik') || Object.hasOwn(isi, 'tautanDokumen'));
+    if (ubahIsi) return ubahPengajuan(db, req, res, isi, id);
     return centang ? centangButir(db, req, res, isi, id) : ubahStatus(db, req, res, isi, id, sekarang);
   });
 }
@@ -134,6 +138,29 @@ function ubahStatus(db, req, res, isi, id, sekarang) {
       db.prepare('UPDATE slot SET terisi = 0 WHERE id = ?').run(lama.slotId);
     }
   });
+  return sukses(res, bimbingan(db, cariBimbingan(db, id)));
+}
+
+/** Pengaju mengubah topik atau tautan selama pengajuan belum diputuskan dosen. */
+function ubahPengajuan(db, req, res, isi, id) {
+  const salah = validasiUbahPengajuan(isi);
+  if (Object.keys(salah).length > 0) return gagal(res, 400, 'Perubahan pengajuan tidak valid', salah);
+
+  const lama = cariBimbingan(db, id);
+  if (!lama) return gagal(res, 404, 'Pengajuan tidak ditemukan');
+  if (!sebagaiMahasiswa(req, lama.nim) || !pelakuCocok(isi, lama, ['nim'])) return bukanPihakTerkait(res);
+  if (lama.status !== 'diajukan') {
+    return gagal(res, 400, `Pengajuan berstatus ${lama.status} tidak bisa diubah`);
+  }
+
+  const topik = Object.hasOwn(isi, 'topik') ? isi.topik.trim() : lama.topik;
+  const tautan = Object.hasOwn(isi, 'tautanDokumen') ? isi.tautanDokumen?.trim() || null : lama.tautanDokumen;
+  db.prepare('UPDATE bimbingan SET topik = ?, tautanDokumen = ?, diubah = ? WHERE id = ?').run(
+    topik,
+    tautan,
+    new Date().toISOString(),
+    lama.id,
+  );
   return sukses(res, bimbingan(db, cariBimbingan(db, id)));
 }
 
