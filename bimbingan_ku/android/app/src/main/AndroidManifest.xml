@@ -4,6 +4,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:label="bimbingan_ku"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
