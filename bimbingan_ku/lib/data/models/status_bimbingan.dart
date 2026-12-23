@@ -4,7 +4,8 @@ enum StatusBimbingan {
   disetujui,
   ditolak,
   selesai,
-  dibatalkan;
+  dibatalkan,
+  tidakHadir;
 
   static StatusBimbingan fromJson(Object? nilai) => values.firstWhere(
     (s) => s.name == nilai,
@@ -12,4 +13,8 @@ enum StatusBimbingan {
   );
 
   String toJson() => name;
+
+  /// Teks untuk pengguna, huruf pertama kapital.
+  String get label =>
+      this == tidakHadir ? 'Tidak hadir' : '${name[0].toUpperCase()}${name.substring(1)}';
 }

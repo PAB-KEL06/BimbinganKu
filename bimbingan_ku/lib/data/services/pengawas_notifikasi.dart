@@ -8,10 +8,7 @@ import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Label status yang ramah pengguna (huruf pertama kapital).
-String labelStatusBimbingan(StatusBimbingan status) {
-  final nama = status.name;
-  return '${nama[0].toUpperCase()}${nama.substring(1)}';
-}
+String labelStatusBimbingan(StatusBimbingan status) => status.label;
 
 /// Isi pengingat H-1: jadwal, lokasi, dan ringkasan tindak lanjut belum selesai.
 ///

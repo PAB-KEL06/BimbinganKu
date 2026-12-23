@@ -30,6 +30,7 @@ export const statusAsal = {
   ditolak: 'diajukan',
   selesai: 'disetujui',
   dibatalkan: 'diajukan',
+  tidakHadir: 'disetujui',
 };
 
 const statusSah = (status) => typeof status === 'string' && Object.hasOwn(statusAsal, status);
@@ -41,7 +42,7 @@ export const fieldPelaku = (status, isi) =>
 export function validasiPerubahan(isi) {
   const status = isi.status;
   return {
-    ...(!statusSah(status) && { status: 'Pilih disetujui, ditolak, selesai, atau dibatalkan' }),
+    ...(!statusSah(status) && { status: 'Pilih disetujui, ditolak, selesai, tidakHadir, atau dibatalkan' }),
     ...wajibDiisi(isi, [
       fieldPelaku(status, isi),
       ...(status === 'ditolak' ? ['alasanTolak'] : []),

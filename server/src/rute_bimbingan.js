@@ -110,6 +110,9 @@ function ubahStatus(db, req, res, isi, id, sekarang) {
   if ((status === 'disetujui' || batalDisetujui) && sudahMulai(lama, sekarang)) {
     return gagal(res, 409, 'Slot sudah lewat');
   }
+  if (status === 'tidakHadir' && !sudahMulai(lama, sekarang)) {
+    return gagal(res, 409, 'Slot belum dimulai');
+  }
 
   const tindakLanjut =
     status === 'selesai'

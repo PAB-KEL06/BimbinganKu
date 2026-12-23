@@ -50,6 +50,10 @@ class IsiDetailBimbingan extends StatelessWidget {
         [?bimbingan.keteranganBatal, 'Slot bimbingan sudah dilepas.'].join('\n'),
       ),
       StatusBimbingan.selesai => ('Bimbingan selesai', 'Pertemuan bimbingan telah selesai.'),
+      StatusBimbingan.tidakHadir => (
+        'Tidak hadir',
+        'Anda tercatat tidak hadir pada jadwal ini. Slot tidak dibuka kembali.',
+      ),
     };
     final (aksen, _) = warnaStatus(status.name);
     final gayaAksi = tema.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);

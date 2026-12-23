@@ -19,6 +19,7 @@ Informatif: pengajuan tetap diterima walau ada butir yang belum selesai.
 
 ```text
 diajukan --> disetujui --> selesai   (wajib ada catatan)
+    |            +----> tidakHadir   (dosen pemilik slot, sesudah jam mulai)
     |            +----> dibatalkan   (mahasiswa pengaju atau dosen pemilik slot; wajib alasanBatal)
     |-------> ditolak                (wajib ada alasanTolak)
     +-------> dibatalkan             (hanya oleh mahasiswa pengaju)
@@ -34,7 +35,8 @@ Menyelesaikan: `{"status": "selesai", "dosen": "...", "catatan": "...", "tindakL
 Mencentang: `{"nim": "...", "butir": 0, "selesai": true}` (tanpa `status`); `butir` adalah nomor urut mulai 0, hanya untuk bimbingan
 berstatus `selesai`. Pelaku boleh mahasiswa pengaju (`nim`) atau dosen pemilik slot (`dosen`); field yang dikirim harus cocok, jika tidak 403.
 Membatalkan: `{"status": "dibatalkan", "nim": "...", "alasanBatal": "..."}` oleh mahasiswa, atau `"dosen"` sebagai pengganti `nim` oleh dosen; `alasanBatal` hanya wajib dan disimpan untuk bimbingan `disetujui`.
-Pengajuan yang ditolak atau dibatalkan membuat slotnya terbuka lagi (`terisi` = false); yang selesai tetap terisi.
+Menandai tidak hadir: `{"status": "tidakHadir", "dosen": "..."}`, hanya dari `disetujui` dan hanya oleh dosen pemilik slot; sebelum jam mulai dijawab 409 `Slot belum dimulai`. Tanpa alasan atau catatan, dan tidak bisa dikembalikan.
+Pengajuan yang ditolak atau dibatalkan membuat slotnya terbuka lagi (`terisi` = false); yang selesai atau tidak hadir tetap terisi. Bimbingan `tidakHadir` tidak masuk Logbook dan tidak dihitung sebagai pengajuan aktif.
 
 ## 3. Format respons
 
@@ -62,12 +64,12 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `DELETE /api/slot/{id}` | Hapus slot | 204; 409 jika slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi atau sudah lewat (mulai slot dihitung WIB, UTC+7) |
-| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, membatalkan yang disetujui tanpa `alasanBatal`, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot atau bukan mahasiswa pengaju; 409 jika menyetujui atau membatalkan setelah jam mulai |
+| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, tandai tidak hadir, atau batalkan; ubah alasan, catatan, centang tindak lanjut | 400 jika status tidak sah, menolak tanpa alasan, membatalkan yang disetujui tanpa `alasanBatal`, atau menyelesaikan tanpa catatan; 403 jika bukan dosen pemilik slot atau bukan mahasiswa pengaju; 409 jika menyetujui atau membatalkan setelah jam mulai, atau menandai tidak hadir sebelum jam mulai |
 
 Semua endpoint `/api/...` selain `POST /api/login` wajib membawa header `Authorization: Bearer <token>` (berlaku 24 jam); tanpa token yang berlaku server menolak dengan **401**.
 Identitas pelaku diambil dari token, bukan dari isi permintaan: field `dosen` atau `nim` yang dikirim harus sama dengan pemilik token, dan peran harus sesuai. Selain itu **403**:
 - mengajukan bimbingan hanya oleh mahasiswa dengan `nim` miliknya;
-- setujui, tolak, dan selesaikan hanya oleh dosen pemilik slot; batalkan oleh mahasiswa pengaju, atau oleh dosen pemilik slot bila sudah `disetujui`;
+- setujui, tolak, selesaikan, dan tandai tidak hadir hanya oleh dosen pemilik slot; batalkan oleh mahasiswa pengaju, atau oleh dosen pemilik slot bila sudah `disetujui`;
 - membuka, mengubah, dan menghapus slot hanya oleh dosen pemilik slot (field `dosen` slot = nama dosen pada token);
 - `GET /api/bimbingan` hanya memuat bimbingan milik pemanggil: mahasiswa menurut `nim`, dosen menurut nama pemilik slot.
 

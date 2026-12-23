@@ -33,6 +33,24 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
     super.dispose();
   }
 
+  Future<void> _konfirmasiTidakHadir(BimbinganStore store) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (konteks) => AlertDialog(
+        title: const Text('Tandai tidak hadir?'),
+        content: const Text('Status tidak bisa dikembalikan dan slot tidak dibuka kembali.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(konteks, false), child: const Text('Kembali')),
+          FilledButton(
+            onPressed: () => Navigator.pop(konteks, true),
+            child: const Text('Ya, tidak hadir'),
+          ),
+        ],
+      ),
+    );
+    if (yakin == true && mounted) await _putuskan(store, StatusBimbingan.tidakHadir);
+  }
+
   Future<void> _putuskan(
     BimbinganStore store,
     StatusBimbingan status, {
@@ -112,6 +130,10 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
       StatusBimbingan.disetujui => ('Bimbingan disetujui', 'Mahasiswa sudah diberi tahu.'),
       StatusBimbingan.ditolak => ('Pengajuan ditolak', 'Alasan: ${b.alasanTolak ?? '-'}'),
       StatusBimbingan.selesai => ('Bimbingan selesai', b.catatan ?? 'Catatan belum diisi.'),
+      StatusBimbingan.tidakHadir => (
+        'Mahasiswa tidak hadir',
+        'Mahasiswa tercatat tidak hadir pada jadwal ini.',
+      ),
       StatusBimbingan.dibatalkan => (
         'Pengajuan dibatalkan',
         [
@@ -199,6 +221,14 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
             onPressed: widget.onIsiCatatan == null ? null : () => widget.onIsiCatatan!(b.id),
             child: const Text('Isi Catatan Bimbingan'),
           ),
+          if (store.sudahMulai(b)) ...[
+            const SizedBox(height: Ruang.l),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: tinggi, shape: bentuk),
+              onPressed: aktif ? () => _konfirmasiTidakHadir(store) : null,
+              child: const Text('Tandai tidak hadir'),
+            ),
+          ],
           const SizedBox(height: Ruang.l),
           FormBatalBimbingan(
             jadwal: jadwal,

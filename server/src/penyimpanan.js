@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS bimbingan (
   topik TEXT NOT NULL,
   tautanDokumen TEXT,
   status TEXT NOT NULL DEFAULT 'diajukan'
-    CHECK (status IN ('diajukan', 'disetujui', 'ditolak', 'dibatalkan', 'selesai')),
+    CHECK (status IN ('diajukan', 'disetujui', 'ditolak', 'dibatalkan', 'selesai', 'tidakHadir')),
   alasanTolak TEXT,
   alasanBatal TEXT,
   dibatalkanOleh TEXT, -- 'mahasiswa' atau 'dosen'
@@ -50,10 +50,29 @@ export function bukaPenyimpanan(jalur, { seed }) {
   const db = new DatabaseSync(jalur);
   db.exec('PRAGMA foreign_keys = ON');
   tolakDosenKembar(db);
+  bangunUlangBimbingan(db);
   db.exec(skema);
   tambahKolomBatal(db);
   if (!db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed);
   return db;
+}
+
+/** CHECK status database lama tidak memuat tidakHadir dan SQLite tidak bisa mengubah CHECK, jadi tabel dibangun ulang. */
+function bangunUlangBimbingan(db) {
+  const tabel = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'bimbingan'").get();
+  if (!tabel || tabel.sql.includes('tidakHadir')) return;
+  const kolomLama = new Set(db.prepare('PRAGMA table_info(bimbingan)').all().map((k) => k.name));
+  transaksi(db, () => {
+    db.exec('ALTER TABLE bimbingan RENAME TO bimbingan_lama');
+    db.exec(skema);
+    const kolom = db
+      .prepare('PRAGMA table_info(bimbingan)')
+      .all()
+      .map((k) => k.name)
+      .filter((nama) => kolomLama.has(nama))
+      .join(', ');
+    db.exec(`INSERT INTO bimbingan (${kolom}) SELECT ${kolom} FROM bimbingan_lama; DROP TABLE bimbingan_lama`);
+  });
 }
 
 /** Database yang dibuat sebelum fitur pembatalan belum punya kolomnya; data lama tetap utuh. */

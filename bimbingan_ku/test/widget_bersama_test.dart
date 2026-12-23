@@ -72,8 +72,7 @@ void main() {
           ),
         );
 
-        final label = '${status.name[0].toUpperCase()}${status.name.substring(1)}';
-        expect(find.text(label), findsOneWidget);
+        expect(find.text(status.label), findsOneWidget);
 
         final chip = find.byType(ChipStatusBimbingan);
         final box = tester.widget<DecoratedBox>(

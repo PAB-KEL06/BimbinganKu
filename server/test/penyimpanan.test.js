@@ -99,3 +99,29 @@ test('SCRUM-14 database lama mendapat kolom pembatalan tanpa kehilangan data', (
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test('SCRUM-xxx database lama tanpa status tidakHadir dibangun ulang tanpa kehilangan data', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'bimbingan'));
+  try {
+    const jalur = join(folder, 'uji.db');
+    const lama = bukaPenyimpanan(jalur, { seed });
+    const sebelum = lama.prepare('SELECT * FROM bimbingan').all();
+    const sqlLama = lama.prepare("SELECT sql FROM sqlite_master WHERE name = 'bimbingan'").get().sql;
+    // Bentuk tabel sebelum status baru: daftar CHECK tanpa tidakHadir.
+    lama.exec('ALTER TABLE bimbingan RENAME TO bimbingan_x');
+    lama.exec(sqlLama.replace(", 'tidakHadir'", ''));
+    lama.exec('INSERT INTO bimbingan SELECT * FROM bimbingan_x; DROP TABLE bimbingan_x');
+    assert.doesNotMatch(lama.prepare("SELECT sql FROM sqlite_master WHERE name = 'bimbingan'").get().sql, /tidakHadir/);
+    lama.close();
+    const baru = bukaPenyimpanan(jalur, { seed });
+    try {
+      assert.deepEqual(baru.prepare('SELECT * FROM bimbingan').all(), sebelum);
+      baru.prepare("UPDATE bimbingan SET status = 'tidakHadir'").run();
+      assert.equal(baru.prepare('SELECT status FROM bimbingan').get().status, 'tidakHadir');
+    } finally {
+      baru.close();
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});

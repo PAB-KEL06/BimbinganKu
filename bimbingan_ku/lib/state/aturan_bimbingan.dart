@@ -9,7 +9,8 @@ import 'package:bimbingan_ku/data/models/tindak_lanjut.dart';
 bool menempatiSlot(StatusBimbingan status) =>
     status == StatusBimbingan.diajukan ||
     status == StatusBimbingan.disetujui ||
-    status == StatusBimbingan.selesai;
+    status == StatusBimbingan.selesai ||
+    status == StatusBimbingan.tidakHadir;
 
 String? validasiTransisi(
   StatusBimbingan dari,
@@ -24,6 +25,7 @@ String? validasiTransisi(
     (StatusBimbingan.diajukan, StatusBimbingan.dibatalkan) => true,
     (StatusBimbingan.disetujui, StatusBimbingan.selesai) => true,
     (StatusBimbingan.disetujui, StatusBimbingan.dibatalkan) => true,
+    (StatusBimbingan.disetujui, StatusBimbingan.tidakHadir) => true,
     _ => false,
   };
   if (!sah) {

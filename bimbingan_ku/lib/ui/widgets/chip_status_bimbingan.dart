@@ -10,14 +10,13 @@ class ChipStatusBimbingan extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nama = status.name;
     final (teks, latar) = warnaStatusBimbingan(status);
     return DecoratedBox(
       decoration: BoxDecoration(color: latar, borderRadius: BorderRadius.circular(Ruang.sudutChip)),
       child: Padding(
         padding: Ruang.isiChip,
         child: Text(
-          '${nama[0].toUpperCase()}${nama.substring(1)}',
+          status.label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(color: teks),
         ),
       ),

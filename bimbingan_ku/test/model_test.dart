@@ -43,13 +43,14 @@ Map<String, Object?> bimbinganJson() => {
 
 void main() {
   group('SCRUM-18 StatusBimbingan', () {
-    test('lima status, nama sama dengan nilai di server', () {
+    test('enam status, nama sama dengan nilai di server', () {
       expect(StatusBimbingan.values.map((s) => s.name), [
         'diajukan',
         'disetujui',
         'ditolak',
         'selesai',
         'dibatalkan',
+        'tidakHadir',
       ]);
     });
 

@@ -93,6 +93,11 @@ extension AksiBimbinganStore on BimbinganStore {
       return false;
     }
 
+    if (status == StatusBimbingan.tidakHadir && !sudahMulai(target)) {
+      _setError('Bimbingan belum dimulai.');
+      return false;
+    }
+
     final validasi = validasiTransisi(
       target.status,
       status,
@@ -140,6 +145,9 @@ extension AksiBimbinganStore on BimbinganStore {
     _perbaruiDaftarDanSlot(diperbarui);
     return true;
   }
+
+  /// Benar bila jam mulai slot [b] sudah lewat menurut jam store.
+  bool sudahMulai(Bimbingan b) => !waktuMulai(b.slot.tanggal, b.slot.jamMulai).isAfter(_sekarang());
 
   /// Pembatalan oleh mahasiswa; [alasan] wajib bila sudah disetujui.
   Future<bool> batalkan(int id, {String? alasan}) {

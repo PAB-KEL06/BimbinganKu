@@ -81,6 +81,7 @@ class Tipografi {
   'ditolak' => (Warna.ditolakTeks, Warna.ditolakLatar),
   'dibatalkan' => (Warna.dibatalkanTeks, Warna.dibatalkanLatar),
   'selesai' => (Warna.selesaiTeks, Warna.selesaiLatar),
+  'tidakHadir' => (Warna.ditolakTeks, Warna.ditolakLatar),
   _ => (Warna.selesaiTeks, Warna.selesaiLatar),
 };
 

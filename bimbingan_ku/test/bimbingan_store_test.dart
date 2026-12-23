@@ -16,7 +16,7 @@ void main() {
     expect(store.memuat, isFalse);
     expect(
       store.daftar.map((b) => b.status).toSet(),
-      containsAll(StatusBimbingan.values),
+      containsAll(StatusBimbingan.values.where((s) => s != StatusBimbingan.tidakHadir)),
     );
 
     final diajukan = store.daftar.firstWhere((b) => b.status == StatusBimbingan.diajukan);

@@ -12,7 +12,10 @@ List<Slot> slotTersedia({
   final terpakai = {
     for (final bimbingan in daftar)
       if (switch (bimbingan.status) {
-        StatusBimbingan.diajukan || StatusBimbingan.disetujui || StatusBimbingan.selesai => true,
+        StatusBimbingan.diajukan ||
+        StatusBimbingan.disetujui ||
+        StatusBimbingan.selesai ||
+        StatusBimbingan.tidakHadir => true,
         _ => false,
       })
         bimbingan.slotId,
