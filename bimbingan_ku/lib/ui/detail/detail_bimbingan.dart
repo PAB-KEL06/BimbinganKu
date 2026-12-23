@@ -37,6 +37,24 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
     });
   }
 
+  Future<void> _konfirmasiBatalkan(BimbinganStore store) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Batalkan pengajuan?'),
+        content: const Text('Slot akan dibuka kembali untuk mahasiswa lain.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Tidak')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Ya, batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (yakin == true && mounted) await _batalkan(store);
+  }
+
   Future<void> _ubah(BimbinganStore store, Bimbingan bimbingan) => showDialog<bool>(
     context: context,
     builder: (_) => DialogUbahPengajuan(store: store, bimbingan: bimbingan),
@@ -116,7 +134,7 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
                       membatalkan: _membatalkan,
                       onBatalkan: store.memuat || store.menyimpan || _membatalkan
                           ? null
-                          : () => _batalkan(store),
+                          : () => _konfirmasiBatalkan(store),
                       onBatalDisetujui: store.memuat || store.menyimpan || _membatalkan
                           ? null
                           : (alasan) => _batalkan(store, alasan),

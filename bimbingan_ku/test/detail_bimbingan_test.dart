@@ -40,12 +40,24 @@ void main() {
 
     final batalkan = find.text('Batalkan Pengajuan');
     await tester.ensureVisible(batalkan);
+    // Batal di dialog tidak mengirim apa pun.
     await tester.tap(batalkan);
+    await tester.pumpAndSettle();
+    expect(find.text('Batalkan pengajuan?'), findsOneWidget);
+    await tester.tap(find.text('Tidak'));
+    await tester.pumpAndSettle();
+    expect(jumlahPembatalan, 0);
+
+    await tester.tap(batalkan);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, batalkan'));
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk'), findsOneWidget);
     expect(find.text('Diajukan'), findsOneWidget);
 
     await tester.tap(batalkan);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, batalkan'));
     await tester.pumpAndSettle();
     expect(jumlahPembatalan, 2);
     expect(find.text('Server sedang sibuk'), findsNothing);

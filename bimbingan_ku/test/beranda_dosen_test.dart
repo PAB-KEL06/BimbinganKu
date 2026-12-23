@@ -43,6 +43,35 @@ void main() {
     expect(find.textContaining('Data beranda mahasiswa'), findsNothing);
   });
 
+  testWidgets(
+    'SCRUM-31 kartu Beranda tidak menampilkan permintaan dibatalkan, daftar penuh tetap',
+    (tester) async {
+      _ukuranPonsel(tester);
+      final klien = _klienDosen((_) async {
+        return _respons([
+          _permintaan(
+            1,
+            dibuat: '2099-12-14T09:00:00Z',
+            topik: 'Sudah batal',
+            status: 'dibatalkan',
+          ),
+          _permintaan(2, dibuat: '2099-12-13T09:00:00Z', topik: 'Masih aktif'),
+        ]);
+      });
+      await tester.pumpWidget(BimbinganKuApp(client: klien, peranAwal: PeranPengguna.dosen));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Masih aktif • Mahasiswa 2'), findsOneWidget);
+      expect(find.text('Sudah batal • Mahasiswa 1'), findsNothing);
+
+      await tester.tap(find.text('Lihat semua permintaan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lainnya'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sudah batal'), findsOneWidget);
+    },
+  );
+
   testWidgets('SCRUM-31 mengetuk kartu permintaan di Beranda membuka Detail Permintaan', (
     tester,
   ) async {
