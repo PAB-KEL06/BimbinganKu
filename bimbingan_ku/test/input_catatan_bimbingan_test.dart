@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
@@ -212,6 +213,64 @@ void main() {
     expect(find.text('Bukan dosen pemilik slot'), findsOneWidget);
     expect(find.byType(LayarInputCatatanBimbingan), findsOneWidget);
     expect(find.text('Catatan A'), findsOneWidget);
+  });
+
+  testWidgets(
+    'SCRUM-33 layar tidak bisa ditutup saat menyimpan, agar catatan tidak hilang bila gagal',
+    (tester) async {
+      final respons = Completer<http.Response>();
+      final client = MockClient((req) async {
+        if (req.method == 'PATCH') return respons.future;
+        return http.Response(
+          jsonEncode({
+            'data': [_json104()],
+          }),
+          200,
+        );
+      });
+      final store = _storeApi(client);
+      await store.muatPermintaanDosen();
+      await _buka(tester, store, 104);
+
+      await tester.enterText(find.byKey(const Key('isian-catatan')), 'Catatan A');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan Catatan & Selesaikan'));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      respons.complete(http.Response(jsonEncode({'error': 'Server bermasalah'}), 500));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server bermasalah'), findsOneWidget);
+      expect(find.text('Catatan A'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(LayarInputCatatanBimbingan), findsNothing);
+    },
+  );
+
+  testWidgets('SCRUM-33 respons tak terduga tidak mengunci layar', (tester) async {
+    final client = MockClient(
+      (req) async => http.Response(
+        jsonEncode({
+          'data': req.method == 'PATCH' ? null : [_json104()],
+        }),
+        200,
+      ),
+    );
+    final store = _storeApi(client);
+    await store.muatPermintaanDosen();
+    await _buka(tester, store, 104);
+
+    await tester.enterText(find.byKey(const Key('isian-catatan')), 'Catatan A');
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan Catatan & Selesaikan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Catatan gagal disimpan. Coba lagi.'), findsOneWidget);
+    expect(find.text('Catatan A'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LayarInputCatatanBimbingan), findsNothing);
   });
 
   testWidgets('SCRUM-33 bimbingan yang belum disetujui tidak dapat diberi catatan', (tester) async {
