@@ -5,7 +5,7 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
-        android:label="bimbingan_ku"
+        android:label="BimbinganKu"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
