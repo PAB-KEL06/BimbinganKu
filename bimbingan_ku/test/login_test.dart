@@ -54,7 +54,7 @@ void main() {
         client: klien,
         token: () => token,
         tidakSah: () => ditolak++,
-      ).daftarSlot(),
+      ).daftarBimbingan('Mahasiswa Contoh'),
       throwsA(isA<ApiException>()),
     );
     token = 'lama';

@@ -104,7 +104,6 @@ class BimbinganStore extends ChangeNotifier {
     notifyListeners();
     try {
       final hasil = await api.daftarBimbingan(mahasiswa);
-      _slot = List.unmodifiable(await api.daftarSlot());
       _daftar = List.unmodifiable(hasil.where((bimbingan) => bimbingan.nim == nim));
     } on ApiException catch (e) {
       _error = e.pesan;
