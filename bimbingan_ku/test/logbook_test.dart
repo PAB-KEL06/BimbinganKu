@@ -143,7 +143,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Finder ekspor() => find.widgetWithIcon(IconButton, Icons.picture_as_pdf_outlined);
+    Finder ekspor() =>
+        find.ancestor(of: find.text('Ekspor PDF'), matching: find.bySubtype<TextButton>());
 
     testWidgets('terisi otomatis setelah dosen menyelesaikan bimbingan', (tester) async {
       var status = StatusBimbingan.disetujui;
@@ -177,7 +178,7 @@ void main() {
         find.text('Logbook masih kosong. Entri terisi otomatis setelah bimbingan selesai.'),
         findsOneWidget,
       );
-      expect(tester.widget<IconButton>(ekspor()).onPressed, isNull);
+      expect(tester.widget<TextButton>(ekspor()).onPressed, isNull);
 
       status = StatusBimbingan.selesai;
       await tester.drag(find.byType(TampilanKosong), const Offset(0, 400));
@@ -190,7 +191,7 @@ void main() {
       expect(find.text('Dosen Contoh A • Ruang 1'), findsOneWidget);
       expect(find.text('Perbaiki sitasi'), findsOneWidget);
       expect(find.text('- Tambah jurnal (belum)'), findsOneWidget);
-      expect(tester.widget<IconButton>(ekspor()).onPressed, isNotNull);
+      expect(tester.widget<TextButton>(ekspor()).onPressed, isNotNull);
 
       gagal = true;
       await store.muat();
@@ -200,14 +201,46 @@ void main() {
       expect(find.text('1. Bab 1'), findsOneWidget);
     });
 
-    testWidgets('ekspor PDF membuka pratinjau dengan tombol berlabel', (tester) async {
+    Future<void> bukaPratinjau(
+      WidgetTester tester,
+      Future<Object?> Function(MethodCall) plugin,
+    ) async {
       await buka(tester, BimbinganStore.contoh()..muatDataContoh());
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('net.nfet.printing'),
+        (panggilan) async =>
+            panggilan.method == 'sharePdf' ? plugin(panggilan) : <String, Object>{},
+      );
       await tester.tap(ekspor());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byType(LayarPratinjauLogbook), findsOneWidget);
-      expect(find.bySemanticsLabel('Cetak logbook'), findsOneWidget);
-      expect(find.bySemanticsLabel('Bagikan logbook'), findsOneWidget);
+      expect(find.text('Pratinjau Logbook'), findsOneWidget);
+      expect(find.text('Cetak'), findsOneWidget);
+    }
+
+    testWidgets('pratinjau: Bagikan mengirim berkas bernama NIM, lalu bisa kembali', (
+      tester,
+    ) async {
+      final dibagikan = <Object?>[];
+      await bukaPratinjau(tester, (panggilan) async {
+        dibagikan.add((panggilan.arguments as Map)['name']);
+        return 1;
+      });
+      await tester.tap(find.text('Bagikan'));
+      await tester.pump();
+      expect(dibagikan, ['logbook-bimbingan-4522210001.pdf']);
+
+      await tester.tap(find.text('‹ Kembali'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LayarPratinjauLogbook), findsNothing);
+    });
+
+    testWidgets('pratinjau: gagal membagikan menampilkan pesan', (tester) async {
+      await bukaPratinjau(tester, (_) async => throw PlatformException(code: 'gagal'));
+      await tester.tap(find.text('Bagikan'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Logbook gagal dicetak atau dibagikan. Coba lagi.'), findsOneWidget);
     });
   });
 }

@@ -102,6 +102,10 @@ void main() {
       await tester.pumpAndSettle();
 
       final topik = find.byType(TextFormField).first;
+      expect(
+        tester.getBottomLeft(find.text('Topik Bimbingan *')).dy,
+        lessThanOrEqualTo(tester.getTopLeft(topik).dy),
+      );
       await tester.enterText(topik, '  ');
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();

@@ -40,9 +40,22 @@ class TampilanError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Icon(
+              Icons.error_outline,
+              size: 40,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: Ruang.m),
             Text(pesan, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton(onPressed: onCobaLagi, child: const Text('Coba lagi')),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.sudut)),
+              ),
+              onPressed: onCobaLagi,
+              child: const Text('Coba lagi'),
+            ),
           ],
         ),
       ),

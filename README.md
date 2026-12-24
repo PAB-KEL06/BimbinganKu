@@ -72,8 +72,7 @@ Layar 13 sampai 18 menyusul dan dibuat di luar Figma, lihat [Layar tambahan](#la
 ### Layar tambahan
 
 Desain 13 sampai 18 (22 gambar, termasuk keadaan kosong, memuat, dan galat) dirender dari
-[`docs/figma/sumber_13-18.html`](docs/figma/sumber_13-18.html). Beberapa detailnya belum diterapkan di aplikasi,
-misalnya pita merah di login serta tombol bertulisan di logbook dan pratinjau PDF.
+[`docs/figma/sumber_13-18.html`](docs/figma/sumber_13-18.html).
 
 <table>
   <tr>
