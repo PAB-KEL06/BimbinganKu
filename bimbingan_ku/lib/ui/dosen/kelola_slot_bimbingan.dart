@@ -178,7 +178,8 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
         final urutan = a.tanggal.compareTo(b.tanggal);
         return urutan != 0 ? urutan : a.jamMulai.compareTo(b.jamMulai);
       });
-    final permintaan = context.watch<BimbinganStore>().permintaanDosen;
+    final bimbingan = context.watch<BimbinganStore>();
+    final permintaan = bimbingan.permintaanDosen;
     final slotDiajukan = {for (final item in permintaan) item.slotId};
     final slotSelesai = {
       for (final item in permintaan)
@@ -200,7 +201,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: RefreshIndicator(
-              onRefresh: store.muat,
+              onRefresh: () => Future.wait([store.muat(), bimbingan.muatPermintaanDosen()]),
               child: ListView(
                 controller: _gulir,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -247,6 +248,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
                       child: BarisSlot(
                         selesai: slotSelesai.contains(item.id),
                         pernahDiajukan: slotDiajukan.contains(item.id),
+                        memeriksaRiwayat: permintaan.isEmpty && bimbingan.memuatPermintaanDosen,
                         slot: item,
                         sekarang: sekarang,
                         sibuk: store.menyimpan,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:bimbingan_ku/data/models/slot.dart';
@@ -53,12 +54,15 @@ class _Server {
     this.tolakSimpan,
     List<Map<String, Object>> tambahan = const [],
     this.bimbingan = const [],
+    this.tundaBimbingan,
   }) {
     slot.addAll(tambahan);
   }
 
   final String? tolakSimpan;
   final List<Map<String, Object?>> bimbingan;
+  final Future<void>? tundaBimbingan;
+  int muatBimbingan = 0;
   final slot = <Map<String, Object>>[
     _slot(1, 'Ruang A'),
     _slot(2, 'Ruang B', jam: '13.00', selesai: '14.00'),
@@ -85,6 +89,8 @@ class _Server {
         ..add(baru.cast<String, Object>());
       return http.Response(jsonEncode({'data': baru}), request.method == 'PUT' ? 200 : 201);
     }
+    muatBimbingan++;
+    await tundaBimbingan;
     return _ok(bimbingan);
   });
 }
@@ -246,6 +252,10 @@ void main() {
       final ubah = find.widgetWithText(TextButton, 'Ubah').last;
       expect(tester.widget<TextButton>(ubah).onPressed, isNull);
       expect(tester.widget<TextButton>(hapus).onPressed, bisaDihapus ? isNotNull : isNull);
+      expect(
+        find.text('Pernah diajukan. Hapus lalu buat slot baru untuk mengganti jadwal.'),
+        bisaDihapus ? findsOneWidget : findsNothing,
+      );
       if (!bisaDihapus) return;
 
       await tester.tap(hapus);
@@ -257,6 +267,53 @@ void main() {
       expect(find.text('Ruang Penuh'), findsNothing);
     });
   }
+
+  testWidgets('SCRUM-30 Ubah menunggu daftar permintaan selesai dimuat', (tester) async {
+    final tunda = Completer<void>();
+    final server = _Server(tundaBimbingan: tunda.future);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 1400);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(BimbinganKuApp(client: server.klien, peranAwal: PeranPengguna.dosen));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Slot Saya').last);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final ubah = find.widgetWithText(TextButton, 'Ubah').first;
+    expect(tester.widget<TextButton>(ubah).onPressed, isNull);
+
+    tunda.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(ubah).onPressed, isNotNull);
+  });
+
+  testWidgets('SCRUM-30 tarik-segarkan memuat ulang permintaan bimbingan', (tester) async {
+    final server = _Server();
+    await _bukaKelolaSlot(tester, server);
+    final sebelum = server.muatBimbingan;
+    await tester.fling(find.text('Slot saya'), const Offset(0, 500), 1000);
+    await tester.pumpAndSettle();
+    expect(server.muatBimbingan, greaterThan(sebelum));
+  });
+
+  testWidgets('SCRUM-30 alasan Ubah nonaktif muat di layar sempit dengan huruf besar', (
+    tester,
+  ) async {
+    final server = _Server(
+      tambahan: [_slot(3, 'Ruang Penuh', jam: '15.00', selesai: '16.00')],
+      bimbingan: [_bimbingan(3, 'ditolak')],
+    );
+    await _bukaKelolaSlot(tester, server);
+    tester.view.physicalSize = const Size(320, 2400);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    final alasan = find.textContaining('Pernah diajukan.');
+    await tester.scrollUntilVisible(alasan, 300, scrollable: find.byType(Scrollable).first);
+    expect(tester.takeException(), isNull);
+    // Selebar kartu, bukan terjepit di samping tombol.
+    expect(tester.getSize(alasan).width, greaterThan(200));
+  });
 
   testWidgets('SCRUM-30 tanggal lampau ditolak saat menyimpan', (tester) async {
     final lampau = {..._slot(3, 'Ruang Lama', jam: '08.00'), 'tanggal': '2020-01-06'};
