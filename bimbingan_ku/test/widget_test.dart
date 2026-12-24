@@ -265,6 +265,7 @@ Map<String, Object> _bimbingan(
   'id': id,
   'slotId': id,
   'slot': _slot(id, tanggal: tanggal),
+  'dosen': 'Dosen $id',
   'mahasiswa': 'Mahasiswa Contoh',
   'nim': '0000000000',
   'topik': 'Revisi Bab 3',

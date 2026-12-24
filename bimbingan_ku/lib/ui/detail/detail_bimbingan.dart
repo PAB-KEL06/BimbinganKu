@@ -87,7 +87,7 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
     final bimbingan = store.daftar
         .where((item) => item.id == widget.id && item.nim == store.nim)
         .firstOrNull;
-    final dosen = store.slot.where((item) => item.id == bimbingan?.slotId).firstOrNull?.dosen;
+    final dosen = bimbingan?.dosen;
     final tema = Theme.of(context);
     final status = bimbingan?.status;
     final error = status == StatusBimbingan.diajukan

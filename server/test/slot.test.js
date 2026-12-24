@@ -130,6 +130,24 @@ test('SCRUM-11 PUT slot yang punya bimbingan selesai merespons 409 agar riwayat 
   assert.equal(isi.data.find((s) => s.id === dibuat.data.id).tanggal, '2026-12-20');
 });
 
+for (const status of ['ditolak', 'dibatalkan']) {
+  test(`SCRUM-11 PUT slot berriwayat ${status} merespons 409, jadwal di riwayat tidak berubah`, async () => {
+    uji.db.prepare('UPDATE bimbingan SET status = ?').run(status);
+    uji.db.prepare('UPDATE slot SET terisi = 0 WHERE id = 1').run();
+    assert.equal((await kirim('PUT', '/api/slot/1', slotBaru({ tanggal: '2026-12-21', lokasi: 'Lain' })))[0], 409);
+    const [, isi] = await kirim('GET', '/api/bimbingan');
+    assert.equal(isi.data[0].slot.tanggal, '2026-12-14');
+    assert.equal(isi.data[0].slot.lokasi, 'Ruang Dosen 301');
+  });
+}
+
+test('SCRUM-12 nama dosen tetap ada di riwayat setelah slotnya dihapus', async () => {
+  uji.db.prepare("UPDATE bimbingan SET status = 'selesai'").run();
+  assert.equal((await kirim('DELETE', '/api/slot/1'))[0], 204);
+  const [, isi] = await kirim('GET', '/api/bimbingan');
+  assert.equal(isi.data[0].dosen, 'Dosen Contoh A');
+});
+
 test('SCRUM-11 PUT slot terkunci oleh dosen lain merespons 403, bukan 409', async () => {
   const [status] = await kirim('PUT', '/api/slot/1', slotBaru({ dosen: 'Dosen Contoh B' }));
   assert.equal(status, 403);

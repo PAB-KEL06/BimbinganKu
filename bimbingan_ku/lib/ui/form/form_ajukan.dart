@@ -115,7 +115,7 @@ class _FormAjukanState extends State<FormAjukan> {
     final dosen = pilihanDosen.contains(_dosen) ? _dosen : dosenAwal;
     final jadwal = jadwalDosen(tersedia, dosen);
     final slot = jadwal.where((slot) => slot.id == _idSlot).firstOrNull;
-    final kesiapan = sumberKesiapan(store, slotStore.daftar, dosen: dosen, jadwal: slot);
+    final kesiapan = sumberKesiapan(store, dosen: dosen, jadwal: slot);
     final tema = Theme.of(context);
     final aktif = !_mengirim && !store.memuat && !store.menyimpan && !slotStore.memuat;
 

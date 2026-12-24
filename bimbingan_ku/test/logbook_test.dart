@@ -29,6 +29,7 @@ Bimbingan _b(
   id: id,
   slotId: id,
   slot: JadwalBimbingan(tanggal: tanggal, jamMulai: jam, jamSelesai: '11.00', lokasi: 'Ruang 1'),
+  dosen: 'Dosen Contoh A',
   mahasiswa: 'Mahasiswa Contoh',
   nim: nim,
   topik: 'Bab $id',
@@ -95,7 +96,6 @@ void main() {
       nama: 'Mahasiswa Contoh',
       nim: '0000000000',
       sesi: sesi,
-      dosenPerSlot: {1: 'Dosen Contoh A'},
       dicetak: DateTime(2026, 12, 22),
     );
     await dokumen.save();
@@ -107,7 +107,6 @@ void main() {
       nama: 'Mahasiswa Contoh',
       nim: '0000000000',
       sesi: [_b(1, StatusBimbingan.selesai, catatan: '${'W' * 13} ' * 70)],
-      dosenPerSlot: const {},
       dicetak: DateTime(2026, 12, 22),
     );
     await dokumen.save();
@@ -119,7 +118,6 @@ void main() {
       nama: 'Mahasiswa Contoh',
       nim: '0000000000',
       sesi: [_b(1, StatusBimbingan.selesai, catatan: 'catatan panjang sekali ' * 4000)],
-      dosenPerSlot: const {},
       dicetak: DateTime(2026, 12, 22),
     );
     await dokumen.save();
@@ -153,17 +151,7 @@ void main() {
       final client = MockClient((r) async {
         if (gagal) return http.Response('{"error":"Server sibuk"}', 500);
         final data = r.url.path == '/api/slot'
-            ? [
-                {
-                  'id': 1,
-                  'dosen': 'Dosen Contoh A',
-                  'tanggal': '2026-05-04',
-                  'jamMulai': '10.00',
-                  'jamSelesai': '11.00',
-                  'lokasi': 'Ruang 1',
-                  'terisi': true,
-                },
-              ]
+            ? const <Object>[] // Slotnya sudah dihapus dosen.
             : [
                 {
                   ..._b(

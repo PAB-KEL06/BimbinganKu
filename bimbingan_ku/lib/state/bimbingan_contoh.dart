@@ -54,6 +54,7 @@ List<Slot> buatSlotContoh({String dosen = 'Dr. Rina Amelia'}) => [
 
 /// Data contoh bimbingan yang mencakup seluruh 5 status dan field `kesiapan`.
 List<Bimbingan> buatBimbinganContoh({
+  String dosen = 'Dr. Rina Amelia',
   String mahasiswa = 'Aulia Rahman',
   String nim = '4522210001',
 }) => [
@@ -66,6 +67,7 @@ List<Bimbingan> buatBimbinganContoh({
       jamSelesai: '11.00',
       lokasi: 'Ruang Dosen IS-204',
     ),
+    dosen: dosen,
     mahasiswa: mahasiswa,
     nim: nim,
     topik: 'Review Bab 3 Metodologi Penelitian',
@@ -87,6 +89,7 @@ List<Bimbingan> buatBimbinganContoh({
       jamSelesai: '14.00',
       lokasi: 'Online (tautan dari dosen)',
     ),
+    dosen: dosen,
     mahasiswa: mahasiswa,
     nim: nim,
     topik: 'Konsultasi Diagram Alur Sistem',
@@ -99,15 +102,16 @@ List<Bimbingan> buatBimbinganContoh({
     diubah: '2026-12-11T10:30:00Z',
     kesiapan: const Kesiapan(selesai: 1, total: 2, dariBimbinganId: 101),
   ),
-  const Bimbingan(
+  Bimbingan(
     id: 103,
     slotId: 4,
-    slot: JadwalBimbingan(
+    slot: const JadwalBimbingan(
       tanggal: '2026-12-16',
       jamMulai: '14.00',
       jamSelesai: '15.00',
       lokasi: 'Ruang Dosen IS-204',
     ),
+    dosen: dosen,
     mahasiswa: 'Bima Pratama',
     nim: '4522210002',
     topik: 'Diskusi Judul Skripsi Awal',
@@ -115,7 +119,7 @@ List<Bimbingan> buatBimbinganContoh({
     status: StatusBimbingan.ditolak,
     alasanTolak: 'Lampirkan ringkasan masalah terlebih dahulu.',
     catatan: null,
-    tindakLanjut: [],
+    tindakLanjut: const [],
     dibuat: '2026-12-09T07:00:00Z',
     diubah: '2026-12-09T11:00:00Z',
     kesiapan: null,
@@ -129,6 +133,7 @@ List<Bimbingan> buatBimbinganContoh({
       jamSelesai: '11.00',
       lokasi: 'Online (tautan dari dosen)',
     ),
+    dosen: dosen,
     mahasiswa: mahasiswa,
     nim: nim,
     topik: 'Pengajuan Topik Pengujian Usability',
@@ -150,6 +155,7 @@ List<Bimbingan> buatBimbinganContoh({
       jamSelesai: '10.00',
       lokasi: 'Ruang Dosen IS-204',
     ),
+    dosen: dosen,
     mahasiswa: mahasiswa,
     nim: nim,
     topik: 'Revisi Bab 1 & 2 Tinjauan Pustaka',

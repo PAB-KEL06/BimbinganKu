@@ -59,6 +59,7 @@ extension AksiBimbinganStore on BimbinganStore {
       id: idBaru,
       slotId: slotId,
       slot: jadwal,
+      dosen: slotDipilih.dosen,
       mahasiswa: mahasiswa,
       nim: nim,
       topik: topikBersih,

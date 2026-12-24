@@ -11,13 +11,11 @@ class LayarPratinjauLogbook extends StatelessWidget {
     required this.nama,
     required this.nim,
     required this.sesi,
-    required this.dosenPerSlot,
   });
 
   final String nama;
   final String nim;
   final List<Bimbingan> sesi;
-  final Map<int, String> dosenPerSlot;
 
   @override
   Widget build(BuildContext context) {
@@ -27,13 +25,8 @@ class LayarPratinjauLogbook extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Logbook Bimbingan')),
       body: PdfPreview(
-        build: (_) => susunLogbook(
-          nama: nama,
-          nim: nim,
-          sesi: sesi,
-          dosenPerSlot: dosenPerSlot,
-          dicetak: DateTime.now(),
-        ).save(),
+        build: (_) =>
+            susunLogbook(nama: nama, nim: nim, sesi: sesi, dicetak: DateTime.now()).save(),
         // Aksi bawaan hanya berupa ikon tanpa label; diganti agar terbaca pembaca layar.
         allowPrinting: false,
         allowSharing: false,
