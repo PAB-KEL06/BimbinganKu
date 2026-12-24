@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BimbinganKu: desain layar 13 sampai 18</title>
+<!-- Sumber PNG 13 sampai 18. Tiap <section> berukuran 396x858 dan id-nya sama dengan nama berkas PNG.
+     Warna, jarak, radius, dan ukuran huruf mengikuti bimbingan_ku/lib/app/tema.dart. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=block">
+<style>
+:root{--merah:#E4002B;--merah-tua:#A6192E;--teks:#55565B;--judul:#55565B;--redup:#6B6C70;--latar:#F7F7F8;--garis:#E7E7EA;
+--ditolak:#B42318;--ditolak-latar:#FDE8E6;--diajukan:#8A5C00;--diajukan-latar:#FFF1CC;--disetujui:#187A43;--disetujui-latar:#E8F5EC;--selesai-latar:#EEEEF0}
+*{box-sizing:border-box;margin:0}
+body{font:14px/1.45 Inter,Roboto,sans-serif;color:var(--teks);display:flex;flex-wrap:wrap;gap:32px;padding:32px;background:#d9d9dc}
+section{width:396px;height:858px;border:6px solid #111;border-radius:54px;background:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column}
+svg{flex:none;display:block}
+.status{height:40px;padding:13px 22px 0 18px;display:flex;justify-content:space-between;font-size:11px;font-weight:600;flex:none}
+.status::before{content:"";position:absolute;left:142px;top:6px;width:100px;height:18px;border-radius:9px;background:#111}
+.status span:last-child{font-weight:400}
+header{display:flex;align-items:center;gap:9px;padding:0 6px 0 18px;height:44px;flex:none}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--merah);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center;flex:none}
+header div{flex:1;min-width:0}
+header b{display:block;color:var(--merah);font-size:14px;line-height:17px}
+h1{font-size:20px;line-height:24px;font-weight:700;color:var(--judul);white-space:nowrap}
+header .aksi{height:44px;padding:0 12px;display:flex;align-items:center;color:var(--merah);font-size:12px;font-weight:700}
+.panjang h1{font-size:18px}.rapat h1{font-size:16px}
+main{padding:12px 18px 24px;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
+h2{font-size:16px;font-weight:700;color:var(--judul);line-height:22px}
+h3{font-size:14px;font-weight:700;color:var(--judul);line-height:20px}
+.kecil{font-size:12px;line-height:17px;color:var(--redup)}
+.kartu{border:1px solid var(--garis);border-radius:14px;padding:14px;background:#fff}
+.panel{background:var(--latar);border-radius:14px;padding:14px}
+.chip{display:inline-block;border-radius:20px;padding:4px 14px;font-size:11px;font-weight:700;margin-top:8px}
+.disetujui{color:var(--disetujui);background:var(--disetujui-latar)}.diajukan{color:var(--diajukan);background:var(--diajukan-latar)}.selesai{color:var(--teks);background:var(--selesai-latar)}
+.filter{display:flex;gap:8px}
+.filter span{height:44px;display:flex;align-items:center;padding:0 16px;border:1px solid var(--garis);border-radius:14px;font-weight:700;font-size:13px;color:var(--redup)}
+.filter .aktif{border-color:var(--merah);background:var(--ditolak-latar);color:var(--merah-tua)}
+.butir{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--teks)}
+.kotak{width:20px;height:20px;border:1.5px solid var(--redup);border-radius:5px;background:#fff;display:grid;place-items:center;flex:none}
+.kotak.ya{background:var(--merah);border-color:var(--merah);color:#fff}
+.baca .butir{min-height:28px}
+.sub{font-size:13px;font-weight:700;color:var(--judul);margin-top:12px}
+.batang{height:8px;border-radius:8px;background:var(--garis);margin-top:10px;overflow:hidden}
+.batang i{display:block;height:100%;background:var(--merah);border-radius:8px}
+label{display:block;font-size:12px;font-weight:600;color:var(--teks)}
+.isian{margin-top:6px;height:50px;border:1px solid var(--redup);border-radius:14px;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:14px;color:var(--judul);font-weight:400}
+.isian span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.isian svg{color:var(--redup)}
+.isian.salah{border:1.5px solid var(--ditolak)}
+.mati{opacity:.55}
+.bantu{font-size:12px;line-height:17px;color:var(--redup);margin-top:5px;font-weight:400}
+.galat{color:var(--ditolak)}
+.pesan{display:flex;gap:8px;align-items:center;border-radius:14px;background:var(--ditolak-latar);color:var(--ditolak);padding:12px 14px;font-size:13px;font-weight:600}
+.tombol{height:52px;border-radius:14px;background:var(--merah);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px}
+.tombol.garis{background:#fff;color:var(--merah);border:1.5px solid var(--merah)}
+.keadaan{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:0 24px 60px;color:var(--redup)}
+.keadaan .tombol{height:48px;padding:0 24px}
+.rangka{background:var(--selesai-latar);border-radius:14px}
+nav{height:64px;border-top:1px solid var(--garis);display:flex;margin-bottom:20px;flex:none}
+nav span{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--redup)}
+nav .aktif{color:var(--merah);font-weight:700}
+.masuk{padding-top:0}
+.pita{position:absolute;right:0;top:40px}
+.merek{margin-top:118px;margin-bottom:28px}
+.merek .logo{width:56px;height:56px;border-radius:16px;font-size:19px}
+.merek h1{font-size:28px;line-height:34px;font-weight:800;color:var(--merah);margin-top:16px}
+.putar{width:20px;height:20px;border-radius:50%;border:2.5px solid #ffffff66;border-top-color:#fff}
+.tirai{position:absolute;inset:0;background:#0000008a;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:0 22px}
+.dialog{background:#fff;border-radius:22px;padding:22px 20px 14px;width:100%;display:flex;flex-direction:column;gap:14px}
+.dialog .bawah{display:flex;justify-content:flex-end;gap:8px}
+.dialog .bawah .tombol{height:48px;padding:0 24px}.dialog .bawah .teks{background:none;color:var(--merah)}
+.meja{flex:1;margin:0 -18px;background:var(--garis);display:flex;align-items:flex-start;justify-content:center;padding-top:28px}
+.lembar{width:348px;height:246px;background:#fff;overflow:hidden;box-shadow:0 1px 4px #0003}
+.a4{width:842px;height:595px;padding:28px;transform:scale(.4133);transform-origin:0 0;font:9px/1.25 Arial,Helvetica,sans-serif;color:#000;position:relative}
+.a4 strong{font-size:16px;display:block;margin-bottom:6px}
+.a4 table{border-collapse:collapse;margin-top:10px;width:786px;table-layout:fixed}
+.a4 td,.a4 th{border:.5px solid #000;padding:4px;text-align:left;vertical-align:top}.a4 th{background:#eee}
+.a4 p{position:absolute;right:28px;bottom:28px}
+</style>
+</head>
+<body>
+<script>
+const G={orang:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',kunci:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+mata:'<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',galat:'<circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.1"/>',
+cek:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',rumah:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',petak:'<rect x="4" y="4" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1"/>',
+buku:'<path d="M12 6.500C10 5 7 4.500 3 5v14c4-.5 7 0 9 1.500 2-1.500 5-2 9-1.500V5c-4-.5-7 0-9 1.500zM12 6.500v14"/>',daftar:'<path d="M3 6.500l2 2 3-3.500M3 16l2 2 3-3.500M12 7h9M12 16.500h9"/>',
+berkas:'<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/>',cetak:'<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>',bagi:'<circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="5.500" r="2.500"/><circle cx="18" cy="18.500" r="2.500"/><path d="M8.200 10.800l7.600-4.100M8.200 13.200l7.600 4.100"/>'};
+const ikon=(n,u=20,t=1.8)=>`<svg width="${u}" height="${u}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${t}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[n]}</svg>`;
+const kepala=(j,aksi='‹ Kembali',k='')=>`<header class="${k}"><span class="logo">BK</span><div><b>BimbinganKu</b><h1>${j}</h1></div><span class="aksi">${aksi}</span></header>`;
+const frame=(id,isi)=>document.write(`<section id="${id}"><div class="status"><span>09:41</span><span>Wi-Fi</span></div>${isi}</section>`);
+const butir=(t,ya)=>`<div class="butir"><span class="kotak ${ya?'ya':''}">${ya?ikon('cek',14,3):''}</span>${t}</div>`;
+const kosong=(i,t)=>`<div class="keadaan">${ikon(i,40,1.5)}<p>${t}</p></div>`;
+const gagal=`<div class="keadaan">${ikon('galat',40,1.5)}<p>Tidak dapat terhubung ke server. Coba lagi.</p><span class="tombol">Coba lagi</span></div>`;
+const rangka=(...t)=>t.map(h=>`<div class="rangka" style="height:${h}px"></div>`).join('');
+const navMhs=`<nav>${[['rumah','Beranda'],['petak','Riwayat'],['buku','Logbook'],['orang','Profil']].map(([i,t])=>`<span class="${t=='Logbook'?'aktif':''}">${ikon(i)}${t}</span>`).join('')}</nav>`;
+
+// 13 Login
+const pita=`<svg class="pita" width="218" height="235" viewBox="0 0 145 156" aria-hidden="true"><defs><linearGradient id="g"><stop stop-color="#A6192E"/><stop offset=".46" stop-color="#E4002B"/></linearGradient></defs><path d="M0 0H145V132C96 130 74 104 66 70 58 34 40 10 0 0z" fill="#E4002B" fill-opacity=".08"/><path d="M78 66C108 40 99 0 129 0H145C138 30 124 56 78 66z" fill="url(#g)"/></svg>`;
+const login=({nim='',sandi='',salah='',pesan='',memuat=false})=>`${pita}<main class="masuk"><div class="merek"><span class="logo">BK</span><h1>BimbinganKu</h1><p>Masuk dengan NIM atau NIP.</p></div>
+<div class="${memuat?'mati':''}"><label>NIM / NIP</label><div class="isian ${salah?'salah':''}">${ikon('orang')}<span>${nim}</span></div><p class="bantu ${salah?'galat':''}">${salah||'NIM mahasiswa atau NIP dosen'}</p></div>
+<div class="${memuat?'mati':''}"><label>Kata sandi</label><div class="isian">${ikon('kunci')}<span>${sandi}</span>${ikon('mata')}</div></div>
+${pesan?`<div class="pesan">${ikon('galat')}${pesan}</div>`:''}
+<div class="tombol" style="margin-top:12px">${memuat?'<i class="putar"></i>':'Masuk'}</div></main>`;
+frame('13_login',login({}));
+frame('13a_login_wajib_diisi',login({salah:'NIM atau NIP wajib diisi',sandi:'••••••••'}));
+frame('13b_login_ditolak',login({nim:'0000000000',sandi:'••••••••',pesan:'Username atau password salah'}));
+frame('13c_login_memuat',login({nim:'0000000000',sandi:'••••••••',memuat:true}));
+
+// 14 Semua Tindak Lanjut
+const saring=s=>`<div class="filter"><span class="${s?'':'aktif'}">Belum selesai</span><span class="${s?'aktif':''}">Semua</span></div>`;
+const grup=(j,p,b)=>`<div class="panel"><h3>${j}</h3><p class="kecil">${p}</p>${b.map(x=>butir(...x)).join('')}</div>`;
+const metodologi=[['Revisi subbab metodologi',1],['Tambahkan minimal 3 referensi terbaru',0],['Perbaiki format penulisan',0]];
+const bab2=[['Perluas teori subbab 2.2',1],['Seragamkan gaya sitasi',1]];
+const g1=grup('Metodologi • Rabu, 2 Desember 2026','1 dari 3 selesai',metodologi),g2=grup('Bab 2 • Rabu, 25 November 2026','2 dari 2 selesai',bab2);
+const tl=(s,isi)=>kepala('Semua Tindak Lanjut','‹ Kembali','panjang')+`<main>${saring(s)}${isi}</main>`;
+frame('14_semua_tindak_lanjut',tl(0,g1));
+frame('14a_tindak_lanjut_semua',tl(1,g1+g2));
+frame('14b_tindak_lanjut_kosong',tl(0,kosong('daftar','Semua tindak lanjut sudah selesai.')));
+frame('14c_tindak_lanjut_memuat',tl(0,rangka(84,84,84)));
+frame('14d_tindak_lanjut_galat',tl(0,gagal));
+
+// 15 Logbook
+const entri=(n,j,w,c,b)=>`<div class="kartu"><h3>${n}. ${j}</h3><p class="kecil">${w}<br>Dr. Rina Amelia • Ruang Dosen IS-204</p><p class="sub">Catatan dosen</p><p>${c}</p><p class="sub">Tindak lanjut</p>${b.map(([t,y])=>`<p>- ${t} (${y?'selesai':'belum'})</p>`).join('')}</div>`;
+const cat3='Perbaiki metodologi penelitian, tambahkan referensi terbaru, dan sesuaikan format penulisan dengan pedoman.',cat2='Perluas landasan teori pada subbab 2.2 dan seragamkan gaya sitasi.';
+const w3='Rabu, 2 Desember 2026 • 10.00–11.00 WIB',w2='Rabu, 25 November 2026 • 13.00–14.00 WIB';
+const pdf=aktif=>`<span style="display:flex;align-items:center;gap:6px${aktif?'':';color:var(--redup);opacity:.55'}">${ikon('berkas')}Ekspor PDF</span>`;
+const lb=(isi,a=0)=>kepala('Logbook Bimbingan',pdf(a),'panjang')+`<main>${isi}</main>`+navMhs;
+frame('15_logbook',lb(`<h2>Sudah 2 kali bimbingan</h2>${entri(1,'Bab 2',w2,cat2,bab2)}${entri(2,'Metodologi',w3,cat3,metodologi)}`,1));
+frame('15a_logbook_kosong',lb(kosong('buku','Logbook masih kosong. Entri terisi otomatis setelah bimbingan selesai.')));
+frame('15b_logbook_memuat',lb(rangka(84,84,84)));
+frame('15c_logbook_galat',lb(gagal));
+
+// 16 Pratinjau Logbook
+const lebar=[24,96,84,130,226,160,66];
+const brs=(n,w,t,c,b)=>`<tr><td>${n}</td><td>${w}</td><td>Dr. Rina Amelia<br>Ruang Dosen IS-204</td><td>${t}</td><td>${c}</td><td>${b.map(([x,y])=>`- ${x} (${y?'selesai':'belum'})`).join('<br>')}</td><td></td></tr>`;
+const a4=`<div class="lembar"><div class="a4"><strong>Logbook Bimbingan</strong>Nama: Arthur Budi Maharesi<br>NIM: 0000000000<br>Dosen pembimbing: Dr. Rina Amelia<br>Dicetak: Kamis, 3 Desember 2026<table><colgroup>${lebar.map(l=>`<col style="width:${l}px">`).join('')}</colgroup><tr>${['No','Tanggal dan jam','Dosen dan lokasi','Topik','Catatan dosen','Tindak lanjut','Paraf dosen'].map(k=>`<th>${k}</th>`).join('')}</tr>${brs(1,w2,'Bab 2',cat2,bab2)}${brs(2,w3,'Metodologi',cat3,metodologi)}</table><p>Halaman 1 dari 1</p></div></div>`;
+frame('16_pratinjau_logbook',kepala('Pratinjau Logbook','‹ Kembali','panjang')+`<main><div class="meja">${a4}</div><div style="display:flex;gap:12px"><span class="tombol garis" style="flex:1">${ikon('cetak')}Cetak</span><span class="tombol" style="flex:1">${ikon('bagi')}Bagikan</span></div></main>`);
+frame('16a_pratinjau_gagal',kepala('Pratinjau Logbook','‹ Kembali','panjang')+`<main>${kosong('galat','Logbook gagal dibuat. Kembali lalu coba lagi.')}</main>`);
+
+// 17 Perkembangan Mahasiswa
+const sesi=(t,w,s,c='',b=[])=>`<div class="kartu baca"><h3>${t}</h3><p class="kecil">${w}</p><span class="chip ${s.toLowerCase()}">${s}</span>${c?`<p class="sub">Catatan dosen</p><p>${c}</p>`:''}${b.length?`<p class="sub">Tindak lanjut</p>${b.map(([t,y])=>`<div class="butir"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="${y?'#E4002B':'none'}" stroke="${y?'#E4002B':'#6B6C70'}" stroke-width="1.800"/>${y?'<path d="M7.500 12.500l3 3 6-6.500" fill="none" stroke="#fff" stroke-width="2.200"/>':''}</svg>${t}</div>`).join('')}`:''}</div>`;
+const pk=isi=>kepala('Perkembangan Mahasiswa','‹ Kembali','panjang rapat')+`<main>${isi}</main>`;
+frame('17_perkembangan_mahasiswa',pk(`<div class="panel"><h2>Arthur Budi Maharesi</h2><p class="kecil">NIM: 0000000000</p><p class="kecil" style="margin-top:8px">2 sesi selesai • 3 dari 5 tindak lanjut selesai</p><div class="batang"><i style="width:60%"></i></div></div>
+${sesi('Revisi Bab 3','Senin, 14 Desember 2026 • 10.00–11.00 WIB','Diajukan')}${sesi('Metodologi',w3,'Selesai',cat3,metodologi)}${sesi('Bab 2',w2,'Selesai',cat2,bab2)}`));
+frame('17a_perkembangan_kosong',pk(kosong('daftar','Belum ada riwayat untuk mahasiswa ini.')));
+frame('17b_perkembangan_memuat',pk(rangka(84,84,84)));
+frame('17c_perkembangan_galat',pk(gagal));
+
+// 18 Dialog Ubah Pengajuan, di atas layar 03
+const info=(j,i)=>`<div class="kartu" style="padding:12px 14px"><h3>${j}</h3><p class="kecil">${i}</p></div>`;
+const latar=kepala('Detail Bimbingan')+`<main style="gap:8px"><div><span class="chip diajukan" style="margin:0">Diajukan</span></div><h2>Bimbingan 04 – Revisi Bab 3</h2>${info('Jadwal','Senin, 14 Desember 2026 • 10.00–11.00 WIB')}${info('Lokasi','Ruang Dosen IS-204')}${info('Dosen Pembimbing','Dr. Rina Amelia')}${info('Topik','Revisi Bab 3')}${info('Tautan Dokumen','https://drive.google.com/tautan-dokumen')}<div class="kartu diajukan" style="border:0;padding:12px 14px"><b>Menunggu persetujuan dosen</b><p style="font-size:12px">Status akan berubah setelah dosen menyetujui atau menolak.</p></div><div class="tombol garis">Ubah Topik dan Tautan</div><div class="tombol garis">Batalkan Pengajuan</div></main>`;
+const dialog=(topik,s='',p='')=>latar+`<div class="tirai"><div class="dialog"><h1>Ubah Pengajuan</h1><div><label>Topik Bimbingan *</label><div class="isian ${s?'salah':''}"><span>${topik}</span></div>${s?`<p class="bantu galat">${s}</p>`:''}</div><div><label>Tautan Dokumen (opsional)</label><div class="isian"><span>https://drive.google.com/tautan-dokumen</span></div></div>${p?`<div class="pesan">${ikon('galat')}${p}</div>`:''}<div class="bawah"><span class="tombol teks">Batal</span><span class="tombol">Simpan</span></div></div></div>`;
+frame('18_ubah_pengajuan',dialog('Revisi Bab 3'));
+frame('18a_ubah_topik_kosong',dialog('','Topik wajib diisi'));
+frame('18b_ubah_gagal_disimpan',dialog('Revisi Bab 3 dan Bab 4','','Tidak dapat terhubung ke server. Coba lagi.'));
+</script>
+</body>
+</html>
