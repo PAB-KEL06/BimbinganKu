@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/slot.dart';
@@ -46,7 +48,7 @@ class BimbinganStore extends ChangeNotifier {
   /// Akun dosen: notifikasi berasal dari permintaan masuk, bukan dari [daftar].
   final bool akunDosen;
 
-  /// Dipanggil setelah pemuatan berhasil, dengan daftar bimbingan terbaru.
+  /// Dipanggil setelah pemuatan atau penyimpanan berhasil, dengan daftar bimbingan terbaru.
   ///
   /// Dipakai pengawas notifikasi. Tidak dipanggil saat pemuatan gagal.
   final Future<void> Function(List<Bimbingan> daftar)? saatDimuat;
@@ -59,6 +61,9 @@ class BimbinganStore extends ChangeNotifier {
 
   /// Bertambah tiap simpan, agar penyegaran latar yang basi dibuang.
   int _versi = 0;
+
+  /// Pengawas notifikasi sudah menerima daftar lengkap, jadi hasil simpan boleh diteruskan.
+  bool _sudahDiberitahu = false;
   bool _memeriksa = false;
   String? _error;
   List<Bimbingan> _permintaanDosen = const [];
@@ -119,6 +124,7 @@ class BimbinganStore extends ChangeNotifier {
   /// Galat notifikasi tidak boleh menggagalkan pemuatan yang sudah berhasil.
   Future<void> _beritahu(List<Bimbingan> daftar) async {
     if (_disposed) return;
+    _sudahDiberitahu = true;
     try {
       await saatDimuat?.call(daftar);
     } catch (e) {
@@ -134,9 +140,15 @@ class BimbinganStore extends ChangeNotifier {
     notifyListeners();
     try {
       final api = _api;
-      final hasil = api == null
-          ? buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim)
-          : await api.daftarPermintaanDosen(dosen);
+      List<Bimbingan> hasil;
+      int versi;
+      do {
+        versi = _versi;
+        hasil = api == null
+            ? buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim)
+            : await api.daftarPermintaanDosen(dosen);
+        // Data yang dibaca sebelum simpan selesai bisa basi, jadi diambil ulang.
+      } while (versi != _versi);
       _permintaanDosen = List.unmodifiable(hasil);
       if (akunDosen) await _beritahu(_permintaanDosen);
     } on ApiException catch (e) {
@@ -199,6 +211,8 @@ class BimbinganStore extends ChangeNotifier {
       if (!milikDosen || _daftar.any((item) => item.id == hasil.id)) {
         _daftar = List.unmodifiable([hasil, ..._daftar.where((item) => item.id != hasil.id)]);
       }
+      // Tidak ditunggu: permintaan izin notifikasi tidak boleh menahan layar.
+      if (_sudahDiberitahu) unawaited(_beritahu(akunDosen ? _permintaanDosen : _daftar));
       return true;
     } on ApiException catch (e) {
       _error = e.pesan;

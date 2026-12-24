@@ -48,8 +48,8 @@ class _BerandaDosenState extends State<BerandaDosen> {
     );
   }
 
-  void _bukaDetail(NavigatorState navigator, Bimbingan b) {
-    navigator.push(
+  Future<void> _bukaDetail(NavigatorState navigator, Bimbingan b) async {
+    await navigator.push(
       MaterialPageRoute<void>(
         builder: (detail) => LayarDetailPermintaan(
           id: b.id,
@@ -59,6 +59,8 @@ class _BerandaDosenState extends State<BerandaDosen> {
         ),
       ),
     );
+    // Menolak atau membatalkan di layar detail membuka lagi slotnya.
+    if (mounted) await context.read<SlotStore>().muat();
   }
 
   Future<void> _segarkan() async {
