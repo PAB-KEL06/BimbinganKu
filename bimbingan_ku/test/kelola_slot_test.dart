@@ -25,12 +25,40 @@ Map<String, Object> _slot(
   'terisi': terisi,
 };
 
+Map<String, Object?> _bimbingan(int slotId, String status) => {
+  'id': slotId,
+  'slotId': slotId,
+  'slot': {
+    'tanggal': '2099-12-17',
+    'jamMulai': '15.00',
+    'jamSelesai': '16.00',
+    'lokasi': 'Ruang Penuh',
+  },
+  'dosen': 'Dr. Rina Amelia',
+  'mahasiswa': 'Mahasiswa Contoh',
+  'nim': '0000000000',
+  'topik': 'Bab 3',
+  'tautanDokumen': null,
+  'status': status,
+  'alasanTolak': null,
+  'catatan': null,
+  'tindakLanjut': <Object>[],
+  'dibuat': '2026-12-01T03:00:00.000Z',
+  'diubah': '2026-12-01T03:00:00.000Z',
+  'kesiapan': null,
+};
+
 class _Server {
-  _Server({this.tolakSimpan, List<Map<String, Object>> tambahan = const []}) {
+  _Server({
+    this.tolakSimpan,
+    List<Map<String, Object>> tambahan = const [],
+    this.bimbingan = const [],
+  }) {
     slot.addAll(tambahan);
   }
 
   final String? tolakSimpan;
+  final List<Map<String, Object?>> bimbingan;
   final slot = <Map<String, Object>>[
     _slot(1, 'Ruang A'),
     _slot(2, 'Ruang B', jam: '13.00', selesai: '14.00'),
@@ -57,7 +85,7 @@ class _Server {
         ..add(baru.cast<String, Object>());
       return http.Response(jsonEncode({'data': baru}), request.method == 'PUT' ? 200 : 201);
     }
-    return _ok([]);
+    return _ok(bimbingan);
   });
 }
 
@@ -197,6 +225,38 @@ void main() {
       isNotNull,
     );
   });
+
+  for (final (status, terisi, bisaDihapus) in [
+    ('selesai', true, true),
+    ('disetujui', true, false),
+    ('diajukan', true, false),
+    ('ditolak', false, true),
+    ('dibatalkan', false, true),
+  ]) {
+    testWidgets('SCRUM-30 bimbingan $status: Ubah nonaktif, Hapus aktif = $bisaDihapus', (
+      tester,
+    ) async {
+      final server = _Server(
+        tambahan: [_slot(3, 'Ruang Penuh', jam: '15.00', selesai: '16.00', terisi: terisi)],
+        bimbingan: [_bimbingan(3, status)],
+      );
+      await _bukaKelolaSlot(tester, server);
+
+      final hapus = find.widgetWithText(TextButton, 'Hapus').last;
+      final ubah = find.widgetWithText(TextButton, 'Ubah').last;
+      expect(tester.widget<TextButton>(ubah).onPressed, isNull);
+      expect(tester.widget<TextButton>(hapus).onPressed, bisaDihapus ? isNotNull : isNull);
+      if (!bisaDihapus) return;
+
+      await tester.tap(hapus);
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Hapus')));
+      await tester.pumpAndSettle();
+      expect(server.permintaan.single.method, 'DELETE');
+      expect(server.permintaan.single.url.path, '/api/slot/3');
+      expect(find.text('Ruang Penuh'), findsNothing);
+    });
+  }
 
   testWidgets('SCRUM-30 tanggal lampau ditolak saat menyimpan', (tester) async {
     final lampau = {..._slot(3, 'Ruang Lama', jam: '08.00'), 'tanggal': '2020-01-06'};

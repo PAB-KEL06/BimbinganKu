@@ -56,6 +56,8 @@ class BarisSlot extends StatelessWidget {
     required this.slot,
     required this.sekarang,
     required this.sibuk,
+    required this.selesai,
+    required this.pernahDiajukan,
     required this.onUbah,
     required this.onHapus,
   });
@@ -63,6 +65,12 @@ class BarisSlot extends StatelessWidget {
   final Slot slot;
   final DateTime sekarang;
   final bool sibuk;
+
+  /// Bimbingannya sudah selesai: slot tetap terisi, tetapi server mengizinkannya dihapus.
+  final bool selesai;
+
+  /// Termasuk yang ditolak atau dibatalkan: server menolak perubahannya agar jadwal riwayat tetap.
+  final bool pernahDiajukan;
   final VoidCallback onUbah;
   final VoidCallback onHapus;
 
@@ -99,9 +107,12 @@ class BarisSlot extends StatelessWidget {
                 ],
               ),
             ),
-            TextButton(onPressed: sibuk || slot.terisi ? null : onUbah, child: const Text('Ubah')),
             TextButton(
-              onPressed: sibuk || slot.terisi ? null : onHapus,
+              onPressed: sibuk || slot.terisi || pernahDiajukan ? null : onUbah,
+              child: const Text('Ubah'),
+            ),
+            TextButton(
+              onPressed: sibuk || (slot.terisi && !selesai) ? null : onHapus,
               child: const Text('Hapus'),
             ),
           ],
