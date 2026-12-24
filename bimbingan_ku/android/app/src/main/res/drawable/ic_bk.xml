@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Huruf BK putih: ikon kecil notifikasi dan lapisan depan ikon aplikasi. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M1 18.42V5.58H5.5Q7.84 5.58 9.04 6.47Q10.25 7.37 10.25 9.1Q10.25 10.04 9.77 10.76Q9.28 11.48 8.42 11.81Q9.41 12.06 9.98 12.81Q10.54 13.56 10.54 14.65Q10.54 16.5 9.36 17.45Q8.18 18.4 5.99 18.42ZM3.65 12.83V16.3H5.91Q6.85 16.3 7.37 15.85Q7.9 15.4 7.9 14.62Q7.9 12.86 6.07 12.83ZM3.65 10.96H5.6Q7.61 10.92 7.61 9.36Q7.61 8.49 7.1 8.11Q6.59 7.72 5.5 7.72H3.65ZM16.55 13.27 15.18 14.75V18.42H12.53V5.58H15.18V11.4L16.34 9.8L19.61 5.58H22.87L18.31 11.29L23 18.42H19.85Z" />
+</vector>
