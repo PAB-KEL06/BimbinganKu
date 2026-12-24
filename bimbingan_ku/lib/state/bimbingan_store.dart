@@ -132,6 +132,11 @@ class BimbinganStore extends ChangeNotifier {
     }
   }
 
+  /// Meneruskan data terakhir ke pengawas notifikasi tanpa server, bila sudah pernah dimuat.
+  Future<void> beritahuUlang() async {
+    if (_sudahDiberitahu) await _beritahu(akunDosen ? _permintaanDosen : _daftar);
+  }
+
   Future<void> muatPermintaanDosen() async {
     if (_memuatPermintaanDosen || _disposed) return;
     _memuatPermintaanDosen = true;
@@ -212,7 +217,7 @@ class BimbinganStore extends ChangeNotifier {
         _daftar = List.unmodifiable([hasil, ..._daftar.where((item) => item.id != hasil.id)]);
       }
       // Tidak ditunggu: permintaan izin notifikasi tidak boleh menahan layar.
-      if (_sudahDiberitahu) unawaited(_beritahu(akunDosen ? _permintaanDosen : _daftar));
+      unawaited(beritahuUlang());
       return true;
     } on ApiException catch (e) {
       _error = e.pesan;
