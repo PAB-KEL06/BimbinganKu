@@ -68,32 +68,35 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
     final b = store.permintaanDosen.where((item) => item.id == widget.id).firstOrNull;
     final tema = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail Permintaan')),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: RefreshIndicator(
-              onRefresh: store.muatPermintaanDosen,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: Ruang.halaman,
-                children: [
-                  if (b != null)
-                    ..._isi(store, b, tema)
-                  else if (store.memuatPermintaanDosen)
-                    const Center(child: CircularProgressIndicator())
-                  else ...[
-                    Text(store.errorPermintaanDosen ?? 'Detail permintaan tidak tersedia.'),
-                    if (store.errorPermintaanDosen != null)
-                      TextButton(
-                        onPressed: store.muatPermintaanDosen,
-                        child: const Text('Coba lagi'),
-                      ),
+    return PopScope(
+      canPop: !_mengirim,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Detail Permintaan')),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: RefreshIndicator(
+                onRefresh: store.muatPermintaanDosen,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: Ruang.halaman,
+                  children: [
+                    if (b != null)
+                      ..._isi(store, b, tema)
+                    else if (store.memuatPermintaanDosen)
+                      const Center(child: CircularProgressIndicator())
+                    else ...[
+                      Text(store.errorPermintaanDosen ?? 'Detail permintaan tidak tersedia.'),
+                      if (store.errorPermintaanDosen != null)
+                        TextButton(
+                          onPressed: store.muatPermintaanDosen,
+                          child: const Text('Coba lagi'),
+                        ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

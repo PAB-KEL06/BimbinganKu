@@ -31,6 +31,15 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
   final _gulir = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    // Pengajuan, penolakan, dan pembatalan mengubah status slot di server.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<SlotStore>().muat();
+    });
+  }
+
+  @override
   void dispose() {
     _jamMulai.dispose();
     _jamSelesai.dispose();
@@ -240,7 +249,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
                       child: BarisSlot(
                         slot: item,
                         sekarang: sekarang,
-                        sibuk: store.menyimpan,
+                        sibuk: store.menyimpan || store.memuat,
                         onUbah: () => _ubah(item),
                         onHapus: () => _hapus(item),
                       ),
