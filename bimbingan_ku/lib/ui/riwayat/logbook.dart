@@ -35,17 +35,23 @@ class _LayarLogbookState extends State<LayarLogbook> {
         judul: 'Logbook Bimbingan',
         tampilkanBrand: true,
         actions: [
-          IconButton(
-            tooltip: 'Ekspor PDF',
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            onPressed: sesi.isEmpty
-                ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) =>
-                          LayarPratinjauLogbook(nama: store.mahasiswa, nim: store.nim, sesi: sesi),
+          Padding(
+            padding: const EdgeInsets.only(right: Ruang.l),
+            child: TextButton.icon(
+              label: const Text('Ekspor PDF'),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              onPressed: sesi.isEmpty
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LayarPratinjauLogbook(
+                          nama: store.mahasiswa,
+                          nim: store.nim,
+                          sesi: sesi,
+                        ),
+                      ),
                     ),
-                  ),
+            ),
           ),
         ],
       ),

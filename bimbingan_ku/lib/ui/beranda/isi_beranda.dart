@@ -91,11 +91,18 @@ class KartuBimbinganBerikutnya extends StatelessWidget {
 }
 
 class KartuTindakLanjut extends StatelessWidget {
-  const KartuTindakLanjut({super.key, required this.bimbingan, this.judul, this.aktif = true});
+  const KartuTindakLanjut({
+    super.key,
+    required this.bimbingan,
+    this.judul,
+    this.aktif = true,
+    this.tinggiButir = 32,
+  });
 
   final Bimbingan? bimbingan;
   final String? judul;
   final bool aktif;
+  final double tinggiButir;
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +144,7 @@ class KartuTindakLanjut extends StatelessWidget {
             BarisTindakLanjut(
               teks: butir.teks,
               selesai: butir.selesai,
+              tinggiMin: tinggiButir,
               onChanged: !aktif || store.menyimpan || store.memuat
                   ? null
                   : (nilai) async {

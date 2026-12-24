@@ -1,6 +1,8 @@
+import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/form/bidang_ajukan.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Dialog mengubah topik dan tautan dokumen pengajuan yang masih berstatus diajukan.
@@ -29,7 +31,8 @@ class _DialogUbahPengajuanState extends State<DialogUbahPengajuan> {
   }
 
   Future<void> _simpan() async {
-    if (_menyimpan || !_kunci.currentState!.validate()) return;
+    if (_menyimpan) return;
+    if (!_kunci.currentState!.validate()) return setState(() => _error = null);
     setState(() {
       _menyimpan = true;
       _error = null;
@@ -51,6 +54,11 @@ class _DialogUbahPengajuanState extends State<DialogUbahPengajuan> {
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     return AlertDialog(
+      // Mode gelap memakai latar bawaan agar dialog tidak menyatu dengan layar.
+      backgroundColor: tema.brightness == Brightness.light ? latarAplikasi(tema) : null,
+      insetPadding: const EdgeInsets.all(Ruang.xxl),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.xxl)),
+      titleTextStyle: tema.textTheme.titleLarge,
       title: const Text('Ubah Pengajuan'),
       content: SingleChildScrollView(
         child: Form(
@@ -60,25 +68,25 @@ class _DialogUbahPengajuanState extends State<DialogUbahPengajuan> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 12,
             children: [
-              TextFormField(
-                controller: _topik,
-                readOnly: _menyimpan,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Topik Bimbingan *'),
-                validator: (nilai) => nilai!.trim().isEmpty ? 'Topik wajib diisi' : null,
-              ),
-              TextFormField(
-                controller: _tautan,
-                readOnly: _menyimpan,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'Tautan Dokumen (opsional)'),
-                validator: validasiTautan,
-              ),
-              if (_error case final pesan?)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(pesan, style: TextStyle(color: tema.colorScheme.error)),
+              BidangAjukan(
+                label: 'Topik Bimbingan *',
+                input: TextFormField(
+                  controller: _topik,
+                  readOnly: _menyimpan,
+                  textInputAction: TextInputAction.next,
+                  validator: (nilai) => nilai!.trim().isEmpty ? 'Topik wajib diisi' : null,
                 ),
+              ),
+              BidangAjukan(
+                label: 'Tautan Dokumen (opsional)',
+                input: TextFormField(
+                  controller: _tautan,
+                  readOnly: _menyimpan,
+                  keyboardType: TextInputType.url,
+                  validator: validasiTautan,
+                ),
+              ),
+              if (_error case final pesan?) PesanGalat(pesan),
             ],
           ),
         ),
@@ -88,7 +96,14 @@ class _DialogUbahPengajuanState extends State<DialogUbahPengajuan> {
           onPressed: _menyimpan ? null : () => Navigator.of(context).pop(false),
           child: const Text('Batal'),
         ),
-        FilledButton(onPressed: _menyimpan ? null : _simpan, child: const Text('Simpan')),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 48),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.sudut)),
+          ),
+          onPressed: _menyimpan ? null : _simpan,
+          child: const Text('Simpan'),
+        ),
       ],
     );
   }

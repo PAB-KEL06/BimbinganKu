@@ -1,6 +1,10 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
+import 'package:bimbingan_ku/ui/form/bidang_ajukan.dart';
+import 'package:bimbingan_ku/ui/login/kepala_login.dart';
+import 'package:bimbingan_ku/ui/login/pita_login.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -28,7 +32,7 @@ class _HalamanLoginState extends State<HalamanLogin> {
   }
 
   Future<void> _kirim() async {
-    if (!_kunci.currentState!.validate()) return;
+    if (!_kunci.currentState!.validate()) return setState(() => _galat = null);
     final sesi = context.read<SesiLogin>();
     setState(() {
       _memuat = true;
@@ -43,130 +47,117 @@ class _HalamanLoginState extends State<HalamanLogin> {
     }
   }
 
-  InputDecoration _dekorasi(String label, IconData ikon, {String? bantuan, Widget? akhir}) =>
-      InputDecoration(
-        labelText: label,
-        helperText: bantuan,
-        prefixIcon: Icon(ikon),
-        suffixIcon: akhir,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(Ruang.sudut)),
-      );
+  InputDecoration _dekorasi(IconData ikon, {String? bantuan, Widget? akhir}) => InputDecoration(
+    helperText: bantuan,
+    prefixIcon: Icon(ikon),
+    suffixIcon: akhir,
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(Ruang.sudut)),
+  );
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
     return Scaffold(
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: Ruang.halaman,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Form(
-                key: _kunci,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: AutofillGroup(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'BimbinganKu',
-                        style: tema.textTheme.headlineMedium?.copyWith(
-                          color: tema.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: Ruang.s),
-                      Text(
-                        'Masuk dengan NIM atau NIP.',
-                        style: tema.textTheme.bodyMedium?.copyWith(
-                          color: tema.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: Ruang.xxl * 2),
-                      TextFormField(
-                        controller: _username,
-                        enabled: !_memuat,
-                        keyboardType: TextInputType.number,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.username],
-                        decoration: _dekorasi(
-                          'NIM / NIP',
-                          Icons.person_outline,
-                          bantuan: 'NIM mahasiswa atau NIP dosen',
-                        ),
-                        validator: (v) =>
-                            (v ?? '').trim().isEmpty ? 'NIM atau NIP wajib diisi' : null,
-                      ),
-                      const SizedBox(height: Ruang.xl),
-                      TextFormField(
-                        controller: _password,
-                        enabled: !_memuat,
-                        obscureText: _sandiTersembunyi,
-                        autofillHints: const [AutofillHints.password],
-                        onFieldSubmitted: (_) => _kirim(),
-                        decoration: _dekorasi(
-                          'Kata sandi',
-                          Icons.lock_outline,
-                          akhir: IconButton(
-                            tooltip: _sandiTersembunyi
-                                ? 'Tampilkan kata sandi'
-                                : 'Sembunyikan kata sandi',
-                            icon: Icon(
-                              _sandiTersembunyi
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
-                            ),
-                            onPressed: _memuat
-                                ? null
-                                : () => setState(() => _sandiTersembunyi = !_sandiTersembunyi),
-                          ),
-                        ),
-                        validator: (v) => (v ?? '').isEmpty ? 'Kata sandi wajib diisi' : null,
-                      ),
-                      if (_galat != null) ...[
-                        const SizedBox(height: Ruang.xl),
-                        Semantics(
-                          liveRegion: true,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: Ruang.m,
-                            children: [
-                              Icon(Icons.error_outline, size: 20, color: tema.colorScheme.error),
-                              Expanded(
-                                child: Text(
-                                  _galat!,
-                                  style: TextStyle(color: tema.colorScheme.error),
+        child: SingleChildScrollView(
+          child: Stack(
+            children: [
+              const Positioned(top: 0, right: 0, child: PitaLogin()),
+              Center(
+                child: Padding(
+                  padding: Ruang.halaman,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 400),
+                    child: Form(
+                      key: _kunci,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      child: AutofillGroup(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const KepalaLogin(),
+                            const SizedBox(height: Ruang.xxl),
+                            BidangAjukan(
+                              label: 'NIM / NIP',
+                              input: TextFormField(
+                                controller: _username,
+                                enabled: !_memuat,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: const [AutofillHints.username],
+                                decoration: _dekorasi(
+                                  Icons.person_outline,
+                                  bantuan: 'NIM mahasiswa atau NIP dosen',
                                 ),
+                                validator: (v) =>
+                                    (v ?? '').trim().isEmpty ? 'NIM atau NIP wajib diisi' : null,
                               ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: Ruang.xxl),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(Ruang.tinggiTombol),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(Ruang.sudut),
-                          ),
-                          textStyle: tema.textTheme.labelLarge,
-                        ),
-                        onPressed: _memuat ? null : _kirim,
-                        child: _memuat
-                            ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  semanticsLabel: 'Memproses masuk',
+                            ),
+                            const SizedBox(height: Ruang.xl),
+                            BidangAjukan(
+                              label: 'Kata sandi',
+                              input: TextFormField(
+                                controller: _password,
+                                enabled: !_memuat,
+                                obscureText: _sandiTersembunyi,
+                                autofillHints: const [AutofillHints.password],
+                                onFieldSubmitted: (_) => _kirim(),
+                                decoration: _dekorasi(
+                                  Icons.lock_outline,
+                                  akhir: IconButton(
+                                    tooltip: _sandiTersembunyi
+                                        ? 'Tampilkan kata sandi'
+                                        : 'Sembunyikan kata sandi',
+                                    icon: Icon(
+                                      _sandiTersembunyi
+                                          ? Icons.visibility_outlined
+                                          : Icons.visibility_off_outlined,
+                                    ),
+                                    onPressed: _memuat
+                                        ? null
+                                        : () => setState(
+                                            () => _sandiTersembunyi = !_sandiTersembunyi,
+                                          ),
+                                  ),
                                 ),
-                              )
-                            : const Text('Masuk'),
+                                validator: (v) =>
+                                    (v ?? '').isEmpty ? 'Kata sandi wajib diisi' : null,
+                              ),
+                            ),
+                            if (_galat case final pesan?) ...[
+                              const SizedBox(height: Ruang.xl),
+                              PesanGalat(pesan),
+                            ],
+                            const SizedBox(height: Ruang.xxl),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(Ruang.tinggiTombol),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(Ruang.sudut),
+                                ),
+                                textStyle: tema.textTheme.labelLarge,
+                                disabledBackgroundColor: tema.colorScheme.primary,
+                              ),
+                              onPressed: _memuat ? null : _kirim,
+                              child: _memuat
+                                  ? SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: tema.colorScheme.onPrimary,
+                                        semanticsLabel: 'Memproses masuk',
+                                      ),
+                                    )
+                                  : const Text('Masuk'),
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
         ),
       ),

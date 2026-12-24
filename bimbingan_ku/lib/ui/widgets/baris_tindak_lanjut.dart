@@ -6,12 +6,14 @@ class BarisTindakLanjut extends StatelessWidget {
     required this.teks,
     required this.selesai,
     required this.onChanged,
+    this.tinggiMin = 32,
     this.padding = const EdgeInsets.symmetric(horizontal: 12),
   });
 
   final String teks;
   final bool selesai;
   final ValueChanged<bool?>? onChanged;
+  final double tinggiMin;
   final EdgeInsetsGeometry padding;
 
   @override
@@ -19,7 +21,7 @@ class BarisTindakLanjut extends StatelessWidget {
     return CheckboxListTile(
       contentPadding: padding,
       dense: true,
-      minTileHeight: 32,
+      minTileHeight: tinggiMin,
       minVerticalPadding: 3,
       horizontalTitleGap: 8,
       checkboxScaleFactor: 0.88,

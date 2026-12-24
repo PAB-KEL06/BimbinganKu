@@ -53,11 +53,9 @@ class HeaderLayar extends StatelessWidget implements PreferredSizeWidget {
                       'BimbinganKu',
                       style: tema.textTheme.titleSmall?.copyWith(color: warna.primary),
                     ),
-                    Text(
-                      judul,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: tema.textTheme.titleLarge,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(judul, maxLines: 1, style: tema.textTheme.titleLarge),
                     ),
                   ],
                 ),

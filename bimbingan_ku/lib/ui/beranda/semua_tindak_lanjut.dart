@@ -4,6 +4,7 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
+import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -41,7 +42,14 @@ class _LayarSemuaTindakLanjutState extends State<LayarSemuaTindakLanjut> {
           ];
 
     return Scaffold(
-      appBar: const HeaderLayar(judul: 'Semua Tindak Lanjut'),
+      appBar: HeaderBeranda(
+        judul: 'Semua Tindak Lanjut',
+        sesuaikanJudul: true,
+        aksi: TextButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+          child: const Text('‹ Kembali'),
+        ),
+      ),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -54,6 +62,7 @@ class _LayarSemuaTindakLanjutState extends State<LayarSemuaTindakLanjut> {
                   for (final (label, nilai) in const [('Belum selesai', false), ('Semua', true)])
                     ChoiceChip(
                       label: Text(label),
+                      padding: const EdgeInsets.symmetric(horizontal: Ruang.m, vertical: Ruang.l),
                       selected: _semua == nilai,
                       onSelected: (_) => setState(() => _semua = nilai),
                     ),
@@ -98,6 +107,7 @@ class _LayarSemuaTindakLanjutState extends State<LayarSemuaTindakLanjut> {
         itemBuilder: (_, i) => KartuTindakLanjut(
           key: ValueKey(tampil[i].id),
           bimbingan: tampil[i],
+          tinggiButir: 44,
           judul: '${tampil[i].topik} • ${formatTanggal(tampil[i].slot.tanggal)}',
         ),
       ),

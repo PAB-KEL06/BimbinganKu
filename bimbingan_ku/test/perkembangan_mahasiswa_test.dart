@@ -95,6 +95,10 @@ void main() {
     expect(find.bySemanticsLabel('Selesai: Rapikan format'), findsOneWidget);
     expect(find.bySemanticsLabel('Belum selesai: Tambah jurnal'), findsOneWidget);
     semantik.dispose();
+
+    await tester.tap(find.text('‹ Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Perkembangan Mahasiswa'), findsNothing);
   });
 
   testWidgets('SCRUM-43 membuka kartu mengambil progres terbaru dari server', (tester) async {

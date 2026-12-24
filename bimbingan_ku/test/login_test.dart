@@ -181,6 +181,12 @@ void main() {
     expect(find.text('NIM/NIP atau kata sandi salah'), findsOneWidget);
     expect(header, isEmpty);
 
+    await tester.enterText(find.byType(TextFormField).last, '');
+    await tester.tap(find.text('Masuk'));
+    await tester.pump();
+    expect(find.text('Kata sandi wajib diisi'), findsOneWidget);
+    expect(find.text('NIM/NIP atau kata sandi salah'), findsNothing);
+
     await tester.enterText(find.byType(TextFormField).last, 'benar');
     await tester.tap(find.text('Masuk'));
     await tester.pumpAndSettle();
@@ -226,6 +232,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.error_outline), findsOneWidget);
     expect(find.text('NIM/NIP atau kata sandi salah'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-40 layar login: label di atas isian dan muat di layar sempit berteks besar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final client = MockClient((_) async => _json(500, {}));
+    await tester.pumpWidget(
+      BimbinganKuApp(
+        client: client,
+        sesi: SesiLogin(_alamat, client: client),
+      ),
+    );
+    for (final (label, isian) in [
+      ('NIM / NIP', find.byType(TextFormField).first),
+      ('Kata sandi', find.byType(TextFormField).last),
+    ]) {
+      await tester.enterText(isian, '1');
+      await tester.pump();
+      expect(
+        tester.getBottomLeft(find.text(label)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(isian).dy),
+      );
+    }
+    await tester.ensureVisible(find.text('Masuk'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('SCRUM-40 kolom login memberi petunjuk autofill username dan password', (
