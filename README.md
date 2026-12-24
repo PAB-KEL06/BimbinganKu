@@ -37,6 +37,7 @@ Di luar lingkup: obrolan, unggah berkas langsung, sinkronisasi kalender, notifik
 
 Desain dibuat di Figma (12 layar, 29 varian status). Gambar di bawah diekspor dari frame prototype
 dan tersimpan di [`docs/figma/`](docs/figma/).
+Layar 13 sampai 18 menyusul dan dibuat di luar Figma, lihat [Layar tambahan](#layar-tambahan).
 
 ### Mahasiswa
 
@@ -65,6 +66,25 @@ dan tersimpan di [`docs/figma/`](docs/figma/).
     <td align="center"><img src="docs/figma/10_detail_permintaan.png" width="220" alt="Detail permintaan"><br><sub>10 Detail permintaan</sub></td>
     <td align="center"><img src="docs/figma/11_catatan_dosen.png" width="220" alt="Catatan bimbingan oleh dosen"><br><sub>11 Catatan bimbingan</sub></td>
     <td align="center"><img src="docs/figma/12_riwayat_dosen.png" width="220" alt="Riwayat bimbingan dosen"><br><sub>12 Riwayat dosen</sub></td>
+  </tr>
+</table>
+
+### Layar tambahan
+
+Desain 13 sampai 18 (22 gambar, termasuk keadaan kosong, memuat, dan galat) dirender dari
+[`docs/figma/sumber_13-18.html`](docs/figma/sumber_13-18.html). Beberapa detailnya belum diterapkan di aplikasi,
+misalnya pita merah di login serta tombol bertulisan di logbook dan pratinjau PDF.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/figma/13_login.png" width="220" alt="Login"><br><sub>13 Login</sub></td>
+    <td align="center"><img src="docs/figma/14_semua_tindak_lanjut.png" width="220" alt="Semua tindak lanjut mahasiswa"><br><sub>14 Semua tindak lanjut</sub></td>
+    <td align="center"><img src="docs/figma/15_logbook.png" width="220" alt="Logbook bimbingan"><br><sub>15 Logbook</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/figma/16_pratinjau_logbook.png" width="220" alt="Pratinjau logbook PDF"><br><sub>16 Pratinjau logbook</sub></td>
+    <td align="center"><img src="docs/figma/17_perkembangan_mahasiswa.png" width="220" alt="Perkembangan mahasiswa untuk dosen"><br><sub>17 Perkembangan mahasiswa (dosen)</sub></td>
+    <td align="center"><img src="docs/figma/18_ubah_pengajuan.png" width="220" alt="Dialog ubah pengajuan"><br><sub>18 Ubah pengajuan</sub></td>
   </tr>
 </table>
 
