@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _dosen = 'Dr. Rina Amelia';
 const _jadwal = {
@@ -119,6 +120,33 @@ void main() {
     await pumpEventQueue();
     expect(layanan.terjadwal, isEmpty);
     expect(layanan.judul, isEmpty);
+  });
+
+  testWidgets('SCRUM-37 menyalakan sakelar H-1 langsung menjadwalkan, walau offline', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(412, 2000);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final layanan = NotifikasiCatat();
+    final server = _Server('disetujui');
+    await tester.pumpWidget(
+      BimbinganKuApp(
+        client: server.klien,
+        layananNotifikasi: layanan,
+        pengaturanAwal: Pengaturan(pengingatH1: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(layanan.terjadwal, isEmpty);
+
+    server.gagalMuat = true;
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pengingat Bimbingan H-1'));
+    await tester.pumpAndSettle();
+    expect(layanan.terjadwal, hasLength(1));
   });
 
   test(

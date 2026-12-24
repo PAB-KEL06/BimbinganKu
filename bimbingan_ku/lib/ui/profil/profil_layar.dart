@@ -172,7 +172,11 @@ class _LayarProfilState extends State<LayarProfil> {
                             'Ingatkan sehari sebelum jadwal bimbingan yang disetujui.',
                           ),
                           value: pengaturan.pengingatH1,
-                          onChanged: pengaturan.aturPengingatH1,
+                          onChanged: (aktif) {
+                            pengaturan.aturPengingatH1(aktif);
+                            // Mematikan menghapus semua jadwal, jadi disusun ulang saat dinyalakan.
+                            if (aktif) bimbingan.beritahuUlang();
+                          },
                         ),
                       ],
                     ),

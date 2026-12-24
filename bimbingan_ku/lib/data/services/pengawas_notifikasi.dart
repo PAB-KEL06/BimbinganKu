@@ -111,7 +111,10 @@ class PengawasNotifikasiBimbingan {
     if (adaAcuan && _notifikasiAktif()) {
       for (final bimbingan in daftar) {
         final kabar = _kabar(bimbingan, _statusTerakhir[bimbingan.id]);
-        if (kabar != null) await layanan.tampilkan(judul: kabar.$1, isi: kabar.$2);
+        // Id bimbingan, agar kabar bimbingan lain tidak tertimpa setelah aplikasi dinyalakan ulang.
+        if (kabar != null) {
+          await layanan.tampilkan(judul: kabar.$1, isi: kabar.$2, id: bimbingan.id);
+        }
       }
     }
 
