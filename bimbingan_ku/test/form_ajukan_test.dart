@@ -184,6 +184,7 @@ Map<String, Object> _bimbingan(
   'id': id,
   'slotId': slot['id']!,
   'slot': slot,
+  'dosen': slot['dosen']!,
   'mahasiswa': 'Mahasiswa Contoh',
   'nim': '0000000000',
   'topik': 'Revisi Bab 3',

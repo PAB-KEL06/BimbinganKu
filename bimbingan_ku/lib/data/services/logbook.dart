@@ -36,7 +36,6 @@ pw.Document susunLogbook({
   required String nama,
   required String nim,
   required List<Bimbingan> sesi,
-  required Map<int, String> dosenPerSlot,
   required DateTime dicetak,
 }) {
   final dokumen = pw.Document(title: 'Logbook Bimbingan $nim');
@@ -54,7 +53,7 @@ pw.Document susunLogbook({
     final isi = [
       '$no',
       formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai),
-      [?dosenPerSlot[b.slotId], jadwal.lokasi].join('\n'),
+      [?b.dosen, jadwal.lokasi].join('\n'),
       b.topik,
       b.catatan ?? '-',
       b.tindakLanjut.isEmpty
@@ -74,7 +73,7 @@ pw.Document susunLogbook({
     ];
   }
 
-  final dosen = {for (final b in sesi) ?dosenPerSlot[b.slotId]};
+  final dosen = {for (final b in sesi) ?b.dosen};
   return dokumen..addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,

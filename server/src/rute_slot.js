@@ -65,9 +65,9 @@ function simpan(db, req, res, id = null) {
   const salah = validasiSlot(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Data slot tidak valid', salah);
   if (!sebagaiDosen(req, isi.dosen.trim())) return bukanPemilik(res);
-  // Slot dengan bimbingan selesai ikut dikunci: riwayat membaca tanggal dan lokasinya dari slot.
-  if (id !== null && punyaPengajuan(db, id, ['diajukan', 'disetujui', 'selesai'])) {
-    return gagal(res, 409, 'Slot sudah dipakai pengajuan dan tidak bisa diubah');
+  // Status apa pun mengunci slot: riwayat membaca tanggal dan lokasinya dari slot.
+  if (id !== null && db.prepare('SELECT 1 FROM bimbingan WHERE slotId = ?').get(id)) {
+    return gagal(res, 409, 'Slot sudah pernah diajukan dan tidak bisa diubah. Hapus lalu buat slot baru');
   }
 
   const nilai = [isi.dosen.trim(), isi.tanggal, isi.jamMulai, isi.jamSelesai, isi.lokasi.trim()];

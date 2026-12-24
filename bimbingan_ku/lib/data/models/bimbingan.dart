@@ -50,6 +50,7 @@ class Bimbingan {
     required this.id,
     required this.slotId,
     required this.slot,
+    this.dosen,
     required this.mahasiswa,
     required this.nim,
     required this.topik,
@@ -69,6 +70,7 @@ class Bimbingan {
     id: json['id'] as int,
     slotId: json['slotId'] as int,
     slot: JadwalBimbingan.fromJson(json['slot'] as Map<String, dynamic>),
+    dosen: json['dosen'] as String?,
     mahasiswa: json['mahasiswa'] as String,
     nim: json['nim'] as String,
     topik: json['topik'] as String,
@@ -92,6 +94,9 @@ class Bimbingan {
   final int id;
   final int slotId;
   final JadwalBimbingan slot;
+
+  /// Nama dosen pemilik slot; tetap ada walau slotnya sudah dihapus.
+  final String? dosen;
   final String mahasiswa;
   final String nim;
   final String topik;
@@ -119,6 +124,7 @@ class Bimbingan {
     'id': id,
     'slotId': slotId,
     'slot': slot.toJson(),
+    'dosen': ?dosen,
     'mahasiswa': mahasiswa,
     'nim': nim,
     'topik': topik,

@@ -65,6 +65,25 @@ void main() {
     expect(batalkan, findsNothing);
   });
 
+  testWidgets(
+    'SCRUM-12 nama dosen tetap tampil di Beranda dan Detail walau data slot gagal dimuat',
+    (tester) async {
+      _ukuranPonsel(tester);
+      final client = MockClient(
+        (request) async => request.url.path == '/api/slot'
+            ? _respons({'error': 'Server sibuk'}, kode: 500)
+            : _respons([_bimbingan(_slot(1, lokasi: 'Ruang Pembimbing A'), 'diajukan')]),
+      );
+      await tester.pumpWidget(BimbinganKuApp(client: client));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Dr. Rina Amelia'), findsOne);
+      await tester.tap(find.text('Ruang Pembimbing A'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detail Bimbingan'), findsOne);
+      expect(find.text('Dr. Rina Amelia'), findsOne);
+    },
+  );
+
   testWidgets('Detail disetujui dari Riwayat tetap menampilkan lokasi tanpa aksi pembatalan', (
     tester,
   ) async {
@@ -165,6 +184,7 @@ Map<String, Object> _bimbingan(Map<String, Object> slot, String status, {String?
   'id': slot['id']!,
   'slotId': slot['id']!,
   'slot': slot,
+  'dosen': slot['dosen']!,
   'mahasiswa': 'Mahasiswa Contoh',
   'nim': '0000000000',
   'topik': 'Revisi Bab 3',

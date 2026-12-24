@@ -99,7 +99,7 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
     final selesai = terurut.reversed.where((item) => item.status == StatusBimbingan.selesai);
     final terakhir = selesai.firstOrNull;
     final tertunda = selesai.expand((item) => item.tindakLanjut).where((item) => !item.selesai);
-    final dosen = store.slot.where((item) => item.id == berikutnya?.slotId).firstOrNull?.dosen;
+    final dosen = berikutnya?.dosen;
     final memuatPertama = store.memuat && store.daftar.isEmpty;
     final tampilkanIsi = store.error == null || store.daftar.isNotEmpty;
     final tema = Theme.of(context);

@@ -24,6 +24,7 @@ test('SCRUM-14 menyelesaikan menyimpan catatan dan slot tetap terisi', async () 
   assert.equal(status, 200);
   assert.equal(isi.data.status, 'selesai');
   assert.equal(isi.data.catatan, 'Perbaiki rumusan');
+  assert.equal(isi.data.dosen, 'Dosen Contoh A');
   assert.notEqual(isi.data.diubah, '2026-12-09T09:00:00Z');
   assert.equal((await ajukanSlot1())[0], 409);
 });

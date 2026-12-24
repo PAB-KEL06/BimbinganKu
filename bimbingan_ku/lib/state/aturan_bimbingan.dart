@@ -99,6 +99,7 @@ Bimbingan salinBimbingan(
   id: b.id,
   slotId: b.slotId,
   slot: b.slot,
+  dosen: b.dosen,
   mahasiswa: b.mahasiswa,
   nim: b.nim,
   topik: topik ?? b.topik,

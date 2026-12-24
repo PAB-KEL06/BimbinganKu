@@ -225,6 +225,7 @@ const bimbingan = (db, b) => ({
   id: b.id,
   slotId: b.slotId,
   slot: { tanggal: b.tanggal, jamMulai: b.jamMulai, jamSelesai: b.jamSelesai, lokasi: b.lokasi },
+  dosen: b.dosen,
   mahasiswa: b.mahasiswa,
   nim: b.nim,
   topik: b.topik,

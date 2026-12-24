@@ -24,6 +24,7 @@ Map<String, Object?> bimbinganJson() => {
     'jamSelesai': '10.00',
     'lokasi': 'Ruang Dosen 301',
   },
+  'dosen': 'Dosen Contoh A',
   'mahasiswa': 'Mahasiswa Contoh',
   'nim': '0000000000',
   'topik': 'Revisi Bab 1',

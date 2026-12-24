@@ -33,6 +33,7 @@ test('SCRUM-12 POST pada slot tersedia merespons 201 berstatus diajukan', async 
   assert.deepEqual(data, {
     ...pengajuan(),
     id: 2,
+    dosen: 'Dosen Contoh A',
     slot: { tanggal: '2026-12-15', jamMulai: '13.00', jamSelesai: '14.00', lokasi: 'https://meet.example.com/bimbingan' },
     status: 'diajukan',
     alasanTolak: null,

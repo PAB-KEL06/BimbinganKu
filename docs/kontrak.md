@@ -7,7 +7,7 @@ Dokumen ini adalah kesepakatan bentuk data dan antarmuka agar kelima anggota dap
 
 **`Slot`**: `id`, `dosen`, `tanggal` (YYYY-MM-DD), `jamMulai` (HH.mm), `jamSelesai`, `lokasi`, `terisi` (bool)
 
-**`Bimbingan`**: `id`, `slotId`, `slot` (objek: tanggal, jam, lokasi; disertakan di respons GET), `mahasiswa`, `nim`, `topik`,
+**`Bimbingan`**: `id`, `slotId`, `slot` (objek: tanggal, jam, lokasi; disertakan di respons GET), `dosen` (nama dosen pemilik slot, hanya di respons; tetap ada setelah slot dihapus), `mahasiswa`, `nim`, `topik`,
 `tautanDokumen`, `status`, `alasanTolak`, `alasanBatal`, `dibatalkanOleh` (`mahasiswa`, `dosen`, atau `null`), `catatan`, `tindakLanjut` (daftar: `{teks, selesai}`), `dibuat`, `diubah`,
 `kesiapan` (hanya di respons, dihitung server, tidak disimpan: `{selesai, total, dariBimbinganId}` atau `null`)
 
@@ -32,7 +32,7 @@ Mengubah topik atau tautan: `PATCH` dengan `{"nim": "...", "topik": "...", "taut
 Menyetujui dan menolak: `PATCH` dengan `{"status": "disetujui" | "ditolak", "dosen": "...", "alasanTolak": "..."}`. Menyetujui slot yang jam mulainya sudah lewat dijawab 409 `Slot sudah lewat`; menolak tetap bisa.
 `dosen` wajib dan harus sama dengan dosen pemilik slot (sementara: token belum mengikat identitas, lihat Bagian 4); `alasanTolak` wajib saat menolak.
 Menyelesaikan: `{"status": "selesai", "dosen": "...", "catatan": "...", "tindakLanjut": ["teks", ...]}`; `catatan` wajib,
-`tindakLanjut` opsional (daftar teks; tiap butir dibuat dengan `selesai` = false).
+`tindakLanjut` opsional (daftar teks; tiap butir dibuat dengan `selesai` = false). Dosen boleh menyelesaikan sebelum jam mulai slot.
 Mencentang: `{"nim": "...", "butir": 0, "selesai": true}` (tanpa `status`); `butir` adalah nomor urut mulai 0, hanya untuk bimbingan
 berstatus `selesai`. Pelaku boleh mahasiswa pengaju (`nim`) atau dosen pemilik slot (`dosen`); field yang dikirim harus cocok, jika tidak 403.
 Membatalkan: `{"status": "dibatalkan", "nim": "...", "alasanBatal": "..."}` oleh mahasiswa, atau `"dosen"` sebagai pengganti `nim` oleh dosen; `alasanBatal` hanya wajib dan disimpan untuk bimbingan `disetujui`.
@@ -60,7 +60,7 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `POST /api/logout` | Mencabut token sesi pemanggil | 204; 401 tanpa token yang berlaku |
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
 | `POST /api/slot` | Buka slot | 409 bentrok dengan slot dosen yang sama |
-| `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok atau slot sudah dipakai pengajuan (diajukan, disetujui, selesai) |
+| `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok atau slot sudah pernah diajukan, apa pun statusnya (ganti jadwal dengan menghapus lalu membuka slot baru) |
 | `DELETE /api/slot/{id}` | Hapus slot | 204; 409 jika slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi atau sudah lewat (mulai slot dihitung WIB, UTC+7) |

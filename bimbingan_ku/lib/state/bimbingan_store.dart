@@ -85,7 +85,7 @@ class BimbinganStore extends ChangeNotifier {
   /// Mengisi store dengan data contoh (5 status bimbingan + kesiapan) tanpa server.
   void muatDataContoh() {
     _slot = List.unmodifiable(buatSlotContoh(dosen: dosen));
-    _daftar = List.unmodifiable(buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim));
+    _daftar = List.unmodifiable(buatBimbinganContoh(dosen: dosen, mahasiswa: mahasiswa, nim: nim));
     _error = null;
     if (!_disposed) notifyListeners();
   }
@@ -104,7 +104,6 @@ class BimbinganStore extends ChangeNotifier {
     notifyListeners();
     try {
       final hasil = await api.daftarBimbingan(mahasiswa);
-      _slot = List.unmodifiable(await api.daftarSlot());
       _daftar = List.unmodifiable(hasil.where((bimbingan) => bimbingan.nim == nim));
     } on ApiException catch (e) {
       _error = e.pesan;
