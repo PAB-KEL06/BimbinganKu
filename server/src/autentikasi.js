@@ -48,29 +48,40 @@ export function buatSesi(db, penggunaId) {
 const batasGagal = 5;
 const jendelaGagal = 15 * 60 * 1000;
 
-export function pasangRuteLogin(app, db) {
-  // shortcut: hitungan gagal disimpan di memori proses (hilang saat restart, tidak dibagi antar proses); pindahkan ke tabel jika server dijalankan lebih dari satu proses.
-  // shortcut: username tak dikenal dihitung per 65.536 ember hash ber-garam (429 tidak membocorkan akun, Map terbatas);
-  // tambah batas per IP jika server dibuka ke internet, karena tiap percobaan tetap memakan satu PBKDF2.
-  const gagalPerUsername = new Map();
+/**
+ * Menghitung kegagalan per kunci dalam jendela 15 menit; [batas] kegagalan mengunci kunci itu sampai jendela berakhir.
+ * shortcut: hitungan disimpan di memori proses (hilang saat restart, tidak dibagi antar proses); pindahkan ke tabel jika server dijalankan lebih dari satu proses.
+ */
+function buatPembatas(batas) {
+  const gagalPerKunci = new Map();
+  const berlaku = (kunci) => {
+    const catatan = gagalPerKunci.get(kunci);
+    if (catatan && Date.now() - catatan.sejak > jendelaGagal) {
+      gagalPerKunci.delete(kunci);
+      return undefined;
+    }
+    return catatan;
+  };
+  return {
+    terkunci: (kunci) => (berlaku(kunci)?.jumlah ?? 0) >= batas,
+    catatGagal: (kunci) => {
+      const catatan = berlaku(kunci);
+      if (catatan) catatan.jumlah += 1;
+      else gagalPerKunci.set(kunci, { jumlah: 1, sejak: Date.now() });
+    },
+    hapus: (kunci) => gagalPerKunci.delete(kunci),
+  };
+}
+
+/** [kepalaIp]: header berisi IP klien dari proxy tepercaya; tanpa itu dipakai alamat koneksi. */
+export function pasangRuteLogin(app, db, { kepalaIp = null, batasGagalIp = 30 } = {}) {
+  // Username tak dikenal dan IP dihitung per 65.536 ember hash ber-garam: 429 tidak membocorkan akun, Map terbatas.
+  // Batas IP lebih longgar karena satu jaringan kampus bisa dipakai banyak orang.
+  // shortcut: IPv6 dihitung per alamat, bukan per blok /64; kelompokkan jika ada penyerang yang berganti alamat.
+  const perUsername = buatPembatas(batasGagal);
+  const perIp = buatPembatas(batasGagalIp);
   const garamEmber = randomBytes(16).toString('hex');
-  const terkunci = (username) => {
-    const catatan = gagalPerUsername.get(username);
-    if (!catatan) return false;
-    if (Date.now() - catatan.sejak > jendelaGagal) {
-      gagalPerUsername.delete(username);
-      return false;
-    }
-    return catatan.jumlah >= batasGagal;
-  };
-  const catatGagal = (username) => {
-    const catatan = gagalPerUsername.get(username);
-    if (!catatan || Date.now() - catatan.sejak > jendelaGagal) {
-      gagalPerUsername.set(username, { jumlah: 1, sejak: Date.now() });
-    } else {
-      catatan.jumlah += 1;
-    }
-  };
+  const ember = (teks) => hashToken(garamEmber + teks).slice(0, 4);
 
   app.post('/api/login', (req, res) => {
     const isi = bacaObjek(req);
@@ -79,14 +90,16 @@ export function pasangRuteLogin(app, db) {
       return gagal(res, 400, 'Username dan password wajib diisi');
     }
     const pengguna = db.prepare('SELECT * FROM pengguna WHERE username = ?').get(username.trim());
-    const nama = pengguna?.username ?? `?${hashToken(garamEmber + username.trim()).slice(0, 4)}`;
-    if (terkunci(nama)) return gagal(res, 429, 'Terlalu banyak percobaan masuk, coba lagi nanti');
+    const nama = pengguna?.username ?? `?${ember(username.trim())}`;
+    const ip = ember((kepalaIp && req.get(kepalaIp)) || req.socket.remoteAddress);
+    if (perIp.terkunci(ip) || perUsername.terkunci(nama)) return gagal(res, 429, 'Terlalu banyak percobaan masuk, coba lagi nanti');
     const cocok = cocokHash(password, pengguna?.hashPassword ?? hashPengganti);
     if (!pengguna || !cocok) {
-      catatGagal(nama);
+      perUsername.catatGagal(nama);
+      perIp.catatGagal(ip);
       return gagal(res, 401, 'NIM/NIP atau kata sandi salah');
     }
-    gagalPerUsername.delete(nama);
+    perUsername.hapus(nama);
 
     const sesi = buatSesi(db, pengguna.id);
     sukses(res, {
