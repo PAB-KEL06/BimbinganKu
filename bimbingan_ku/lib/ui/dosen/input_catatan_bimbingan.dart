@@ -1,5 +1,6 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,12 +33,15 @@ class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan>
 
   bool get _adaIsian => [_catatan, ..._butir].any((c) => c.text.trim().isNotEmpty);
 
+  bool _butirTerlaluPanjang(TextEditingController c) => c.text.trim().length > batasTeksPendek;
+
   Future<void> _simpan(BimbinganStore store) async {
     if (_mengirim || store.menyimpan) return;
     if (_catatan.text.trim().isEmpty) {
       setState(() => _error = 'Catatan bimbingan wajib diisi.');
       return;
     }
+    if (_butir.any(_butirTerlaluPanjang)) return;
     setState(() {
       _mengirim = true;
       _error = null;
@@ -130,7 +134,12 @@ class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan>
                           key: Key('tindak-lanjut-$i'),
                           controller: _butir[i],
                           enabled: aktif,
-                          decoration: InputDecoration(labelText: 'Tindak lanjut ${i + 1}'),
+                          decoration: InputDecoration(
+                            labelText: 'Tindak lanjut ${i + 1}',
+                            errorText: _butirTerlaluPanjang(_butir[i])
+                                ? 'Tindak lanjut maksimal $batasTeksPendek huruf.'
+                                : null,
+                          ),
                           onChanged: (_) => setState(() {}),
                         ),
                       ),

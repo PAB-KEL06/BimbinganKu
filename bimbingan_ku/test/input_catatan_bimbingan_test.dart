@@ -83,6 +83,25 @@ void main() {
     expect(find.byType(LayarInputCatatanBimbingan), findsNothing);
   });
 
+  testWidgets('SCRUM-33 tindak lanjut lebih dari 200 huruf ditolak di form', (tester) async {
+    await _buka(tester, await _storeContoh(), 104);
+    await tester.enterText(find.byKey(const Key('isian-catatan')), 'Oke');
+    await tester.tap(find.text('+ Tambah tindak lanjut'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('tindak-lanjut-0')), 'a' * 201);
+    await tester.pumpAndSettle();
+    expect(find.text('Tindak lanjut maksimal 200 huruf.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan Catatan & Selesaikan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LayarInputCatatanBimbingan), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('tindak-lanjut-0')), 'a' * 200);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan Catatan & Selesaikan'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LayarInputCatatanBimbingan), findsNothing);
+  });
+
   testWidgets('SCRUM-33 catatan lebih dari 2000 huruf ditolak dan isian tetap utuh', (
     tester,
   ) async {

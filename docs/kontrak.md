@@ -11,7 +11,7 @@ Dokumen ini adalah kesepakatan bentuk data dan antarmuka agar kelima anggota dap
 `tautanDokumen`, `status`, `alasanTolak`, `alasanBatal`, `dibatalkanOleh` (`mahasiswa`, `dosen`, atau `null`), `catatan`, `tindakLanjut` (daftar: `{teks, selesai}`), `dibuat`, `diubah`,
 `kesiapan` (hanya di respons, dihitung server, tidak disimpan: `{selesai, total, dariBimbinganId}` atau `null`)
 
-**Batas panjang:** `topik` dan `lokasi` 200 huruf; `catatan`, `alasanTolak`, dan `alasanBatal` 2000 huruf. Lebih dari itu dijawab 400.
+**Batas panjang:** `topik`, `lokasi`, serta tiap butir `tindakLanjut` 200 huruf; `tautanDokumen`, `catatan`, `alasanTolak`, dan `alasanBatal` 2000 huruf. Lebih dari itu dijawab 400.
 
 **Kesiapan:** tindak lanjut dari bimbingan `selesai` terbaru milik mahasiswa (`nim`) yang sama dengan dosen yang sama,
 pada slot yang lebih awal dari bimbingan ini (urut tanggal, jam mulai, lalu id). `null` jika belum ada atau tanpa tindak lanjut.
