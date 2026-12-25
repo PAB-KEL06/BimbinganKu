@@ -67,9 +67,14 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
     final store = context.watch<BimbinganStore>();
     final b = store.permintaanDosen.where((item) => item.id == widget.id).firstOrNull;
     final tema = Theme.of(context);
+    final adaIsian = b?.status == StatusBimbingan.diajukan && _alasan.text.trim().isNotEmpty;
 
     return PopScope(
-      canPop: !_mengirim,
+      canPop: !_mengirim && !adaIsian,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _mengirim) return;
+        if (await konfirmasiBuang(context) && context.mounted) Navigator.of(context).pop();
+      },
       child: Scaffold(
         appBar: AppBar(title: const Text('Detail Permintaan')),
         body: SafeArea(
@@ -162,11 +167,7 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
             alignLabelWithHint: true,
             errorText: _errorAlasan,
           ),
-          onChanged: (_) {
-            if (_errorAlasan != null || _error != null) {
-              setState(() => _errorAlasan = _error = null);
-            }
-          },
+          onChanged: (_) => setState(() => _errorAlasan = _error = null),
         ),
         const SizedBox(height: Ruang.l),
         Row(

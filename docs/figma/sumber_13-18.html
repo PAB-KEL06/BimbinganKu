@@ -102,7 +102,7 @@ ${pesan?`<div class="pesan">${ikon('galat')}${pesan}</div>`:''}
 <div class="tombol" style="margin-top:12px">${memuat?'<i class="putar"></i>':'Masuk'}</div></main>`;
 frame('13_login',login({}));
 frame('13a_login_wajib_diisi',login({salah:'NIM atau NIP wajib diisi',sandi:'••••••••'}));
-frame('13b_login_ditolak',login({nim:'0000000000',sandi:'••••••••',pesan:'Username atau password salah'}));
+frame('13b_login_ditolak',login({nim:'0000000000',sandi:'••••••••',pesan:'NIM/NIP atau kata sandi salah'}));
 frame('13c_login_memuat',login({nim:'0000000000',sandi:'••••••••',memuat:true}));
 
 // 14 Semua Tindak Lanjut

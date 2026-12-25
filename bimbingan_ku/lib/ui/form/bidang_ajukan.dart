@@ -93,6 +93,7 @@ String? validasiTopik(String? nilai) {
 String? validasiTautan(String? nilai) {
   final teks = nilai!.trim();
   if (teks.isEmpty) return null;
+  if (teks.length > batasTeksPanjang) return 'Tautan maksimal $batasTeksPanjang huruf';
   final uri = Uri.tryParse(teks);
   if (uri != null && (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty) {
     return null;

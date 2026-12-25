@@ -26,6 +26,7 @@ export function validasiBimbingan(isi) {
   const salah = {
     ...wajibDiisi(isi, ['mahasiswa', 'nim', 'topik']),
     ...terlaluPanjang(isi, ['topik'], batasPendek),
+    ...terlaluPanjang(isi, ['tautanDokumen'], batasPanjang),
   };
   if (!Number.isSafeInteger(isi.slotId)) salah.slotId = 'Wajib berupa angka';
   if (isi.tautanDokumen != null && !tautanSah(isi.tautanDokumen)) {
@@ -60,6 +61,11 @@ export function validasiPerubahan(isi) {
     ...terlaluPanjang(isi, ['alasanTolak', 'alasanBatal', 'catatan'], batasPanjang),
     ...(status === 'selesai' &&
       !daftarTeksSah(isi.tindakLanjut) && { tindakLanjut: 'Daftar teks tidak boleh kosong' }),
+    ...(status === 'selesai' &&
+      Array.isArray(isi.tindakLanjut) &&
+      isi.tindakLanjut.some((t) => typeof t === 'string' && t.trim().length > batasPendek) && {
+        tindakLanjut: `Tiap butir maksimal ${batasPendek} huruf`,
+      }),
   };
 }
 
@@ -68,6 +74,7 @@ export function validasiUbahPengajuan(isi) {
   return {
     ...wajibDiisi(isi, ['nim', ...(Object.hasOwn(isi, 'topik') ? ['topik'] : [])]),
     ...terlaluPanjang(isi, ['topik'], batasPendek),
+    ...terlaluPanjang(isi, ['tautanDokumen'], batasPanjang),
     ...(Object.hasOwn(isi, 'tautanDokumen') &&
       isi.tautanDokumen !== null &&
       !tautanSah(isi.tautanDokumen) && { tautanDokumen: 'Harus tautan http atau https' }),

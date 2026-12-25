@@ -46,6 +46,35 @@ void main() {
     expect(find.text('Pengajuan ditolak'), findsOneWidget);
   });
 
+  testWidgets('SCRUM-32 alasan penolakan tidak hilang tanpa konfirmasi', (tester) async {
+    _ukuranLayar(tester);
+    final store = await _storeContoh();
+    await tester.pumpWidget(_bungkus(store, 105));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ChangeNotifierProvider.value(value: store, child: const LayarDetailPermintaan(id: 105)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Bentrok rapat');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Buang perubahan?'), findsOneWidget);
+    await tester.tap(find.text('Tetap di sini'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bentrok rapat'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Tolak'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Buang perubahan?'), findsNothing);
+    expect(navigator.canPop(), isFalse);
+  });
+
   testWidgets('SCRUM-32 menampilkan mahasiswa, jadwal, topik, tautan, serta tombol keputusan', (
     tester,
   ) async {

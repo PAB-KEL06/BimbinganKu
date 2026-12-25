@@ -84,7 +84,7 @@ export function pasangRuteLogin(app, db) {
     const cocok = cocokHash(password, pengguna?.hashPassword ?? hashPengganti);
     if (!pengguna || !cocok) {
       catatGagal(nama);
-      return gagal(res, 401, 'Username atau password salah');
+      return gagal(res, 401, 'NIM/NIP atau kata sandi salah');
     }
     gagalPerUsername.delete(nama);
 
