@@ -217,7 +217,8 @@ cd bimbingan_ku && dart format . && flutter analyze && flutter test
 cd ../server && npm test
 ```
 
-Tes E2E menyalakan server dengan database sementara dan menjalankan alur login, ajukan, dan batal lewat HTTP nyata
+Tes E2E menyalakan server dengan database sementara dan menjalankan alur mahasiswa
+(login, ajukan, batal) dan dosen (setuju, tolak, isi catatan) lewat HTTP nyata
 (butuh `npm install` di `server/` dan `node` di PATH):
 
 ```bash
@@ -279,7 +280,7 @@ Aturan lengkap ada di [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Status
 
-- Alur mahasiswa (login, ajukan, detail, batal, riwayat, catatan) dan alur dosen (kelola slot, permintaan, setuju atau tolak, catatan) lengkap di aplikasi dan server, dengan tes unit dan widget. Tes E2E ke server nyata baru mencakup alur mahasiswa.
+- Alur mahasiswa (login, ajukan, detail, batal, riwayat, catatan) dan alur dosen (kelola slot, permintaan, setuju atau tolak, catatan) lengkap di aplikasi dan server, dengan tes unit dan widget. Tes E2E ke server nyata mencakup alur mahasiswa dan dosen.
 - Belum diuji di HP fisik, termasuk izin notifikasi Android 13 ke atas.
 - Token login masih disimpan di `shared_preferences`; rencana pindah ke `flutter_secure_storage`.
 - Laporan rancangan (`docs/LAPORAN_RANCANGAN_TUGAS_BESAR_PAB_revisi.docx`) belum diringkas ke PDF maksimal 5 halaman.
