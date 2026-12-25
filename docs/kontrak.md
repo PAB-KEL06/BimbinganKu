@@ -11,6 +11,8 @@ Dokumen ini adalah kesepakatan bentuk data dan antarmuka agar kelima anggota dap
 `tautanDokumen`, `status`, `alasanTolak`, `alasanBatal`, `dibatalkanOleh` (`mahasiswa`, `dosen`, atau `null`), `catatan`, `tindakLanjut` (daftar: `{teks, selesai}`), `dibuat`, `diubah`,
 `kesiapan` (hanya di respons, dihitung server, tidak disimpan: `{selesai, total, dariBimbinganId}` atau `null`)
 
+**Batas panjang:** `topik` dan `lokasi` 200 huruf; `catatan`, `alasanTolak`, dan `alasanBatal` 2000 huruf. Lebih dari itu dijawab 400.
+
 **Kesiapan:** tindak lanjut dari bimbingan `selesai` terbaru milik mahasiswa (`nim`) yang sama dengan dosen yang sama,
 pada slot yang lebih awal dari bimbingan ini (urut tanggal, jam mulai, lalu id). `null` jika belum ada atau tanpa tindak lanjut.
 Informatif: pengajuan tetap diterima walau ada butir yang belum selesai.
@@ -59,8 +61,8 @@ Sukses: `{"data": ...}` (daftar juga memuat `"total"`). Gagal: `{"error": "pesan
 | `POST /api/login` | Masuk dengan `{"username", "password"}` (NIM atau NIP); respons `{token, kedaluwarsa, pengguna: {username, nama, peran}}` | 400 jika kosong; 401 jika salah |
 | `POST /api/logout` | Mencabut token sesi pemanggil | 204; 401 tanpa token yang berlaku |
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
-| `POST /api/slot` | Buka slot | 409 bentrok dengan slot dosen yang sama |
-| `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok atau slot sudah pernah diajukan, apa pun statusnya (ganti jadwal dengan menghapus lalu membuka slot baru) |
+| `POST /api/slot` | Buka slot | 409 bentrok dengan slot dosen yang sama atau jam mulainya sudah lewat |
+| `PUT /api/slot/{id}` | Ubah slot | 409 jika bentrok, dipindah ke waktu mulai yang sudah lewat, atau slot sudah pernah diajukan, apa pun statusnya (ganti jadwal dengan menghapus lalu membuka slot baru) |
 | `DELETE /api/slot/{id}` | Hapus slot | 204; 409 jika slot punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan | 409 jika slot terisi atau sudah lewat (mulai slot dihitung WIB, UTC+7) |

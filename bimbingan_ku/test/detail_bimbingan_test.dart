@@ -9,6 +9,28 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('SCRUM-12 pengajuan yang lewat tanpa keputusan tidak dihitung jadwal aktif', (
+    tester,
+  ) async {
+    _ukuranPonsel(tester);
+    final jadwal = _slot(1, tanggal: '2024-12-14', lokasi: 'https://meet.example.com/abc');
+    final client = MockClient(
+      (request) async => request.url.path == '/api/slot'
+          ? _respons([jadwal])
+          : _respons([_bimbingan(jadwal, 'diajukan')]),
+    );
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    expect(find.text('00'), findsNWidgets(2));
+    expect(find.text('01'), findsNothing);
+
+    await _bukaDariRiwayat(tester);
+    expect(find.text('Jadwal sudah lewat'), findsOneWidget);
+    expect(find.text('Menunggu persetujuan dosen'), findsNothing);
+    expect(find.text('Batalkan Pengajuan'), findsOneWidget);
+    expect(find.widgetWithText(SelectableText, 'https://meet.example.com/abc'), findsOneWidget);
+  });
+
   testWidgets('Detail dari Beranda memperbarui status hanya setelah pembatalan berhasil', (
     tester,
   ) async {

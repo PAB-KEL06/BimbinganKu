@@ -25,13 +25,27 @@ void _ukuranLayar(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Future<BimbinganStore> _storeContoh() async {
-  final store = BimbinganStore.contoh();
+Future<BimbinganStore> _storeContoh({String sekarang = '2026-12-01T08:00:00+07:00'}) async {
+  final store = BimbinganStore.contoh(sekarang: () => DateTime.parse(sekarang));
   await store.muatPermintaanDosen();
   return store;
 }
 
 void main() {
+  testWidgets('SCRUM-32 permintaan yang jadwalnya lewat hanya bisa ditolak', (tester) async {
+    _ukuranLayar(tester);
+    final store = await _storeContoh(sekarang: '2026-12-30T08:00:00+07:00');
+    await tester.pumpWidget(_bungkus(store, 105));
+    final setuju = find.widgetWithText(FilledButton, 'Setuju');
+    expect(tester.widget<FilledButton>(setuju).onPressed, isNull);
+    expect(find.text('Jadwal sudah lewat. Pengajuan ini hanya bisa ditolak.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Jadwal terlewat.');
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Tolak'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pengajuan ditolak'), findsOneWidget);
+  });
+
   testWidgets('SCRUM-32 menampilkan mahasiswa, jadwal, topik, tautan, serta tombol keputusan', (
     tester,
   ) async {
@@ -117,7 +131,10 @@ void main() {
       }
       return http.Response(jsonEncode({'data': data}), 200);
     });
-    final store = BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
+    final store = BimbinganStore(
+      ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client),
+      sekarang: () => DateTime.parse('2026-12-01T08:00:00+07:00'),
+    );
     await store.muatPermintaanDosen();
     await tester.pumpWidget(_bungkus(store, 105));
 
@@ -137,7 +154,10 @@ void main() {
       }
       return http.Response(jsonEncode({'data': data}), 200);
     });
-    final store = BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
+    final store = BimbinganStore(
+      ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client),
+      sekarang: () => DateTime.parse('2026-12-01T08:00:00+07:00'),
+    );
     await store.muatPermintaanDosen();
     await tester.pumpWidget(_bungkus(store, 105));
 

@@ -77,6 +77,21 @@ class SlotStore extends ChangeNotifier {
     }
   }
 
+  /// Penyegaran latar: tanpa indikator muat dan galat; dibuang bila daftar berubah di tengahnya.
+  Future<void> periksa() async {
+    final service = _service;
+    if (service == null || _disposed || _memuat || _menyimpan) return;
+    final sebelum = _daftar;
+    try {
+      final hasil = await service.daftarSlot();
+      if (_disposed || _memuat || _menyimpan || !identical(sebelum, _daftar)) return;
+      _daftar = List.unmodifiable(hasil);
+      notifyListeners();
+    } on ApiException {
+      return;
+    }
+  }
+
   Future<bool> buka({
     required String dosen,
     required String tanggal,

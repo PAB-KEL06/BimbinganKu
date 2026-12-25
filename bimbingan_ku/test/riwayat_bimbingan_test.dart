@@ -19,6 +19,36 @@ Widget _bungkus(BimbinganStore store) => ChangeNotifierProvider.value(
 );
 
 void main() {
+  testWidgets('SCRUM-41 sesi pada hari yang sama urut dari jam terbaru', (tester) async {
+    Map<String, Object> sesi(int id, String jam) => {
+      'id': id,
+      'slotId': id,
+      'slot': {'tanggal': '2099-12-17', 'jamMulai': jam, 'jamSelesai': '23.00', 'lokasi': 'R1'},
+      'mahasiswa': 'Aulia Rahman',
+      'nim': '4522210001',
+      'topik': 'Sesi $jam',
+      'status': 'diajukan',
+      'tindakLanjut': const [],
+      'dibuat': '2099-12-01T09:00:00Z',
+      'diubah': '2099-12-01T09:00:00Z',
+    };
+    final client = MockClient(
+      (_) async => http.Response(
+        jsonEncode({
+          'data': [sesi(1, '10.00'), sesi(2, '15.00'), sesi(3, '08.00')],
+        }),
+        200,
+      ),
+    );
+    final store = BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
+    await store.muat();
+    await tester.pumpWidget(_bungkus(store));
+    final posisi = [
+      for (final jam in ['15.00', '10.00', '08.00']) tester.getTopLeft(find.text('Sesi $jam')).dy,
+    ];
+    expect(posisi, [...posisi]..sort());
+  });
+
   testWidgets('Menampilkan state memuat (skeleton) saat store sedang memuat', (tester) async {
     final penahan = Completer<http.Response>();
     final client = MockClient((_) => penahan.future);

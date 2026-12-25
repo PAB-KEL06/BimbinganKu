@@ -2,6 +2,7 @@ import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
@@ -110,7 +111,11 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
     } else if (!salah.containsKey('jamMulai') && selesai.compareTo(mulai) <= 0) {
       salah['jamSelesai'] = 'Harus setelah jam mulai';
     }
-    if (_lokasi.text.trim().isEmpty) salah['lokasi'] = 'Lokasi wajib diisi.';
+    final lokasi = _lokasi.text.trim();
+    if (lokasi.isEmpty) salah['lokasi'] = 'Lokasi wajib diisi.';
+    if (lokasi.length > batasTeksPendek) {
+      salah['lokasi'] = 'Lokasi maksimal $batasTeksPendek huruf.';
+    }
     return salah;
   }
 

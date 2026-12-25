@@ -5,6 +5,10 @@ import 'package:bimbingan_ku/data/models/tindak_lanjut.dart';
 
 /// Aturan murni bimbingan (tanpa state), dipakai [BimbinganStore] pada mode contoh.
 
+/// Batas panjang teks, sama dengan server (docs/kontrak.md Bagian 1).
+const batasTeksPendek = 200;
+const batasTeksPanjang = 2000;
+
 /// Status yang menahan slot sehingga tidak bisa diajukan lagi.
 bool menempatiSlot(StatusBimbingan status) =>
     status == StatusBimbingan.diajukan ||
@@ -40,6 +44,15 @@ String? validasiTransisi(
   if (ke == StatusBimbingan.selesai && (catatan == null || catatan.trim().isEmpty)) {
     return 'Catatan bimbingan wajib diisi.';
   }
+  for (final (nama, teks) in [
+    ('Alasan penolakan', alasanTolak),
+    ('Alasan pembatalan', alasanBatal),
+    ('Catatan bimbingan', catatan),
+  ]) {
+    if ((teks?.trim().length ?? 0) > batasTeksPanjang) {
+      return '$nama maksimal $batasTeksPanjang huruf.';
+    }
+  }
   return null;
 }
 
@@ -51,6 +64,14 @@ String? validasiUbahPengajuan({required String topik, String? tautanDokumen}) {
   final uri = Uri.tryParse(tautan);
   final sah = uri != null && (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty;
   return sah ? null : 'Gunakan tautan http atau https.';
+}
+
+/// Urutan jadwal dari yang paling awal: tanggal, jam mulai, lalu id.
+int urutJadwal(Bimbingan a, Bimbingan b) {
+  final tanggal = a.slot.tanggal.compareTo(b.slot.tanggal);
+  if (tanggal != 0) return tanggal;
+  final jam = a.slot.jamMulai.compareTo(b.slot.jamMulai);
+  return jam != 0 ? jam : a.id.compareTo(b.id);
 }
 
 bool lebihAwal(JadwalBimbingan a, int idA, JadwalBimbingan b, int idB) {

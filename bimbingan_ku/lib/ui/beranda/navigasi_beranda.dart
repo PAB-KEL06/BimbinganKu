@@ -1,5 +1,6 @@
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/profil/profil_layar.dart';
@@ -171,10 +172,7 @@ class NavigasiBeranda extends StatelessWidget {
 
 void _bukaDaftarBimbingan(BuildContext context, {bool notifikasi = false}) {
   final daftar = [...context.read<BimbinganStore>().daftar]
-    ..sort(
-      (a, b) =>
-          notifikasi ? b.diubah.compareTo(a.diubah) : b.slot.tanggal.compareTo(a.slot.tanggal),
-    );
+    ..sort((a, b) => notifikasi ? b.diubah.compareTo(a.diubah) : urutJadwal(b, a));
   _bukaPanel(context, notifikasi ? 'Notifikasi' : 'Riwayat Bimbingan', [
     if (notifikasi)
       Align(

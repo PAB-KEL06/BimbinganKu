@@ -197,8 +197,8 @@ class BimbinganStore extends ChangeNotifier {
   Future<bool> _kirimKeApi(Future<Bimbingan> Function() kirim, {bool lemparError = false}) async {
     if (_memuat || _menyimpan) {
       const err = ApiException('Tunggu hingga proses sebelumnya selesai.');
-      _setError(err.pesan);
       if (lemparError) throw err;
+      _setError(err.pesan);
       return false;
     }
     _menyimpan = true;
@@ -220,8 +220,9 @@ class BimbinganStore extends ChangeNotifier {
       unawaited(beritahuUlang());
       return true;
     } on ApiException catch (e) {
-      _error = e.pesan;
+      // Galat yang dilempar ditampilkan pemanggil, jadi tidak ikut muncul di layar lain.
       if (lemparError) rethrow;
+      _error = e.pesan;
       return false;
     } finally {
       _versi++;
@@ -259,6 +260,11 @@ class BimbinganStore extends ChangeNotifier {
   void _siarkan() {
     if (!_disposed) notifyListeners();
   }
+
+  /// Pengajuan yang belum diputuskan sampai jam mulainya; server menolak menyetujuinya.
+  bool pengajuanLewat(Bimbingan b) =>
+      b.status == StatusBimbingan.diajukan &&
+      !waktuMulai(b.slot.tanggal, b.slot.jamMulai).isAfter(_sekarang());
 
   Bimbingan? _cariBimbingan(int id) {
     for (final b in [..._daftar, ..._permintaanDosen]) {

@@ -26,7 +26,7 @@ export function buatApp(db, { log = false, sekarang = () => new Date() } = {}) {
 
   app.get('/', (req, res) => sukses(res, { pesan: 'BimbinganKu API berjalan', versi: '0.1' }));
   pasangRuteLogin(app, db);
-  pasangRuteSlot(app, db);
+  pasangRuteSlot(app, db, sekarang);
   pasangRuteBimbingan(app, db, sekarang);
 
   app.use((req, res) => gagal(res, 404, 'Rute tidak ditemukan'));

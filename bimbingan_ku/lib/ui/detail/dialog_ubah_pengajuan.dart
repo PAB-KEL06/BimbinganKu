@@ -74,7 +74,7 @@ class _DialogUbahPengajuanState extends State<DialogUbahPengajuan> {
                   controller: _topik,
                   readOnly: _menyimpan,
                   textInputAction: TextInputAction.next,
-                  validator: (nilai) => nilai!.trim().isEmpty ? 'Topik wajib diisi' : null,
+                  validator: validasiTopik,
                 ),
               ),
               BidangAjukan(

@@ -15,6 +15,36 @@ const _butir = [
 ];
 
 void main() {
+  testWidgets('SCRUM-27 centang yang belum disimpan tidak hilang tanpa konfirmasi', (tester) async {
+    final data = _DataCatatan();
+    await _bukaDariRiwayat(tester, data);
+    await tester.tap(find.text(_butir[1]));
+    await tester.pumpAndSettle();
+
+    for (final keluar in ['‹ Kembali', 'Profil']) {
+      await tester.tap(find.text(keluar));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget, reason: keluar);
+      await tester.tap(find.text('Tetap di sini'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 dari 3 tindak lanjut selesai'), findsOneWidget);
+    }
+
+    await tester.tap(find.text('‹ Kembali'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buang'));
+    await tester.pumpAndSettle();
+    expect(find.text('Riwayat Bimbingan'), findsOneWidget);
+    expect(data.permintaan, isEmpty);
+
+    await tester.tap(find.text(_topik));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('‹ Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.text('Buang perubahan?'), findsNothing);
+    expect(find.text('Riwayat Bimbingan'), findsOneWidget);
+  });
+
   testWidgets('Layar 05 dan 05a–05g menampilkan progres untuk semua kombinasi centang', (
     tester,
   ) async {

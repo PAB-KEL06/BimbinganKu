@@ -10,6 +10,7 @@ import 'package:bimbingan_ku/ui/dosen/detail_permintaan.dart';
 import 'package:bimbingan_ku/ui/dosen/input_catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/dosen/kartu_slot_dosen.dart';
 import 'package:bimbingan_ku/ui/dosen/permintaan_bimbingan.dart';
+import 'package:bimbingan_ku/ui/form/slot_tersedia.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -30,7 +31,9 @@ class _BerandaDosenState extends State<BerandaDosen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<BimbinganStore>().muatPermintaanDosen();
+      if (!mounted) return;
+      context.read<BimbinganStore>().muatPermintaanDosen();
+      context.read<SlotStore>().periksa();
     });
   }
 
@@ -79,15 +82,10 @@ class _BerandaDosenState extends State<BerandaDosen> {
       ...bimbingan.permintaanDosen.where((item) => item.status != StatusBimbingan.dibatalkan),
     ]..sort(permintaanTerbaru);
     final menunggu = permintaan.where((item) => item.status == StatusBimbingan.diajukan).length;
-    final slotSaya =
-        slot.daftar
-            .where(
-              (item) =>
-                  item.dosen == bimbingan.dosen &&
-                  jadwalBelumBerakhir(item.tanggal, item.jamSelesai, sekarang),
-            )
-            .toList()
-          ..sort((a, b) => a.tanggal.compareTo(b.tanggal));
+    final slotSaya = jadwalDosen(
+      slot.daftar.where((item) => jadwalBelumBerakhir(item.tanggal, item.jamSelesai, sekarang)),
+      bimbingan.dosen,
+    );
     final slotTersedia = slotSaya.where((item) => slotDosenTersedia(item, sekarang)).length;
     final tema = Theme.of(context);
     final judulBagian = tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800);

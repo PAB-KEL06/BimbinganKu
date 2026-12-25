@@ -1,6 +1,7 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -28,6 +29,8 @@ class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan>
     }
     super.dispose();
   }
+
+  bool get _adaIsian => [_catatan, ..._butir].any((c) => c.text.trim().isNotEmpty);
 
   Future<void> _simpan(BimbinganStore store) async {
     if (_mengirim || store.menyimpan) return;
@@ -72,7 +75,11 @@ class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan>
     final aktif = !_mengirim && !store.menyimpan;
 
     return PopScope(
-      canPop: !_mengirim,
+      canPop: !_mengirim && !_adaIsian,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _mengirim) return;
+        if (await konfirmasiBuang(context) && context.mounted) Navigator.of(context).pop();
+      },
       child: Scaffold(
         appBar: AppBar(title: const Text('Input Catatan Bimbingan')),
         body: SafeArea(
@@ -112,9 +119,7 @@ class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan>
                         alignLabelWithHint: true,
                         errorText: _error == 'Catatan bimbingan wajib diisi.' ? _error : null,
                       ),
-                      onChanged: (_) {
-                        if (_error != null) setState(() => _error = null);
-                      },
+                      onChanged: (_) => setState(() => _error = null),
                     ),
                     const SizedBox(height: Ruang.l),
                     Text('Daftar tindak lanjut', style: tema.textTheme.titleSmall),
@@ -126,6 +131,7 @@ class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan>
                           controller: _butir[i],
                           enabled: aktif,
                           decoration: InputDecoration(labelText: 'Tindak lanjut ${i + 1}'),
+                          onChanged: (_) => setState(() {}),
                         ),
                       ),
                     Align(

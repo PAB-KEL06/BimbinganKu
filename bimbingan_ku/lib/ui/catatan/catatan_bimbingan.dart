@@ -4,6 +4,7 @@ import 'package:bimbingan_ku/data/models/tindak_lanjut.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/catatan/isi_catatan_bimbingan.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -92,8 +93,10 @@ class _CatatanBimbinganState extends State<CatatanBimbingan> {
     }
   }
 
-  void _pindahTab(int indeks) {
+  Future<void> _pindahTab(int indeks) async {
     if (_menyimpan) return;
+    if (_draf.isNotEmpty && !await konfirmasiBuang(context)) return;
+    if (!mounted) return;
     Navigator.of(context).pop();
     widget.onPilihTab!(indeks);
   }
@@ -107,7 +110,11 @@ class _CatatanBimbinganState extends State<CatatanBimbingan> {
     final error = _error ?? (bimbingan == null ? store.error : null);
 
     return PopScope(
-      canPop: !_menyimpan,
+      canPop: !_menyimpan && _draf.isEmpty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _menyimpan) return;
+        if (await konfirmasiBuang(context) && context.mounted) Navigator.of(context).pop();
+      },
       child: Scaffold(
         backgroundColor: latarBeranda(tema),
         appBar: HeaderBeranda(
