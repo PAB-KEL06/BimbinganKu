@@ -46,7 +46,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS pengguna_nama_dosen ON pengguna (nama) WHERE p
 `;
 
 /**
- * Membuka basis data, membuat tabel, dan mengisi data awal jika tabel slot masih kosong.
+ * Membuka basis data, membuat tabel, dan mengisi data awal jika tabel slot masih kosong (tanpa [seed], dibiarkan kosong).
  * Dengan [hariIni], tanggal slot seed digeser agar slot paling awal jatuh besok (WIB).
  */
 export function bukaPenyimpanan(jalur, { seed, hariIni }) {
@@ -55,7 +55,7 @@ export function bukaPenyimpanan(jalur, { seed, hariIni }) {
   tolakDosenKembar(db);
   db.exec(skema);
   tambahKolomBatal(db);
-  if (!db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed, hariIni);
+  if (seed && !db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed, hariIni);
   return db;
 }
 

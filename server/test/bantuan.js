@@ -9,9 +9,9 @@ export const seed = 'data/seed.json';
 export const jamUji = () => new Date('2026-12-01T00:00:00+07:00');
 
 /** Basis data memori dengan seed, plus server HTTP sungguhan di port bebas. */
-export async function mulaiUji({ sekarang = jamUji } = {}) {
+export async function mulaiUji({ sekarang = jamUji, ...opsi } = {}) {
   const db = bukaPenyimpanan(':memory:', { seed });
-  const server = buatApp(db, { sekarang }).listen(0, '127.0.0.1');
+  const server = buatApp(db, { sekarang, ...opsi }).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const alamat = `http://127.0.0.1:${server.address().port}`;
 

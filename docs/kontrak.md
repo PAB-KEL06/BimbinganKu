@@ -75,7 +75,7 @@ Identitas pelaku diambil dari token, bukan dari isi permintaan: field `dosen` at
 - membuka, mengubah, dan menghapus slot hanya oleh dosen pemilik slot (field `dosen` slot = nama dosen pada token);
 - `GET /api/bimbingan` hanya memuat bimbingan milik pemanggil: mahasiswa menurut `nim`, dosen menurut nama pemilik slot.
 
-`POST /api/login` yang salah 5 kali berturut-turut untuk satu username dalam 15 menit dijawab **429** sampai jendela berakhir (hitungan di memori proses).
+`POST /api/login` yang salah 5 kali berturut-turut untuk satu username dalam 15 menit dijawab **429** sampai jendela berakhir (hitungan di memori proses). Hal yang sama berlaku untuk 30 kali gagal dari satu alamat IP.
 
 ## 5. Antarmuka Flutter
 

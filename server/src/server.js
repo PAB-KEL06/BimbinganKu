@@ -1,11 +1,14 @@
+import { selaraskanAkun } from './akun.js';
 import { buatApp } from './app.js';
+import { bacaKonfigurasi } from './konfigurasi.js';
 import { bukaPenyimpanan } from './penyimpanan.js';
 
 // Jalur relatif: jalankan dari folder server/.
-const db = bukaPenyimpanan('data/bimbingan.db', { seed: 'data/seed.json', hariIni: new Date() });
-const port = Number.parseInt(process.env.PORT ?? '', 10) || 8080;
+const { port, jalurDb, akun, kepalaIp } = bacaKonfigurasi(process.env);
+const db = bukaPenyimpanan(jalurDb, { seed: akun ? null : 'data/seed.json', hariIni: new Date() });
+if (akun) selaraskanAkun(db, akun);
 
-buatApp(db, { log: true }).listen(port, '0.0.0.0', (galat) => {
+buatApp(db, { log: true, kepalaIp }).listen(port, '0.0.0.0', (galat) => {
   if (galat) {
     console.error(`Server gagal berjalan di port ${port}: ${galat.message}`);
     process.exit(1);

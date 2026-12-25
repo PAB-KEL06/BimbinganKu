@@ -4,7 +4,7 @@ import { pasangRuteBimbingan } from './rute_bimbingan.js';
 import { pasangRuteSlot } from './rute_slot.js';
 import { gagal, sukses } from './respons.js';
 
-export function buatApp(db, { log = false, sekarang = () => new Date() } = {}) {
+export function buatApp(db, { log = false, sekarang = () => new Date(), kepalaIp, batasGagalIp } = {}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('etag', false);
@@ -25,7 +25,7 @@ export function buatApp(db, { log = false, sekarang = () => new Date() } = {}) {
   app.use(express.text({ type: () => true }));
 
   app.get('/', (req, res) => sukses(res, { pesan: 'BimbinganKu API berjalan', versi: '0.1' }));
-  pasangRuteLogin(app, db);
+  pasangRuteLogin(app, db, { kepalaIp, batasGagalIp });
   pasangRuteSlot(app, db, sekarang);
   pasangRuteBimbingan(app, db, sekarang);
 
