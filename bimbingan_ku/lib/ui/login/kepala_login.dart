@@ -18,13 +18,13 @@ class KepalaLogin extends StatelessWidget {
           height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: tema.colorScheme.primary,
+            color: Warna.merahUtama,
             borderRadius: BorderRadius.circular(Ruang.xl),
           ),
           child: Text(
             'BK',
             textScaler: TextScaler.noScaling,
-            style: tema.textTheme.titleLarge?.copyWith(color: tema.colorScheme.onPrimary),
+            style: tema.textTheme.titleLarge?.copyWith(color: Warna.putih),
           ),
         ),
         const SizedBox(height: Ruang.xl),

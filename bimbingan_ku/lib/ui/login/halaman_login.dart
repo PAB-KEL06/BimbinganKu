@@ -136,7 +136,7 @@ class _HalamanLoginState extends State<HalamanLogin> {
                                   borderRadius: BorderRadius.circular(Ruang.sudut),
                                 ),
                                 textStyle: tema.textTheme.labelLarge,
-                                disabledBackgroundColor: tema.colorScheme.primary,
+                                disabledBackgroundColor: Warna.merahUtama,
                               ),
                               onPressed: _memuat ? null : _kirim,
                               child: _memuat
@@ -144,7 +144,7 @@ class _HalamanLoginState extends State<HalamanLogin> {
                                       dimension: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: tema.colorScheme.onPrimary,
+                                        color: Warna.putih,
                                         semanticsLabel: 'Memproses masuk',
                                       ),
                                     )

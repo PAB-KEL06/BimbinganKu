@@ -1,10 +1,20 @@
 import 'package:bimbingan_ku/app/aplikasi.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/main.dart';
+import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
 import 'package:bimbingan_ku/ui/widgets/chip_status_bimbingan.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Rasio kontras WCAG antara dua warna.
+double _kontras(Color a, Color b) {
+  final (x, y) = (a.computeLuminance() + 0.05, b.computeLuminance() + 0.05);
+  return x > y ? x / y : y / x;
+}
 
 void main() {
   group('Token tema', () {
@@ -35,6 +45,53 @@ void main() {
       expect(tema.textTheme.titleLarge?.fontSize, 20);
       expect(garisAplikasi(tema), tema.colorScheme.outlineVariant);
       expect(panelAplikasi(tema), tema.colorScheme.surfaceContainerHigh);
+    });
+
+    test('Teks galat terbaca di latar, kartu, dan dialog pada kedua mode', () {
+      for (final kecerahan in Brightness.values) {
+        final skema = buatTema(kecerahan).colorScheme;
+        for (final latar in [skema.surface, skema.surfaceContainerHigh]) {
+          expect(_kontras(skema.error, latar), greaterThanOrEqualTo(4.5), reason: '$kecerahan');
+        }
+      }
+    });
+
+    test('Teks merah dan isi tombol terbaca pada kedua mode', () {
+      for (final kecerahan in Brightness.values) {
+        final tema = buatTema(kecerahan);
+        final skema = tema.colorScheme;
+        for (final latar in [skema.surface, skema.surfaceContainerHigh]) {
+          expect(_kontras(skema.primary, latar), greaterThanOrEqualTo(4.5), reason: '$kecerahan');
+        }
+        expect(_kontras(skema.onPrimary, skema.primary), greaterThanOrEqualTo(4.5));
+
+        final tombol = tema.filledButtonTheme.style;
+        expect(tombol?.backgroundColor?.resolve({}), Warna.merahUtama);
+        expect(tombol?.foregroundColor?.resolve({}), Warna.putih);
+      }
+    });
+
+    testWidgets('SCRUM-30 keterangan Kelola Slot terbaca pada kedua mode', (tester) async {
+      final klien = MockClient((_) async => http.Response('{"data": []}', 200));
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      for (final kecerahan in Brightness.values) {
+        tester.platformDispatcher.platformBrightnessTestValue = kecerahan;
+        await tester.pumpWidget(
+          BimbinganKuApp(key: UniqueKey(), client: klien, peranAwal: PeranPengguna.dosen),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Slot Saya').last);
+        await tester.pumpAndSettle();
+        final teks = find.text('Tentukan waktu yang dapat dipilih mahasiswa.');
+        final warna = tester
+            .widget<RichText>(find.descendant(of: teks, matching: find.byType(RichText)))
+            .text
+            .style!
+            .color!;
+        final latar = Theme.of(tester.element(teks)).scaffoldBackgroundColor;
+        expect(latar.computeLuminance() < 0.5, kecerahan == Brightness.dark);
+        expect(_kontras(warna, latar), greaterThanOrEqualTo(4.5), reason: '$kecerahan');
+      }
     });
 
     test('warnaStatus memetakan kelima status ke token tema', () {

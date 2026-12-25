@@ -69,7 +69,6 @@ class _LayarProfilState extends State<LayarProfil> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    final warna = tema.colorScheme;
     final pengaturan = context.watch<Pengaturan>();
     final bimbingan = context.watch<BimbinganStore>();
     final isDosen = pengaturan.peran == PeranPengguna.dosen;
@@ -188,8 +187,6 @@ class _LayarProfilState extends State<LayarProfil> {
                       child: FilledButton(
                         key: const Key('tombol-simpan-profil'),
                         style: FilledButton.styleFrom(
-                          backgroundColor: warna.primary,
-                          foregroundColor: warna.onPrimary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(Ruang.sudut),
                           ),

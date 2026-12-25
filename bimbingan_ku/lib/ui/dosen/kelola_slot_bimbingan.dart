@@ -223,7 +223,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
                 children: [
                   Text(
                     'Tentukan waktu yang dapat dipilih mahasiswa.',
-                    style: tema.textTheme.bodyMedium?.copyWith(color: Warna.abuTua),
+                    style: tema.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: Ruang.l),
                   FormSlot(
