@@ -13,6 +13,8 @@ npm test
 **Isi:**
 
 - `src/server.js`: titik masuk. Membuka `data/bimbingan.db` (seed dari `data/seed.json` saat tabel `slot` kosong, tanggal slot digeser mulai besok) dan menyalakan server
+- `src/konfigurasi.js`: membaca dan memeriksa variabel lingkungan (lihat "Hosting")
+- `src/akun.js`: menyamakan tabel `pengguna` dengan `BIMBINGAN_AKUN`
 - `src/app.js`: `buatApp(db)` merakit Express: pemeriksaan token, pembaca isi, rute, dan penanganan 404 dan galat
 - `src/validasi.js`: aturan validasi slot dan bimbingan, serta perpindahan status (fungsi murni, mudah diuji)
 - `src/rute_bimbingan.js`: `GET`, `POST`, dan `PATCH /api/bimbingan` (setujui, tolak, selesaikan, batalkan, centang tindak lanjut). Setiap respons memuat `kesiapan`, dihitung saat dibaca. Pengajuan menandai slot `terisi`
@@ -27,5 +29,45 @@ npm test
 - `test/`: tes `node:test` (`npm test`) untuk validasi, aturan 409, perpindahan status, dan login. Tiap tes menyalakan server di port bebas dengan database memori
 
 Berkas `bimbingan.db` yang dibuat server Dart lama tetap bisa dipakai: skema, format hash password, dan format token tidak berubah.
+
+## Hosting
+
+| Variabel | Isi |
+|---|---|
+| `PORT` | Port server, bawaan `8080`. Railway mengisinya sendiri |
+| `BIMBINGAN_DB` | Lokasi berkas SQLite, bawaan `data/bimbingan.db`. Di hosting harus berada di penyimpanan tetap |
+| `BIMBINGAN_AKUN` | Daftar akun dalam JSON. Jika diisi, akun demo dan data contoh tidak dipakai, dan `BIMBINGAN_DB` wajib diisi |
+
+Di Railway, server menolak menyala jika `BIMBINGAN_AKUN` atau `BIMBINGAN_DB` belum diisi, karena kata sandi akun demo tertulis di repo publik.
+
+Contoh bentuk `BIMBINGAN_AKUN` (ganti semua nilainya, password minimal 8 karakter):
+
+```json
+[
+  {"username": "NIM", "nama": "Nama mahasiswa", "peran": "mahasiswa", "password": "GANTI"},
+  {"username": "NIP", "nama": "Nama dosen", "peran": "dosen", "password": "GANTI"}
+]
+```
+
+Daftar ini dibaca setiap server menyala dan menjadi satu-satunya sumber akun:
+
+- Akun yang dihapus dari daftar tidak bisa masuk lagi. Slot dan riwayat bimbingannya tetap ada.
+- Mengganti `password` mencabut sesi lama akun itu.
+- Jangan menyimpan isi variabel ini di Git, tiket, atau obrolan.
+
+### Langkah di Railway
+
+1. Buat proyek dari repo GitHub ini, lalu isi **Root Directory** layanan dengan `/server`.
+2. Tambahkan volume dengan mount path `/data`.
+3. Di **Variables**, isi `BIMBINGAN_DB` dengan `/data/bimbingan.db`, lalu isi `BIMBINGAN_AKUN`.
+4. Deploy, lalu buat domain publik di **Settings > Networking**.
+5. Buka domainnya. Server siap jika menjawab `{"data":{"pesan":"BimbinganKu API berjalan", ...}}`.
+6. Buat APK dengan alamat itu, dari folder `bimbingan_ku/`:
+
+```bash
+flutter build apk --release --dart-define=BIMBINGAN_API_URL=https://NAMA.up.railway.app
+```
+
+Login yang gagal 30 kali dalam 15 menit dari satu alamat IP dijawab 429, di samping batas 5 kali per username.
 
 Kontrak bentuk data dan endpoint: [`../docs/kontrak.md`](../docs/kontrak.md).
