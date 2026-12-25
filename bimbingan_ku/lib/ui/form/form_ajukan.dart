@@ -9,6 +9,7 @@ import 'package:bimbingan_ku/ui/form/bidang_ajukan.dart';
 import 'package:bimbingan_ku/ui/form/kesiapan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/form/pilihan_jadwal.dart';
 import 'package:bimbingan_ku/ui/form/slot_tersedia.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -44,6 +45,18 @@ class _FormAjukanState extends State<FormAjukan> {
     });
   }
 
+  bool get _adaIsian =>
+      _topik.text.trim() != (widget.topikAwal ?? '').trim() ||
+      _tautan.text.trim() != (widget.tautanAwal ?? '').trim();
+
+  /// Menutup form setelah isian yang belum dikirim disetujui untuk dibuang; [tab] dibuka sesudahnya.
+  Future<void> _keluar([int? tab]) async {
+    if (_adaIsian && !await konfirmasiBuang(context)) return;
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    if (tab != null) widget.onPilihTab!(tab);
+  }
+
   Future<void> _kirim(List<Slot> jadwal) async {
     if (_mengirim) return;
     setState(() => _validasiAktif = true);
@@ -75,10 +88,8 @@ class _FormAjukanState extends State<FormAjukan> {
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.pesan;
-        if (e.statusCode == 409) _idSlot = null;
-      });
+      setState(() => _error = e.pesan);
+      // Slot yang ternyata terisi hilang dari pilihan setelah dimuat ulang.
       if (e.statusCode == 409) await slotStore.muat();
       if (mounted) setState(() => _mengirim = false);
     } catch (_) {
@@ -115,12 +126,15 @@ class _FormAjukanState extends State<FormAjukan> {
     final dosen = pilihanDosen.contains(_dosen) ? _dosen : dosenAwal;
     final jadwal = jadwalDosen(tersedia, dosen);
     final slot = jadwal.where((slot) => slot.id == _idSlot).firstOrNull;
-    final kesiapan = sumberKesiapan(store, slotStore.daftar, dosen: dosen, jadwal: slot);
+    final kesiapan = sumberKesiapan(store, dosen: dosen, jadwal: slot);
     final tema = Theme.of(context);
     final aktif = !_mengirim && !store.memuat && !store.menyimpan && !slotStore.memuat;
 
     return PopScope(
-      canPop: !_mengirim,
+      canPop: !_mengirim && !_adaIsian,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_mengirim) _keluar();
+      },
       child: Scaffold(
         backgroundColor: latarBeranda(tema),
         appBar: HeaderBeranda(
@@ -131,13 +145,8 @@ class _FormAjukanState extends State<FormAjukan> {
           ),
         ),
         bottomNavigationBar: NavigasiBeranda(
-          onBeranda: () => Navigator.of(context).pop(),
-          onPilihTab: widget.onPilihTab == null
-              ? null
-              : (indeks) {
-                  Navigator.of(context).pop();
-                  widget.onPilihTab!(indeks);
-                },
+          onBeranda: _keluar,
+          onPilihTab: widget.onPilihTab == null ? null : _keluar,
           aktif: !_mengirim,
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
         ),
@@ -207,7 +216,8 @@ class _FormAjukanState extends State<FormAjukan> {
                               ? AutovalidateMode.onUserInteraction
                               : null,
                           decoration: dekorasiAjukan(tema, petunjuk: 'Tulis topik bimbingan'),
-                          validator: (nilai) => nilai!.trim().isEmpty ? 'Topik wajib diisi' : null,
+                          validator: validasiTopik,
+                          onChanged: (_) => setState(() {}),
                         ),
                       ),
                       BidangAjukan(
@@ -221,6 +231,7 @@ class _FormAjukanState extends State<FormAjukan> {
                             petunjuk: 'https://drive.google.com/...',
                           ),
                           validator: validasiTautan,
+                          onChanged: (_) => setState(() {}),
                         ),
                       ),
                       if (kesiapan != null)

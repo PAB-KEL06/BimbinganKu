@@ -25,13 +25,56 @@ void _ukuranLayar(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Future<BimbinganStore> _storeContoh() async {
-  final store = BimbinganStore.contoh();
+Future<BimbinganStore> _storeContoh({String sekarang = '2026-12-01T08:00:00+07:00'}) async {
+  final store = BimbinganStore.contoh(sekarang: () => DateTime.parse(sekarang));
   await store.muatPermintaanDosen();
   return store;
 }
 
 void main() {
+  testWidgets('SCRUM-32 permintaan yang jadwalnya lewat hanya bisa ditolak', (tester) async {
+    _ukuranLayar(tester);
+    final store = await _storeContoh(sekarang: '2026-12-30T08:00:00+07:00');
+    await tester.pumpWidget(_bungkus(store, 105));
+    final setuju = find.widgetWithText(FilledButton, 'Setuju');
+    expect(tester.widget<FilledButton>(setuju).onPressed, isNull);
+    expect(find.text('Jadwal sudah lewat. Pengajuan ini hanya bisa ditolak.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Jadwal terlewat.');
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Tolak'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pengajuan ditolak'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-32 alasan penolakan tidak hilang tanpa konfirmasi', (tester) async {
+    _ukuranLayar(tester);
+    final store = await _storeContoh();
+    await tester.pumpWidget(_bungkus(store, 105));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ChangeNotifierProvider.value(value: store, child: const LayarDetailPermintaan(id: 105)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Bentrok rapat');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Buang perubahan?'), findsOneWidget);
+    await tester.tap(find.text('Tetap di sini'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bentrok rapat'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Tolak'));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Buang perubahan?'), findsNothing);
+    expect(navigator.canPop(), isFalse);
+  });
+
   testWidgets('SCRUM-32 menampilkan mahasiswa, jadwal, topik, tautan, serta tombol keputusan', (
     tester,
   ) async {
@@ -117,7 +160,10 @@ void main() {
       }
       return http.Response(jsonEncode({'data': data}), 200);
     });
-    final store = BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
+    final store = BimbinganStore(
+      ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client),
+      sekarang: () => DateTime.parse('2026-12-01T08:00:00+07:00'),
+    );
     await store.muatPermintaanDosen();
     await tester.pumpWidget(_bungkus(store, 105));
 
@@ -126,6 +172,32 @@ void main() {
 
     expect(find.text('Bukan dosen pemilik slot'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Setuju'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-32 galat server hilang saat dosen mengubah alasan penolakan', (tester) async {
+    _ukuranLayar(tester);
+    final data = buatBimbinganContoh().where((b) => b.id == 105).map((b) => b.toJson()).toList();
+    final client = MockClient((req) async {
+      if (req.method == 'PATCH') {
+        return http.Response(jsonEncode({'error': 'Slot sudah lewat'}), 409);
+      }
+      return http.Response(jsonEncode({'data': data}), 200);
+    });
+    final store = BimbinganStore(
+      ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client),
+      sekarang: () => DateTime.parse('2026-12-01T08:00:00+07:00'),
+    );
+    await store.muatPermintaanDosen();
+    await tester.pumpWidget(_bungkus(store, 105));
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Setuju'));
+    await tester.pumpAndSettle();
+    expect(find.text('Slot sudah lewat'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Alasan baru');
+    await tester.pump();
+
+    expect(find.text('Slot sudah lewat'), findsNothing);
   });
 
   testWidgets('SCRUM-32 permintaan tidak ditemukan menampilkan pesan', (tester) async {

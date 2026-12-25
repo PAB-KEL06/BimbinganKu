@@ -130,6 +130,24 @@ test('SCRUM-11 PUT slot yang punya bimbingan selesai merespons 409 agar riwayat 
   assert.equal(isi.data.find((s) => s.id === dibuat.data.id).tanggal, '2026-12-20');
 });
 
+for (const status of ['ditolak', 'dibatalkan']) {
+  test(`SCRUM-11 PUT slot berriwayat ${status} merespons 409, jadwal di riwayat tidak berubah`, async () => {
+    uji.db.prepare('UPDATE bimbingan SET status = ?').run(status);
+    uji.db.prepare('UPDATE slot SET terisi = 0 WHERE id = 1').run();
+    assert.equal((await kirim('PUT', '/api/slot/1', slotBaru({ tanggal: '2026-12-21', lokasi: 'Lain' })))[0], 409);
+    const [, isi] = await kirim('GET', '/api/bimbingan');
+    assert.equal(isi.data[0].slot.tanggal, '2026-12-14');
+    assert.equal(isi.data[0].slot.lokasi, 'Ruang Dosen 301');
+  });
+}
+
+test('SCRUM-12 nama dosen tetap ada di riwayat setelah slotnya dihapus', async () => {
+  uji.db.prepare("UPDATE bimbingan SET status = 'selesai'").run();
+  assert.equal((await kirim('DELETE', '/api/slot/1'))[0], 204);
+  const [, isi] = await kirim('GET', '/api/bimbingan');
+  assert.equal(isi.data[0].dosen, 'Dosen Contoh A');
+});
+
 test('SCRUM-11 PUT slot terkunci oleh dosen lain merespons 403, bukan 409', async () => {
   const [status] = await kirim('PUT', '/api/slot/1', slotBaru({ dosen: 'Dosen Contoh B' }));
   assert.equal(status, 403);
@@ -185,4 +203,31 @@ test('SCRUM-11 DELETE id tak dikenal merespons 404', async () => {
     assert.equal((await kirim('DELETE', `/api/slot/${id}`))[0], 404, id);
   }
   assert.deepEqual(await idSlot(), [1, 2, 3]);
+});
+
+test('SCRUM-11 membuka slot yang jam mulainya sudah lewat ditolak 409', async () => {
+  // Jam uji: 1 Des 2026 00.00 WIB.
+  const [status, isi] = await kirim('POST', '/api/slot', slotBaru({ tanggal: '2026-11-30' }));
+  assert.equal(status, 409);
+  assert.equal(isi.error, 'Slot sudah lewat');
+  assert.deepEqual(await idSlot(), [1, 2, 3]);
+});
+
+test('SCRUM-30 slot yang sudah mulai boleh ganti lokasi tetapi tidak boleh pindah ke waktu lampau', async (t) => {
+  const siang = await mulaiUji({ sekarang: () => new Date('2026-12-15T13:30:00+07:00') });
+  t.after(() => siang.tutup());
+  const [, daftar] = await siang.kirim('GET', '/api/slot');
+  const { id, terisi, ...lama } = daftar.data.find((slot) => slot.id === 2);
+  const [boleh, isi] = await siang.kirim('PUT', '/api/slot/2', { ...lama, lokasi: 'Ruang Pengganti' });
+  assert.equal(boleh, 200);
+  assert.equal(isi.data.lokasi, 'Ruang Pengganti');
+  const [tolak] = await siang.kirim('PUT', '/api/slot/2', { ...lama, tanggal: '2026-12-14' });
+  assert.equal(tolak, 409);
+});
+
+test('SCRUM-11 lokasi lebih dari 200 huruf ditolak 400', async () => {
+  assert.equal((await kirim('POST', '/api/slot', slotBaru({ lokasi: 'a'.repeat(200) })))[0], 201);
+  const [status, isi] = await kirim('POST', '/api/slot', slotBaru({ jamMulai: '14.00', jamSelesai: '15.00', lokasi: 'a'.repeat(201) }));
+  assert.equal(status, 400);
+  assert.deepEqual(isi.detail, { lokasi: 'Maksimal 200 huruf' });
 });

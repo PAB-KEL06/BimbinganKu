@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
-import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/isi_beranda.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
@@ -84,10 +84,11 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
   @override
   Widget build(BuildContext context) {
     final store = context.watch<BimbinganStore>();
-    final terurut = [...store.daftar]..sort(_urutJadwal);
+    final terurut = [...store.daftar]..sort(urutJadwal);
     final aktif = terurut.where(
       (item) => switch (item.status) {
-        StatusBimbingan.diajukan || StatusBimbingan.disetujui => true,
+        StatusBimbingan.diajukan => !store.pengajuanLewat(item),
+        StatusBimbingan.disetujui => true,
         _ => false,
       },
     );
@@ -99,7 +100,7 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
     final selesai = terurut.reversed.where((item) => item.status == StatusBimbingan.selesai);
     final terakhir = selesai.firstOrNull;
     final tertunda = selesai.expand((item) => item.tindakLanjut).where((item) => !item.selesai);
-    final dosen = store.slot.where((item) => item.id == berikutnya?.slotId).firstOrNull?.dosen;
+    final dosen = berikutnya?.dosen;
     final memuatPertama = store.memuat && store.daftar.isEmpty;
     final tampilkanIsi = store.error == null || store.daftar.isNotEmpty;
     final tema = Theme.of(context);
@@ -200,11 +201,4 @@ class _BerandaMahasiswaState extends State<BerandaMahasiswa> {
       ),
     );
   }
-}
-
-int _urutJadwal(Bimbingan a, Bimbingan b) {
-  final tanggal = a.slot.tanggal.compareTo(b.slot.tanggal);
-  if (tanggal != 0) return tanggal;
-  final jam = a.slot.jamMulai.compareTo(b.slot.jamMulai);
-  return jam != 0 ? jam : a.id.compareTo(b.id);
 }

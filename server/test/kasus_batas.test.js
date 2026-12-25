@@ -151,3 +151,46 @@ test('SCRUM-17 ditolak lalu slot dipakai mahasiswa lain, riwayat penolakan tetap
   const [, ditolak] = await kirim('GET', '/api/bimbingan?status=ditolak');
   assert.equal(ditolak.data[0].alasanTolak, 'Bentrok rapat');
 });
+
+describe('SCRUM-17 batas panjang teks', () => {
+  const dosen = 'Dosen Contoh A';
+  const nim = '0000000000';
+  const panjang = 'a'.repeat(2001);
+
+  test('topik lebih dari 200 huruf ditolak saat mengajukan dan mengubah', async () => {
+    const topik = 'a'.repeat(201);
+    const [ajukan, isi] = await kirim('POST', '/api/bimbingan', { ...pengajuan(2, '1111111111'), topik });
+    assert.equal(ajukan, 400);
+    assert.deepEqual(isi.detail, { topik: 'Maksimal 200 huruf' });
+    assert.equal((await kirim('PATCH', '/api/bimbingan/1', { nim, topik }))[0], 400);
+    assert.equal((await kirim('PATCH', '/api/bimbingan/1', { nim, topik: 'a'.repeat(200) }))[0], 200);
+  });
+
+  test('tautan lebih dari 2000 huruf ditolak saat mengajukan dan mengubah', async () => {
+    const tautan = (n) => 'https://a.id/'.padEnd(n, 'a');
+    const [ajukan, isi] = await kirim('POST', '/api/bimbingan', { ...pengajuan(2, '1111111111'), tautanDokumen: tautan(2001) });
+    assert.equal(ajukan, 400);
+    assert.deepEqual(isi.detail, { tautanDokumen: 'Maksimal 2000 huruf' });
+    assert.equal((await kirim('PATCH', '/api/bimbingan/1', { nim, tautanDokumen: tautan(2001) }))[0], 400);
+    assert.equal((await kirim('PATCH', '/api/bimbingan/1', { nim, tautanDokumen: tautan(2000) }))[0], 200);
+  });
+
+  test('butir tindak lanjut lebih dari 200 huruf ditolak', async () => {
+    const selesai = (butir) =>
+      kirim('PATCH', '/api/bimbingan/1', { status: 'selesai', dosen, catatan: 'Oke', tindakLanjut: ['Revisi', butir] });
+    assert.equal((await kirim('PATCH', '/api/bimbingan/1', { status: 'disetujui', dosen }))[0], 200);
+    const [status, isi] = await selesai('a'.repeat(201));
+    assert.equal(status, 400);
+    assert.deepEqual(isi.detail, { tindakLanjut: 'Tiap butir maksimal 200 huruf' });
+    assert.equal((await selesai('a'.repeat(200)))[0], 200);
+  });
+
+  test('catatan dan alasan lebih dari 2000 huruf ditolak', async () => {
+    const ubah = async (isi) => (await kirim('PATCH', '/api/bimbingan/1', isi))[0];
+    assert.equal(await ubah({ status: 'ditolak', dosen, alasanTolak: panjang }), 400);
+    assert.equal(await ubah({ status: 'disetujui', dosen }), 200);
+    assert.equal(await ubah({ status: 'dibatalkan', nim, alasanBatal: panjang }), 400);
+    assert.equal(await ubah({ status: 'selesai', dosen, catatan: panjang }), 400);
+    assert.equal(await ubah({ status: 'selesai', dosen, catatan: 'a'.repeat(2000) }), 200);
+  });
+});

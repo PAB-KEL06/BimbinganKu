@@ -15,6 +15,9 @@ class AplikasiBimbinganKu extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buatTema(Brightness.light),
       darkTheme: buatTema(Brightness.dark),
+      locale: const Locale('id'),
+      supportedLocales: const [Locale('id')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: home,
     );
   }

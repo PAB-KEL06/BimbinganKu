@@ -67,33 +67,42 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
     final store = context.watch<BimbinganStore>();
     final b = store.permintaanDosen.where((item) => item.id == widget.id).firstOrNull;
     final tema = Theme.of(context);
+    final adaIsian = b?.status == StatusBimbingan.diajukan && _alasan.text.trim().isNotEmpty;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Detail Permintaan')),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: RefreshIndicator(
-              onRefresh: store.muatPermintaanDosen,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: Ruang.halaman,
-                children: [
-                  if (b != null)
-                    ..._isi(store, b, tema)
-                  else if (store.memuatPermintaanDosen)
-                    const Center(child: CircularProgressIndicator())
-                  else ...[
-                    Text(store.errorPermintaanDosen ?? 'Detail permintaan tidak tersedia.'),
-                    if (store.errorPermintaanDosen != null)
-                      TextButton(
-                        onPressed: store.muatPermintaanDosen,
-                        child: const Text('Coba lagi'),
-                      ),
+    return PopScope(
+      canPop: !_mengirim && !adaIsian,
+      onPopInvokedWithResult: (didPop, _) async {
+        // Alasan pembatalan dijaga oleh FormBatalBimbingan sendiri.
+        if (didPop || _mengirim || !adaIsian) return;
+        if (await konfirmasiBuang(context) && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Detail Permintaan')),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: RefreshIndicator(
+                onRefresh: store.muatPermintaanDosen,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: Ruang.halaman,
+                  children: [
+                    if (b != null)
+                      ..._isi(store, b, tema)
+                    else if (store.memuatPermintaanDosen)
+                      const Center(child: CircularProgressIndicator())
+                    else ...[
+                      Text(store.errorPermintaanDosen ?? 'Detail permintaan tidak tersedia.'),
+                      if (store.errorPermintaanDosen != null)
+                        TextButton(
+                          onPressed: store.muatPermintaanDosen,
+                          child: const Text('Coba lagi'),
+                        ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -105,6 +114,7 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
   List<Widget> _isi(BimbinganStore store, Bimbingan b, ThemeData tema) {
     final jadwal = b.slot;
     final aktif = !_mengirim && !store.menyimpan;
+    final lewat = store.pengajuanLewat(b);
     final bentuk = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.sudut));
     final tinggi = const Size.fromHeight(Ruang.tinggiTombol);
     final (judulStatus, pesanStatus) = switch (b.status) {
@@ -158,9 +168,7 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
             alignLabelWithHint: true,
             errorText: _errorAlasan,
           ),
-          onChanged: (_) {
-            if (_errorAlasan != null) setState(() => _errorAlasan = null);
-          },
+          onChanged: (_) => setState(() => _errorAlasan = _error = null),
         ),
         const SizedBox(height: Ruang.l),
         Row(
@@ -176,7 +184,9 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
             Expanded(
               child: FilledButton(
                 style: FilledButton.styleFrom(minimumSize: tinggi, shape: bentuk),
-                onPressed: aktif ? () => _putuskan(store, StatusBimbingan.disetujui) : null,
+                onPressed: aktif && !lewat
+                    ? () => _putuskan(store, StatusBimbingan.disetujui)
+                    : null,
                 child: const Text('Setuju'),
               ),
             ),
@@ -184,7 +194,9 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
         ),
         const SizedBox(height: Ruang.m),
         Text(
-          'Keputusan dosen akan memperbarui status pengajuan mahasiswa.',
+          lewat
+              ? 'Jadwal sudah lewat. Pengajuan ini hanya bisa ditolak.'
+              : 'Keputusan dosen akan memperbarui status pengajuan mahasiswa.',
           style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
         ),
       ] else ...[

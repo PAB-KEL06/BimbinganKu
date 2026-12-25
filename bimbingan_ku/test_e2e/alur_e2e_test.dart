@@ -133,7 +133,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, nim);
     await tester.enterText(find.byType(TextFormField).last, 'salah');
     await tester.tap(find.text('Masuk'));
-    await tunggu(tester, find.text('Username atau password salah'));
+    await tunggu(tester, find.text('NIM/NIP atau kata sandi salah'));
     expect(sesi.sudahMasuk, isFalse);
 
     // Login benar: masuk ke Beranda mahasiswa.
@@ -170,6 +170,8 @@ void main() {
     await tunggu(tester, batalkan);
     await tester.ensureVisible(batalkan);
     await tester.tap(batalkan);
+    await tunggu(tester, find.text('Ya, batalkan'));
+    await tester.tap(find.text('Ya, batalkan'));
     await tunggu(tester, find.text('Dibatalkan'));
 
     final akhir = await _bimbinganMahasiswa(tester, tokenMhs);

@@ -56,6 +56,9 @@ class BarisSlot extends StatelessWidget {
     required this.slot,
     required this.sekarang,
     required this.sibuk,
+    required this.selesai,
+    required this.pernahDiajukan,
+    required this.memeriksaRiwayat,
     required this.onUbah,
     required this.onHapus,
   });
@@ -63,6 +66,15 @@ class BarisSlot extends StatelessWidget {
   final Slot slot;
   final DateTime sekarang;
   final bool sibuk;
+
+  /// Bimbingannya sudah selesai: slot tetap terisi, tetapi server mengizinkannya dihapus.
+  final bool selesai;
+
+  /// Termasuk yang ditolak atau dibatalkan: server menolak perubahannya agar jadwal riwayat tetap.
+  final bool pernahDiajukan;
+
+  /// Riwayat pengajuan belum diketahui, jadi Ubah ditahan dulu.
+  final bool memeriksaRiwayat;
   final VoidCallback onUbah;
   final VoidCallback onHapus;
 
@@ -79,31 +91,46 @@ class BarisSlot extends StatelessWidget {
       ),
       child: Padding(
         padding: Ruang.isiKartu,
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    formatJadwal(
-                      slot.tanggal,
-                      slot.jamMulai,
-                      slot.jamSelesai,
-                      tampilkanTahun: false,
-                    ),
-                    style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        formatJadwal(
+                          slot.tanggal,
+                          slot.jamMulai,
+                          slot.jamSelesai,
+                          tampilkanTahun: false,
+                        ),
+                        style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      Text(slot.lokasi, style: tema.textTheme.bodySmall),
+                      Text(status, style: tema.textTheme.labelSmall),
+                    ],
                   ),
-                  Text(slot.lokasi, style: tema.textTheme.bodySmall),
-                  Text(status, style: tema.textTheme.labelSmall),
-                ],
+                ),
+                TextButton(
+                  onPressed: sibuk || slot.terisi || pernahDiajukan || memeriksaRiwayat
+                      ? null
+                      : onUbah,
+                  child: const Text('Ubah'),
+                ),
+                TextButton(
+                  onPressed: sibuk || (slot.terisi && !selesai) ? null : onHapus,
+                  child: const Text('Hapus'),
+                ),
+              ],
+            ),
+            if (pernahDiajukan && (!slot.terisi || selesai))
+              Text(
+                'Pernah diajukan. Hapus lalu buat slot baru untuk mengganti jadwal.',
+                style: tema.textTheme.bodySmall,
               ),
-            ),
-            TextButton(onPressed: sibuk || slot.terisi ? null : onUbah, child: const Text('Ubah')),
-            TextButton(
-              onPressed: sibuk || slot.terisi ? null : onHapus,
-              child: const Text('Hapus'),
-            ),
           ],
         ),
       ),

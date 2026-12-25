@@ -1,14 +1,19 @@
 import 'dart:convert';
 
+import 'package:bimbingan_ku/app/penyegar_notifikasi.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/notifikasi.dart';
 import 'package:bimbingan_ku/data/services/pengawas_notifikasi.dart';
+import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
+import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, Object?> _json(int id, String status, {String? oleh}) => {
@@ -43,6 +48,49 @@ PengawasNotifikasiBimbingan _pengawas(
 );
 
 void main() {
+  testWidgets('SCRUM-37 pemeriksaan berkala akun dosen ikut menyegarkan slot', (tester) async {
+    var terisi = false;
+    final client = MockClient(
+      (request) async => http.Response(
+        jsonEncode({
+          'data': [
+            if (request.url.path == '/api/slot')
+              {
+                'id': 1,
+                'dosen': 'Dr. Rina Amelia',
+                'tanggal': '2099-01-05',
+                'jamMulai': '10.00',
+                'jamSelesai': '11.00',
+                'lokasi': 'R1',
+                'terisi': terisi,
+              },
+          ],
+        }),
+        200,
+      ),
+    );
+    final uri = Uri.parse('http://127.0.0.1:8080');
+    final slot = SlotStore(SlotService(uri, client: client));
+    await slot.muat();
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: slot),
+          ChangeNotifierProvider(
+            create: (_) => BimbinganStore(ApiBimbingan(uri, client: client), akunDosen: true),
+          ),
+        ],
+        child: const PenyegarNotifikasi(child: SizedBox()),
+      ),
+    );
+    expect(slot.daftar.single.terisi, isFalse);
+    terisi = true;
+    await tester.pump(PenyegarNotifikasi.jeda);
+    await tester.pump();
+    expect(slot.daftar.single.terisi, isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('SCRUM-37 dosen diberi tahu pengajuan baru, bukan keputusannya sendiri', () async {

@@ -6,6 +6,7 @@ import 'package:bimbingan_ku/data/services/pengawas_notifikasi.dart';
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -56,7 +57,7 @@ void main() {
       await layanan.siapkan();
       expect(layanan.sudahDisiapkan, isTrue);
 
-      await layanan.tampilkan(judul: 'Judul Uji', isi: 'Isi Uji');
+      await layanan.tampilkan(judul: 'Judul Uji', isi: 'Isi Uji', id: 1);
 
       expect(layanan.jumlah, 1);
       expect(layanan.judul, ['Judul Uji']);
@@ -90,12 +91,12 @@ void main() {
       expect(jumlahSiapkan, 1);
       expect(jumlahIzin, 0);
 
-      await layanan.tampilkan(judul: 'Pertama', isi: 'Isi 1');
+      await layanan.tampilkan(judul: 'Pertama', isi: 'Isi 1', id: 1);
       expect(jumlahSiapkan, 1);
       expect(jumlahIzin, 1);
       expect(terkirim, [(1, 'Pertama', 'Isi 1')]);
 
-      await layanan.tampilkan(judul: 'Kedua', isi: 'Isi 2');
+      await layanan.tampilkan(judul: 'Kedua', isi: 'Isi 2', id: 2);
       expect(jumlahIzin, 1);
       expect(terkirim.length, 2);
       expect(terkirim.last, (2, 'Kedua', 'Isi 2'));
@@ -103,6 +104,36 @@ void main() {
   });
 
   group('PengawasNotifikasiBimbingan', () {
+    test(
+      'kabar bimbingan lain setelah aplikasi dinyalakan ulang tidak menimpa kabar lama',
+      () async {
+        // Bukan Android, agar penjadwalan tidak memanggil plugin platform.
+        debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        SharedPreferences.setMockInitialValues({});
+        final nomor = <int>[];
+        Future<void> bukaAplikasi(StatusBimbingan pertama, StatusBimbingan kedua) =>
+            PengawasNotifikasiBimbingan(
+              layanan: NotifikasiLokal(
+                siapkanPlugin: () async {},
+                mintaIzin: () async {},
+                kirim: (id, _, _) async => nomor.add(id),
+              ),
+              kunciSimpan: 'uji',
+            ).perbarui([
+              _buatBimbingan(id: 7, status: pertama),
+              _buatBimbingan(id: 8, status: kedua),
+            ]);
+
+        await bukaAplikasi(StatusBimbingan.diajukan, StatusBimbingan.diajukan);
+        await bukaAplikasi(StatusBimbingan.ditolak, StatusBimbingan.diajukan);
+        await bukaAplikasi(StatusBimbingan.ditolak, StatusBimbingan.ditolak);
+
+        expect(nomor, hasLength(2));
+        expect(nomor.toSet(), hasLength(2));
+      },
+    );
+
     test(
       'pemuatan pertama tidak mengirim notifikasi status, tetapi pengingat H-1 tetap tampil',
       () async {

@@ -14,6 +14,36 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('SCRUM-31 slot di Beranda urut jam dan segar saat kembali dari tab lain', (
+    tester,
+  ) async {
+    _ukuranPonsel(tester);
+    var terisi = false;
+    final klien = MockClient((request) async {
+      if (request.url.path != '/api/slot') return _respons([]);
+      return _respons([
+        {..._slot(1, 'Ruang siang'), 'jamMulai': '13.00', 'jamSelesai': '14.00'},
+        _slot(2, 'Ruang pagi', terisi: terisi),
+      ]);
+    });
+    await tester.pumpWidget(BimbinganKuApp(client: klien, peranAwal: PeranPengguna.dosen));
+    await tester.pumpAndSettle();
+    expect(_angkaKartu('Slot tersedia', '02'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Slot Saya'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Ruang pagi')).dy,
+      lessThan(tester.getTopLeft(find.text('Ruang siang')).dy),
+    );
+
+    terisi = true;
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Beranda'));
+    await tester.pumpAndSettle();
+    expect(_angkaKartu('Slot tersedia', '01'), findsOneWidget);
+  });
+
   testWidgets('Beranda menghitung permintaan menunggu dan menampilkan dua permintaan terbaru', (
     tester,
   ) async {
@@ -41,6 +71,58 @@ void main() {
     expect(find.text('Disetujui'), findsOneWidget);
     expect(find.textContaining('Permintaan lama'), findsNothing);
     expect(find.textContaining('Data beranda mahasiswa'), findsNothing);
+  });
+
+  testWidgets(
+    'SCRUM-31 kartu Beranda tidak menampilkan permintaan dibatalkan, daftar penuh tetap',
+    (tester) async {
+      _ukuranPonsel(tester);
+      final klien = _klienDosen((_) async {
+        return _respons([
+          _permintaan(
+            1,
+            dibuat: '2099-12-14T09:00:00Z',
+            topik: 'Sudah batal',
+            status: 'dibatalkan',
+          ),
+          _permintaan(2, dibuat: '2099-12-13T09:00:00Z', topik: 'Masih aktif'),
+        ]);
+      });
+      await tester.pumpWidget(BimbinganKuApp(client: klien, peranAwal: PeranPengguna.dosen));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Masih aktif • Mahasiswa 2'), findsOneWidget);
+      expect(find.text('Sudah batal • Mahasiswa 1'), findsNothing);
+
+      await tester.tap(find.text('Lihat semua permintaan'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lainnya'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Sudah batal'), findsOneWidget);
+    },
+  );
+
+  testWidgets('SCRUM-31 mengetuk kartu permintaan di Beranda membuka Detail Permintaan', (
+    tester,
+  ) async {
+    _ukuranPonsel(tester);
+    final klien = _klienDosen((_) async {
+      return _respons([
+        _permintaan(1, dibuat: '2099-12-14T09:00:00Z', topik: 'Rancangan pengujian'),
+      ]);
+    });
+    await tester.pumpWidget(BimbinganKuApp(client: klien, peranAwal: PeranPengguna.dosen));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Ketuk permintaan untuk melihat detail dan memberi keputusan.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Rancangan pengujian • Mahasiswa 1'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Detail Permintaan'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Setuju'), findsOneWidget);
   });
 
   testWidgets('SCRUM-31 Lihat semua permintaan membuka layar 09 dengan permintaan diajukan', (

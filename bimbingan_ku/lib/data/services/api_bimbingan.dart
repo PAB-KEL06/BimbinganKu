@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
-import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:http/http.dart' as http;
 
@@ -35,11 +34,6 @@ class ApiBimbingan {
   Future<List<Bimbingan>> _daftarBimbingan(Map<String, String> kueri) async {
     final data = await _minta('GET', '/api/bimbingan', kueri: kueri) as List;
     return [for (final item in data) Bimbingan.fromJson(item as Map<String, dynamic>)];
-  }
-
-  Future<List<Slot>> daftarSlot() async {
-    final data = await _minta('GET', '/api/slot') as List;
-    return [for (final item in data) Slot.fromJson(item as Map<String, dynamic>)];
   }
 
   Future<Bimbingan> ajukan({
@@ -94,6 +88,17 @@ class ApiBimbingan {
     if (alasanBatal != null) isi['alasanBatal'] = alasanBatal;
     if (catatan != null) isi['catatan'] = catatan;
     if (tindakLanjut.isNotEmpty) isi['tindakLanjut'] = tindakLanjut;
+    final data = await _minta('PATCH', '/api/bimbingan/$id', isi: isi);
+    return Bimbingan.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<Bimbingan> ubahPengajuan({
+    required int id,
+    required String nim,
+    required String topik,
+    String? tautanDokumen,
+  }) async {
+    final isi = {'nim': nim, 'topik': topik, 'tautanDokumen': tautanDokumen};
     final data = await _minta('PATCH', '/api/bimbingan/$id', isi: isi);
     return Bimbingan.fromJson(data as Map<String, dynamic>);
   }

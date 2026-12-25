@@ -5,7 +5,7 @@ import 'package:timezone/timezone.dart' as tz;
 /// Notifikasi yang dimunculkan sistem pada [waktu], walau aplikasi tertutup.
 typedef PengingatTerjadwal = ({int id, String judul, String isi, DateTime waktu});
 
-/// Id notifikasi pengingat suatu bimbingan, dipisah dari id langsung yang mulai dari 1.
+/// Id notifikasi pengingat suatu bimbingan, dipisah dari kabar status yang memakai id bimbingan.
 int idPengingat(int idBimbingan) => 1000000 + idBimbingan;
 
 /// Antarmuka layanan notifikasi lokal.
@@ -17,7 +17,7 @@ abstract class LayananNotifikasi {
 
   Future<void> siapkan();
 
-  Future<void> tampilkan({required String judul, required String isi, int? id});
+  Future<void> tampilkan({required String judul, required String isi, required int id});
 
   /// Mengganti seluruh pengingat terjadwal dengan [daftar]; daftar kosong menghapus semuanya.
   Future<void> aturTerjadwal(List<PengingatTerjadwal> daftar);
@@ -64,7 +64,7 @@ class NotifikasiCatat extends LayananNotifikasi {
   }
 
   @override
-  Future<void> tampilkan({required String judul, required String isi, int? id}) async {
+  Future<void> tampilkan({required String judul, required String isi, required int id}) async {
     _daftar.add(NotifikasiTercatat(judul: judul, isi: isi, waktu: _sekarang()));
   }
 
@@ -99,7 +99,6 @@ class NotifikasiLokal extends LayananNotifikasi {
 
   bool _siap = false;
   bool _izinDiminta = false;
-  int _idBerikutnya = 1;
 
   /// Menyiapkan plugin. Tidak meminta izin notifikasi di sini.
   @override
@@ -124,7 +123,7 @@ class NotifikasiLokal extends LayananNotifikasi {
     if (!_didukung) return;
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('ic_bk'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestSoundPermission: false,
@@ -163,16 +162,15 @@ class NotifikasiLokal extends LayananNotifikasi {
   }
 
   @override
-  Future<void> tampilkan({required String judul, required String isi, int? id}) async {
+  Future<void> tampilkan({required String judul, required String isi, required int id}) async {
     await siapkan();
     await _mintaIzinJikaPerlu();
-    final idPakai = id ?? _idBerikutnya++;
     final kirim = _kirim;
     if (kirim != null) {
-      await kirim(idPakai, judul, isi);
+      await kirim(id, judul, isi);
       return;
     }
-    await _plugin.show(id: idPakai, title: judul, body: isi, notificationDetails: _detail(isi));
+    await _plugin.show(id: id, title: judul, body: isi, notificationDetails: _detail(isi));
   }
 
   NotificationDetails _detail(String isi) => NotificationDetails(

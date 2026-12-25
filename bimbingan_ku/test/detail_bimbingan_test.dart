@@ -9,6 +9,28 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('SCRUM-12 pengajuan yang lewat tanpa keputusan tidak dihitung jadwal aktif', (
+    tester,
+  ) async {
+    _ukuranPonsel(tester);
+    final jadwal = _slot(1, tanggal: '2024-12-14', lokasi: 'https://meet.example.com/abc');
+    final client = MockClient(
+      (request) async => request.url.path == '/api/slot'
+          ? _respons([jadwal])
+          : _respons([_bimbingan(jadwal, 'diajukan')]),
+    );
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    expect(find.text('00'), findsNWidgets(2));
+    expect(find.text('01'), findsNothing);
+
+    await _bukaDariRiwayat(tester);
+    expect(find.text('Jadwal sudah lewat'), findsOneWidget);
+    expect(find.text('Menunggu persetujuan dosen'), findsNothing);
+    expect(find.text('Batalkan Pengajuan'), findsOneWidget);
+    expect(find.widgetWithText(SelectableText, 'https://meet.example.com/abc'), findsOneWidget);
+  });
+
   testWidgets('Detail dari Beranda memperbarui status hanya setelah pembatalan berhasil', (
     tester,
   ) async {
@@ -40,18 +62,49 @@ void main() {
 
     final batalkan = find.text('Batalkan Pengajuan');
     await tester.ensureVisible(batalkan);
+    // Batal di dialog tidak mengirim apa pun.
     await tester.tap(batalkan);
+    await tester.pumpAndSettle();
+    expect(find.text('Batalkan pengajuan?'), findsOneWidget);
+    await tester.tap(find.text('Tidak'));
+    await tester.pumpAndSettle();
+    expect(jumlahPembatalan, 0);
+
+    await tester.tap(batalkan);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, batalkan'));
     await tester.pumpAndSettle();
     expect(find.text('Server sedang sibuk'), findsOneWidget);
     expect(find.text('Diajukan'), findsOneWidget);
 
     await tester.tap(batalkan);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, batalkan'));
+    await tester.pumpAndSettle();
     expect(jumlahPembatalan, 2);
     expect(find.text('Server sedang sibuk'), findsNothing);
     expect(find.text('Dibatalkan'), findsOneWidget);
     expect(batalkan, findsNothing);
   });
+
+  testWidgets(
+    'SCRUM-12 nama dosen tetap tampil di Beranda dan Detail walau data slot gagal dimuat',
+    (tester) async {
+      _ukuranPonsel(tester);
+      final client = MockClient(
+        (request) async => request.url.path == '/api/slot'
+            ? _respons({'error': 'Server sibuk'}, kode: 500)
+            : _respons([_bimbingan(_slot(1, lokasi: 'Ruang Pembimbing A'), 'diajukan')]),
+      );
+      await tester.pumpWidget(BimbinganKuApp(client: client));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Dr. Rina Amelia'), findsOne);
+      await tester.tap(find.text('Ruang Pembimbing A'));
+      await tester.pumpAndSettle();
+      expect(find.text('Detail Bimbingan'), findsOne);
+      expect(find.text('Dr. Rina Amelia'), findsOne);
+    },
+  );
 
   testWidgets('Detail disetujui dari Riwayat tetap menampilkan lokasi tanpa aksi pembatalan', (
     tester,
@@ -153,6 +206,7 @@ Map<String, Object> _bimbingan(Map<String, Object> slot, String status, {String?
   'id': slot['id']!,
   'slotId': slot['id']!,
   'slot': slot,
+  'dosen': slot['dosen']!,
   'mahasiswa': 'Mahasiswa Contoh',
   'nim': '0000000000',
   'topik': 'Revisi Bab 3',

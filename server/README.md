@@ -12,7 +12,7 @@ npm test
 
 **Isi:**
 
-- `src/server.js`: titik masuk. Membuka `data/bimbingan.db` (seed dari `data/seed.json` saat tabel `slot` kosong) dan menyalakan server
+- `src/server.js`: titik masuk. Membuka `data/bimbingan.db` (seed dari `data/seed.json` saat tabel `slot` kosong, tanggal slot digeser mulai besok) dan menyalakan server
 - `src/app.js`: `buatApp(db)` merakit Express: pemeriksaan token, pembaca isi, rute, dan penanganan 404 dan galat
 - `src/validasi.js`: aturan validasi slot dan bimbingan, serta perpindahan status (fungsi murni, mudah diuji)
 - `src/rute_bimbingan.js`: `GET`, `POST`, dan `PATCH /api/bimbingan` (setujui, tolak, selesaikan, batalkan, centang tindak lanjut). Setiap respons memuat `kesiapan`, dihitung saat dibaca. Pengajuan menandai slot `terisi`

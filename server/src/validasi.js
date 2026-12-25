@@ -1,9 +1,16 @@
 const polaTanggal = /^\d{4}-\d{2}-\d{2}$/;
 const polaJam = /^([01]\d|2[0-3])\.[0-5]\d$/;
 
+const batasPendek = 200;
+const batasPanjang = 2000;
+
+// shortcut: jam slot dianggap WIB (UTC+7) tetap, ubah bila kampus lain zona waktu.
+export const sudahMulai = (slot, sekarang) =>
+  new Date(`${slot.tanggal}T${slot.jamMulai.replace('.', ':')}:00+07:00`) <= sekarang();
+
 /** Pesan kesalahan per field; kosong berarti slot valid. */
 export function validasiSlot(slot) {
-  const salah = wajibDiisi(slot, ['dosen', 'lokasi']);
+  const salah = { ...wajibDiisi(slot, ['dosen', 'lokasi']), ...terlaluPanjang(slot, ['lokasi'], batasPendek) };
   if (!tanggalSah(slot.tanggal)) salah.tanggal = 'Format YYYY-MM-DD';
   for (const field of ['jamMulai', 'jamSelesai']) {
     if (typeof slot[field] !== 'string' || !polaJam.test(slot[field])) salah[field] = 'Format HH.mm';
@@ -16,7 +23,11 @@ export function validasiSlot(slot) {
 }
 
 export function validasiBimbingan(isi) {
-  const salah = wajibDiisi(isi, ['mahasiswa', 'nim', 'topik']);
+  const salah = {
+    ...wajibDiisi(isi, ['mahasiswa', 'nim', 'topik']),
+    ...terlaluPanjang(isi, ['topik'], batasPendek),
+    ...terlaluPanjang(isi, ['tautanDokumen'], batasPanjang),
+  };
   if (!Number.isSafeInteger(isi.slotId)) salah.slotId = 'Wajib berupa angka';
   if (isi.tautanDokumen != null && !tautanSah(isi.tautanDokumen)) {
     salah.tautanDokumen = 'Harus tautan http atau https';
@@ -47,8 +58,26 @@ export function validasiPerubahan(isi) {
       ...(status === 'ditolak' ? ['alasanTolak'] : []),
       ...(status === 'selesai' ? ['catatan'] : []),
     ]),
+    ...terlaluPanjang(isi, ['alasanTolak', 'alasanBatal', 'catatan'], batasPanjang),
     ...(status === 'selesai' &&
       !daftarTeksSah(isi.tindakLanjut) && { tindakLanjut: 'Daftar teks tidak boleh kosong' }),
+    ...(status === 'selesai' &&
+      Array.isArray(isi.tindakLanjut) &&
+      isi.tindakLanjut.some((t) => typeof t === 'string' && t.trim().length > batasPendek) && {
+        tindakLanjut: `Tiap butir maksimal ${batasPendek} huruf`,
+      }),
+  };
+}
+
+/** Mengubah topik dan/atau tautan pengajuan; `nim` pengaju wajib, tautan boleh null untuk menghapus. */
+export function validasiUbahPengajuan(isi) {
+  return {
+    ...wajibDiisi(isi, ['nim', ...(Object.hasOwn(isi, 'topik') ? ['topik'] : [])]),
+    ...terlaluPanjang(isi, ['topik'], batasPendek),
+    ...terlaluPanjang(isi, ['tautanDokumen'], batasPanjang),
+    ...(Object.hasOwn(isi, 'tautanDokumen') &&
+      isi.tautanDokumen !== null &&
+      !tautanSah(isi.tautanDokumen) && { tautanDokumen: 'Harus tautan http atau https' }),
   };
 }
 
@@ -71,6 +100,13 @@ const wajibDiisi = (isi, daftarField) =>
     daftarField
       .filter((field) => typeof isi[field] !== 'string' || isi[field].trim() === '')
       .map((field) => [field, 'Wajib diisi']),
+  );
+
+const terlaluPanjang = (isi, daftarField, batas) =>
+  Object.fromEntries(
+    daftarField
+      .filter((field) => typeof isi[field] === 'string' && isi[field].trim().length > batas)
+      .map((field) => [field, `Maksimal ${batas} huruf`]),
   );
 
 /** Skema dibatasi agar aplikasi tidak membuka tautan `javascript:` atau `file:`. */

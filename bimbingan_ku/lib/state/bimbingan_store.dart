@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/slot.dart';
@@ -46,7 +48,7 @@ class BimbinganStore extends ChangeNotifier {
   /// Akun dosen: notifikasi berasal dari permintaan masuk, bukan dari [daftar].
   final bool akunDosen;
 
-  /// Dipanggil setelah pemuatan berhasil, dengan daftar bimbingan terbaru.
+  /// Dipanggil setelah pemuatan atau penyimpanan berhasil, dengan daftar bimbingan terbaru.
   ///
   /// Dipakai pengawas notifikasi. Tidak dipanggil saat pemuatan gagal.
   final Future<void> Function(List<Bimbingan> daftar)? saatDimuat;
@@ -59,6 +61,9 @@ class BimbinganStore extends ChangeNotifier {
 
   /// Bertambah tiap simpan, agar penyegaran latar yang basi dibuang.
   int _versi = 0;
+
+  /// Pengawas notifikasi sudah menerima daftar lengkap, jadi hasil simpan boleh diteruskan.
+  bool _sudahDiberitahu = false;
   bool _memeriksa = false;
   String? _error;
   List<Bimbingan> _permintaanDosen = const [];
@@ -85,7 +90,7 @@ class BimbinganStore extends ChangeNotifier {
   /// Mengisi store dengan data contoh (5 status bimbingan + kesiapan) tanpa server.
   void muatDataContoh() {
     _slot = List.unmodifiable(buatSlotContoh(dosen: dosen));
-    _daftar = List.unmodifiable(buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim));
+    _daftar = List.unmodifiable(buatBimbinganContoh(dosen: dosen, mahasiswa: mahasiswa, nim: nim));
     _error = null;
     if (!_disposed) notifyListeners();
   }
@@ -104,7 +109,6 @@ class BimbinganStore extends ChangeNotifier {
     notifyListeners();
     try {
       final hasil = await api.daftarBimbingan(mahasiswa);
-      _slot = List.unmodifiable(await api.daftarSlot());
       _daftar = List.unmodifiable(hasil.where((bimbingan) => bimbingan.nim == nim));
     } on ApiException catch (e) {
       _error = e.pesan;
@@ -120,11 +124,17 @@ class BimbinganStore extends ChangeNotifier {
   /// Galat notifikasi tidak boleh menggagalkan pemuatan yang sudah berhasil.
   Future<void> _beritahu(List<Bimbingan> daftar) async {
     if (_disposed) return;
+    _sudahDiberitahu = true;
     try {
       await saatDimuat?.call(daftar);
     } catch (e) {
       debugPrint('Notifikasi gagal diproses: $e');
     }
+  }
+
+  /// Meneruskan data terakhir ke pengawas notifikasi tanpa server, bila sudah pernah dimuat.
+  Future<void> beritahuUlang() async {
+    if (_sudahDiberitahu) await _beritahu(akunDosen ? _permintaanDosen : _daftar);
   }
 
   Future<void> muatPermintaanDosen() async {
@@ -135,9 +145,15 @@ class BimbinganStore extends ChangeNotifier {
     notifyListeners();
     try {
       final api = _api;
-      final hasil = api == null
-          ? buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim)
-          : await api.daftarPermintaanDosen(dosen);
+      List<Bimbingan> hasil;
+      int versi;
+      do {
+        versi = _versi;
+        hasil = api == null
+            ? buatBimbinganContoh(mahasiswa: mahasiswa, nim: nim)
+            : await api.daftarPermintaanDosen(dosen);
+        // Data yang dibaca sebelum simpan selesai bisa basi, jadi diambil ulang.
+      } while (versi != _versi);
       _permintaanDosen = List.unmodifiable(hasil);
       if (akunDosen) await _beritahu(_permintaanDosen);
     } on ApiException catch (e) {
@@ -181,8 +197,8 @@ class BimbinganStore extends ChangeNotifier {
   Future<bool> _kirimKeApi(Future<Bimbingan> Function() kirim, {bool lemparError = false}) async {
     if (_memuat || _menyimpan) {
       const err = ApiException('Tunggu hingga proses sebelumnya selesai.');
-      _setError(err.pesan);
       if (lemparError) throw err;
+      _setError(err.pesan);
       return false;
     }
     _menyimpan = true;
@@ -200,10 +216,13 @@ class BimbinganStore extends ChangeNotifier {
       if (!milikDosen || _daftar.any((item) => item.id == hasil.id)) {
         _daftar = List.unmodifiable([hasil, ..._daftar.where((item) => item.id != hasil.id)]);
       }
+      // Tidak ditunggu: permintaan izin notifikasi tidak boleh menahan layar.
+      unawaited(beritahuUlang());
       return true;
     } on ApiException catch (e) {
-      _error = e.pesan;
+      // Galat yang dilempar ditampilkan pemanggil, jadi tidak ikut muncul di layar lain.
       if (lemparError) rethrow;
+      _error = e.pesan;
       return false;
     } finally {
       _versi++;
@@ -241,6 +260,11 @@ class BimbinganStore extends ChangeNotifier {
   void _siarkan() {
     if (!_disposed) notifyListeners();
   }
+
+  /// Pengajuan yang belum diputuskan sampai jam mulainya; server menolak menyetujuinya.
+  bool pengajuanLewat(Bimbingan b) =>
+      b.status == StatusBimbingan.diajukan &&
+      !waktuMulai(b.slot.tanggal, b.slot.jamMulai).isAfter(_sekarang());
 
   Bimbingan? _cariBimbingan(int id) {
     for (final b in [..._daftar, ..._permintaanDosen]) {

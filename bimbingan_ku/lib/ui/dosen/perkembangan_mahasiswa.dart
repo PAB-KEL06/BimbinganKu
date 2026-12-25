@@ -1,6 +1,7 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
 import 'package:bimbingan_ku/ui/dosen/isi_perkembangan_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +22,14 @@ class LayarPerkembanganMahasiswa extends StatelessWidget {
     ]..sort((a, b) => _waktu(b).compareTo(_waktu(a)));
 
     return Scaffold(
-      appBar: const HeaderLayar(judul: 'Perkembangan Mahasiswa'),
+      appBar: HeaderBeranda(
+        judul: 'Perkembangan Mahasiswa',
+        sesuaikanJudul: true,
+        aksi: TextButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+          child: const Text('‹ Kembali'),
+        ),
+      ),
       body: SafeArea(child: _isi(store, riwayat)),
     );
   }
@@ -35,7 +43,10 @@ class LayarPerkembanganMahasiswa extends StatelessWidget {
       if (error != null) {
         return TampilanError(pesan: error, onCobaLagi: store.muatPermintaanDosen);
       }
-      return const TampilanKosong(pesan: 'Belum ada riwayat untuk mahasiswa ini.');
+      return const TampilanKosong(
+        icon: Icons.checklist,
+        pesan: 'Belum ada riwayat untuk mahasiswa ini.',
+      );
     }
     return RefreshIndicator(
       onRefresh: store.muatPermintaanDosen,

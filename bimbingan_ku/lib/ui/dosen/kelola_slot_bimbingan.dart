@@ -1,6 +1,8 @@
 import 'package:bimbingan_ku/app/format_jadwal.dart';
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/slot.dart';
+import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
@@ -10,7 +12,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class KelolaSlotBimbingan extends StatefulWidget {
-  const KelolaSlotBimbingan({super.key});
+  const KelolaSlotBimbingan({super.key, this.aktif = true});
+
+  /// False saat layar tersimpan di belakang tab lain; daftar dimuat ulang ketika kembali aktif.
+  final bool aktif;
 
   @override
   State<KelolaSlotBimbingan> createState() => _KelolaSlotBimbinganState();
@@ -29,6 +34,31 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
   // Galat store dari simpan/hapus yang gagal; ditampilkan di form, bukan sebagai galat muat daftar.
   String? _galatStore;
   final _gulir = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _muatUlang();
+  }
+
+  @override
+  void didUpdateWidget(KelolaSlotBimbingan lama) {
+    super.didUpdateWidget(lama);
+    if (widget.aktif && !lama.aktif) _muatUlang();
+  }
+
+  // Pengajuan, penolakan, dan pembatalan mengubah status slot di server.
+  void _muatUlang() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _muatDaftar();
+    });
+  }
+
+  Future<void> _muatDaftar() {
+    // Galat muat yang teksnya sama dengan galat simpan sebelumnya harus tetap tampil di daftar.
+    _galatStore = null;
+    return context.read<SlotStore>().muat();
+  }
 
   @override
   void dispose() {
@@ -100,7 +130,11 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
     } else if (!salah.containsKey('jamMulai') && selesai.compareTo(mulai) <= 0) {
       salah['jamSelesai'] = 'Harus setelah jam mulai';
     }
-    if (_lokasi.text.trim().isEmpty) salah['lokasi'] = 'Lokasi wajib diisi.';
+    final lokasi = _lokasi.text.trim();
+    if (lokasi.isEmpty) salah['lokasi'] = 'Lokasi wajib diisi.';
+    if (lokasi.length > batasTeksPendek) {
+      salah['lokasi'] = 'Lokasi maksimal $batasTeksPendek huruf.';
+    }
     return salah;
   }
 
@@ -177,6 +211,13 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
         final urutan = a.tanggal.compareTo(b.tanggal);
         return urutan != 0 ? urutan : a.jamMulai.compareTo(b.jamMulai);
       });
+    final bimbingan = context.watch<BimbinganStore>();
+    final permintaan = bimbingan.permintaanDosen;
+    final slotDiajukan = {for (final item in permintaan) item.slotId};
+    final slotSelesai = {
+      for (final item in permintaan)
+        if (item.status == StatusBimbingan.selesai) item.slotId,
+    };
     final sekarang = DateTime.now();
     final tema = Theme.of(context);
     final galatMuat = store.error != _galatStore ? store.error : null;
@@ -193,7 +234,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: RefreshIndicator(
-              onRefresh: store.muat,
+              onRefresh: () => Future.wait([_muatDaftar(), bimbingan.muatPermintaanDosen()]),
               child: ListView(
                 controller: _gulir,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -201,7 +242,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
                 children: [
                   Text(
                     'Tentukan waktu yang dapat dipilih mahasiswa.',
-                    style: tema.textTheme.bodyMedium?.copyWith(color: Warna.abuTua),
+                    style: tema.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: Ruang.l),
                   FormSlot(
@@ -238,9 +279,12 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: Ruang.m),
                       child: BarisSlot(
+                        selesai: slotSelesai.contains(item.id),
+                        pernahDiajukan: slotDiajukan.contains(item.id),
+                        memeriksaRiwayat: permintaan.isEmpty && bimbingan.memuatPermintaanDosen,
                         slot: item,
                         sekarang: sekarang,
-                        sibuk: store.menyimpan,
+                        sibuk: store.menyimpan || store.memuat,
                         onUbah: () => _ubah(item),
                         onHapus: () => _hapus(item),
                       ),

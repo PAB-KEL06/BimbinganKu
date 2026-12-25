@@ -99,3 +99,13 @@ test('SCRUM-14 database lama mendapat kolom pembatalan tanpa kehilangan data', (
     rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test('SCRUM-10 seed dengan hariIni menggeser slot mulai besok dan menjaga jarak antarslot', () => {
+  const geser = bukaPenyimpanan(':memory:', { seed, hariIni: new Date('2026-12-23T10:00:00+07:00') });
+  try {
+    const tanggal = geser.prepare('SELECT tanggal FROM slot ORDER BY id').all().map((b) => b.tanggal);
+    assert.deepEqual(tanggal, ['2026-12-24', '2026-12-25', '2026-12-26']);
+  } finally {
+    geser.close();
+  }
+});

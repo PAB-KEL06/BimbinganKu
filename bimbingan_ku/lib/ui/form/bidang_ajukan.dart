@@ -1,3 +1,4 @@
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BidangAjukan extends StatelessWidget {
@@ -83,9 +84,16 @@ InputDecoration dekorasiAjukan(ThemeData tema, {String? petunjuk, String? error}
   );
 }
 
+String? validasiTopik(String? nilai) {
+  final teks = nilai!.trim();
+  if (teks.isEmpty) return 'Topik wajib diisi';
+  return teks.length > batasTeksPendek ? 'Topik maksimal $batasTeksPendek huruf' : null;
+}
+
 String? validasiTautan(String? nilai) {
   final teks = nilai!.trim();
   if (teks.isEmpty) return null;
+  if (teks.length > batasTeksPanjang) return 'Tautan maksimal $batasTeksPanjang huruf';
   final uri = Uri.tryParse(teks);
   if (uri != null && (uri.isScheme('http') || uri.isScheme('https')) && uri.host.isNotEmpty) {
     return null;

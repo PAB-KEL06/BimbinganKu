@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:bimbingan_ku/main.dart';
+import 'package:bimbingan_ku/ui/form/bidang_ajukan.dart';
 import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +9,96 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('SCRUM-26 pengajuan kedua ditolak: slot tetap terpilih dan galat tidak bocor', (
+    tester,
+  ) async {
+    const pesan = 'Masih ada pengajuan bimbingan yang aktif.';
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final client = MockClient((request) async {
+      if (request.method == 'POST') return http.Response(jsonEncode({'error': pesan}), 409);
+      return _respons(request.url.path == '/api/slot' ? [_slot(2, 'Ruang tersedia')] : []);
+    });
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan Bimbingan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ruang tersedia'));
+    await tester.enterText(find.byType(TextFormField).first, 'Revisi Bab 3');
+    await tester.ensureVisible(find.text('Kirim Pengajuan'));
+    await tester.tap(find.text('Kirim Pengajuan'));
+    await tester.pumpAndSettle();
+    expect(find.text(pesan), findsOneWidget);
+    expect(find.text('Pilih slot bimbingan.'), findsNothing);
+
+    await tester.tap(find.text('‹ Kembali'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buang'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FormAjukan), findsNothing);
+    expect(find.text(pesan), findsNothing);
+  });
+
+  testWidgets('SCRUM-26 isian form tidak hilang tanpa konfirmasi', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final client = MockClient(
+      (r) async => _respons(r.url.path == '/api/slot' ? [_slot(2, 'Ruang tersedia')] : []),
+    );
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan Bimbingan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('‹ Kembali'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FormAjukan), findsNothing);
+
+    for (final (bidang, keluar) in [(0, '‹ Kembali'), (1, 'Beranda'), (0, 'Riwayat')]) {
+      await tester.tap(find.text('Ajukan Bimbingan'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).at(bidang), 'Belum terkirim');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(keluar).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget, reason: keluar);
+      await tester.tap(find.text('Tetap di sini'));
+      await tester.pumpAndSettle();
+      expect(find.text('Belum terkirim'), findsOneWidget, reason: keluar);
+
+      await tester.tap(find.text(keluar).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FormAjukan), findsNothing, reason: keluar);
+    }
+    expect(find.text('Riwayat Bimbingan'), findsOneWidget);
+  });
+
+  test('SCRUM-26 tautan lebih dari 2000 huruf ditolak di form', () {
+    String tautan(int panjang) => 'https://a.id/'.padRight(panjang, 'a');
+    expect(validasiTautan(tautan(2000)), isNull);
+    expect(validasiTautan(tautan(2001)), 'Tautan maksimal 2000 huruf');
+  });
+
+  testWidgets('SCRUM-26 topik lebih dari 200 huruf ditolak di form', (tester) async {
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      return _respons(request.url.path == '/api/slot' ? [_slot(2, 'Ruang tersedia')] : []);
+    });
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan Bimbingan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ruang tersedia'));
+    await tester.enterText(find.byType(TextFormField).first, 'a' * 201);
+    await tester.ensureVisible(find.text('Kirim Pengajuan'));
+    await tester.tap(find.text('Kirim Pengajuan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Topik maksimal 200 huruf'), findsOneWidget);
+  });
+
   testWidgets('SCRUM-26 slot yang sudah mulai tidak ditawarkan karena server menolaknya', (
     tester,
   ) async {
@@ -184,6 +275,7 @@ Map<String, Object> _bimbingan(
   'id': id,
   'slotId': slot['id']!,
   'slot': slot,
+  'dosen': slot['dosen']!,
   'mahasiswa': 'Mahasiswa Contoh',
   'nim': '0000000000',
   'topik': 'Revisi Bab 3',

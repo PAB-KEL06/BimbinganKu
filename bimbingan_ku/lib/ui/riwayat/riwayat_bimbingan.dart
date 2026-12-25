@@ -1,6 +1,7 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/catatan/catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/detail/detail_bimbingan.dart';
@@ -50,7 +51,7 @@ class _LayarRiwayatBimbinganState extends State<LayarRiwayatBimbingan> {
   }
 
   List<Bimbingan> _terapkanFilter(List<Bimbingan> sumber) {
-    final terurut = [...sumber]..sort((a, b) => b.slot.tanggal.compareTo(a.slot.tanggal));
+    final terurut = [...sumber]..sort((a, b) => urutJadwal(b, a));
     return switch (_filter) {
       FilterRiwayat.semua => terurut,
       FilterRiwayat.berlangsung => [

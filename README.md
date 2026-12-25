@@ -35,8 +35,9 @@ Di luar lingkup: obrolan, unggah berkas langsung, sinkronisasi kalender, notifik
 
 ## Tampilan
 
-Desain dibuat di Figma (12 layar, 29 varian status). Gambar di bawah diekspor dari frame prototype
+Desain mencakup 18 layar. Layar 01 sampai 12 dibuat di Figma (29 varian status); gambarnya diekspor dari frame prototype
 dan tersimpan di [`docs/figma/`](docs/figma/).
+Layar 13 sampai 18 dibuat di luar Figma, lihat [Layar tambahan](#layar-tambahan).
 
 ### Mahasiswa
 
@@ -65,6 +66,24 @@ dan tersimpan di [`docs/figma/`](docs/figma/).
     <td align="center"><img src="docs/figma/10_detail_permintaan.png" width="220" alt="Detail permintaan"><br><sub>10 Detail permintaan</sub></td>
     <td align="center"><img src="docs/figma/11_catatan_dosen.png" width="220" alt="Catatan bimbingan oleh dosen"><br><sub>11 Catatan bimbingan</sub></td>
     <td align="center"><img src="docs/figma/12_riwayat_dosen.png" width="220" alt="Riwayat bimbingan dosen"><br><sub>12 Riwayat dosen</sub></td>
+  </tr>
+</table>
+
+### Layar tambahan
+
+Desain 13 sampai 18 (22 gambar, termasuk keadaan kosong, memuat, dan galat) dirender dari
+[`docs/figma/sumber_13-18.html`](docs/figma/sumber_13-18.html).
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/figma/13_login.png" width="220" alt="Login"><br><sub>13 Login</sub></td>
+    <td align="center"><img src="docs/figma/14_semua_tindak_lanjut.png" width="220" alt="Semua tindak lanjut mahasiswa"><br><sub>14 Semua tindak lanjut</sub></td>
+    <td align="center"><img src="docs/figma/15_logbook.png" width="220" alt="Logbook bimbingan"><br><sub>15 Logbook</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/figma/16_pratinjau_logbook.png" width="220" alt="Pratinjau logbook PDF"><br><sub>16 Pratinjau logbook</sub></td>
+    <td align="center"><img src="docs/figma/17_perkembangan_mahasiswa.png" width="220" alt="Perkembangan mahasiswa untuk dosen"><br><sub>17 Perkembangan mahasiswa (dosen)</sub></td>
+    <td align="center"><img src="docs/figma/18_ubah_pengajuan.png" width="220" alt="Dialog ubah pengajuan"><br><sub>18 Ubah pengajuan</sub></td>
   </tr>
 </table>
 
@@ -103,7 +122,7 @@ Pembatalan memakai `PATCH`, bukan `DELETE`, agar riwayat tetap utuh.
 |---|---|---|
 | `POST /api/login` | Masuk, mengembalikan token | 400 jika kosong, 401 jika salah |
 | `GET /api/slot?dosen=&terbuka=true` | Daftar slot | |
-| `POST` `PUT` `DELETE` `/api/slot/{id}` | Buka, ubah, hapus slot | 409 jika bentrok atau slot punya pengajuan aktif |
+| `POST` `PUT` `DELETE` `/api/slot/{id}` | Buka, ubah, hapus slot | 409 jika bentrok, mengubah slot yang sudah pernah diajukan, atau menghapus slot yang punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan; satu mahasiswa hanya boleh punya satu pengajuan aktif (`diajukan` atau `disetujui`, jadwal belum dimulai) | 409 jika slot terisi atau masih ada pengajuan aktif |
 | `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, batalkan, ubah catatan, centang tindak lanjut | 400 jika status tidak sah |
@@ -137,8 +156,9 @@ Database `server/data/bimbingan.db` dibuat saat server pertama berjalan dan tida
 
 ### 2. Buka slot bimbingan
 
-Slot dari seed bertanggal 14 sampai 16 Desember 2026, jadi sudah lewat dan form ajukan kosong. Buka slot baru dengan akun dosen,
-lewat aplikasi (menu Slot Saya) atau PowerShell berikut dengan server yang sedang berjalan:
+Saat database dibuat, tanggal slot seed digeser: slot paling awal jatuh besok, dua lainnya menyusul. Database lama masih berisi
+tanggal seed asli (14 sampai 16 Desember 2026) yang sudah lewat, jadi form ajukan kosong; hapus `bimbingan.db` untuk membuatnya ulang.
+Untuk menambah slot dengan akun dosen, pakai aplikasi (menu Slot Saya) atau PowerShell berikut dengan server yang sedang berjalan:
 
 ```powershell
 $h = @{ 'Content-Type' = 'application/json' }

@@ -1,6 +1,8 @@
 import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
+import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -29,24 +31,34 @@ class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan>
     super.dispose();
   }
 
+  bool get _adaIsian => [_catatan, ..._butir].any((c) => c.text.trim().isNotEmpty);
+
+  bool _butirTerlaluPanjang(TextEditingController c) => c.text.trim().length > batasTeksPendek;
+
   Future<void> _simpan(BimbinganStore store) async {
     if (_mengirim || store.menyimpan) return;
     if (_catatan.text.trim().isEmpty) {
       setState(() => _error = 'Catatan bimbingan wajib diisi.');
       return;
     }
+    if (_butir.any(_butirTerlaluPanjang)) return;
     setState(() {
       _mengirim = true;
       _error = null;
     });
-    final berhasil = await store.simpanCatatan(
-      id: widget.id,
-      catatan: _catatan.text,
-      tindakLanjut: [
-        for (final c in _butir)
-          if (c.text.trim().isNotEmpty) c.text.trim(),
-      ],
-    );
+    var berhasil = false;
+    try {
+      berhasil = await store.simpanCatatan(
+        id: widget.id,
+        catatan: _catatan.text,
+        tindakLanjut: [
+          for (final c in _butir)
+            if (c.text.trim().isNotEmpty) c.text.trim(),
+        ],
+      );
+    } catch (_) {
+      // Respons tak terduga (bukan ApiException) tidak boleh mengunci layar dalam keadaan mengirim.
+    }
     if (!mounted) return;
     if (berhasil) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Catatan disimpan')));
@@ -66,96 +78,107 @@ class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan>
     final tema = Theme.of(context);
     final aktif = !_mengirim && !store.menyimpan;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Input Catatan Bimbingan')),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: Ruang.halaman,
-              children: [
-                if (b == null)
-                  const Text('Bimbingan tidak ditemukan.')
-                else if (b.status != StatusBimbingan.disetujui)
-                  const Text('Catatan hanya dapat diisi untuk bimbingan yang disetujui.')
-                else ...[
-                  Text('Bimbingan ${b.id} – ${b.topik}', style: tema.textTheme.titleMedium),
-                  const SizedBox(height: Ruang.m),
-                  Text('Mahasiswa: ${b.mahasiswa}'),
-                  if (b.kesiapan != null) ...[
+    return PopScope(
+      canPop: !_mengirim && !_adaIsian,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _mengirim) return;
+        if (await konfirmasiBuang(context) && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Input Catatan Bimbingan')),
+        body: SafeArea(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: ListView(
+                padding: Ruang.halaman,
+                children: [
+                  if (b == null)
+                    const Text('Bimbingan tidak ditemukan.')
+                  else if (b.status != StatusBimbingan.disetujui)
+                    const Text('Catatan hanya dapat diisi untuk bimbingan yang disetujui.')
+                  else ...[
+                    Text('Bimbingan ${b.id} – ${b.topik}', style: tema.textTheme.titleMedium),
                     const SizedBox(height: Ruang.m),
+                    Text('Mahasiswa: ${b.mahasiswa}'),
+                    if (b.kesiapan != null) ...[
+                      const SizedBox(height: Ruang.m),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Chip(
+                          label: Text('Kesiapan ${b.kesiapan!.selesai}/${b.kesiapan!.total}'),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: Ruang.l),
+                    TextField(
+                      key: const Key('isian-catatan'),
+                      controller: _catatan,
+                      enabled: aktif,
+                      minLines: 4,
+                      maxLines: 8,
+                      decoration: InputDecoration(
+                        labelText: 'Catatan hasil bimbingan',
+                        alignLabelWithHint: true,
+                        errorText: _error == 'Catatan bimbingan wajib diisi.' ? _error : null,
+                      ),
+                      onChanged: (_) => setState(() => _error = null),
+                    ),
+                    const SizedBox(height: Ruang.l),
+                    Text('Daftar tindak lanjut', style: tema.textTheme.titleSmall),
+                    for (var i = 0; i < _butir.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Ruang.m),
+                        child: TextField(
+                          key: Key('tindak-lanjut-$i'),
+                          controller: _butir[i],
+                          enabled: aktif,
+                          decoration: InputDecoration(
+                            labelText: 'Tindak lanjut ${i + 1}',
+                            errorText: _butirTerlaluPanjang(_butir[i])
+                                ? 'Tindak lanjut maksimal $batasTeksPendek huruf.'
+                                : null,
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Chip(
-                        label: Text('Kesiapan ${b.kesiapan!.selesai}/${b.kesiapan!.total}'),
+                      child: TextButton(
+                        onPressed: aktif
+                            ? () => setState(() => _butir.add(TextEditingController()))
+                            : null,
+                        child: const Text('+ Tambah tindak lanjut'),
                       ),
                     ),
-                  ],
-                  const SizedBox(height: Ruang.l),
-                  TextField(
-                    key: const Key('isian-catatan'),
-                    controller: _catatan,
-                    enabled: aktif,
-                    minLines: 4,
-                    maxLines: 8,
-                    decoration: InputDecoration(
-                      labelText: 'Catatan hasil bimbingan',
-                      alignLabelWithHint: true,
-                      errorText: _error == 'Catatan bimbingan wajib diisi.' ? _error : null,
-                    ),
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                  ),
-                  const SizedBox(height: Ruang.l),
-                  Text('Daftar tindak lanjut', style: tema.textTheme.titleSmall),
-                  for (var i = 0; i < _butir.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(top: Ruang.m),
-                      child: TextField(
-                        key: Key('tindak-lanjut-$i'),
-                        controller: _butir[i],
-                        enabled: aktif,
-                        decoration: InputDecoration(labelText: 'Tindak lanjut ${i + 1}'),
+                    Text(
+                      'Mahasiswa dapat mencentang tindak lanjut yang telah selesai.',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: aktif
-                          ? () => setState(() => _butir.add(TextEditingController()))
-                          : null,
-                      child: const Text('+ Tambah tindak lanjut'),
-                    ),
-                  ),
-                  Text(
-                    'Mahasiswa dapat mencentang tindak lanjut yang telah selesai.',
-                    style: tema.textTheme.bodySmall?.copyWith(
-                      color: tema.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: Ruang.l),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(Ruang.tinggiTombol),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(Ruang.sudut),
+                    const SizedBox(height: Ruang.l),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(Ruang.tinggiTombol),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(Ruang.sudut),
+                        ),
                       ),
+                      onPressed: aktif ? () => _simpan(store) : null,
+                      child: const Text('Simpan Catatan & Selesaikan'),
                     ),
-                    onPressed: aktif ? () => _simpan(store) : null,
-                    child: const Text('Simpan Catatan & Selesaikan'),
-                  ),
-                  if (_error != null && _error != 'Catatan bimbingan wajib diisi.') ...[
-                    const SizedBox(height: Ruang.m),
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(_error!, style: TextStyle(color: tema.colorScheme.error)),
-                    ),
+                    if (_error != null && _error != 'Catatan bimbingan wajib diisi.') ...[
+                      const SizedBox(height: Ruang.m),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(_error!, style: TextStyle(color: tema.colorScheme.error)),
+                      ),
+                    ],
                   ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

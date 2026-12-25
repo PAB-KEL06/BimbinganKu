@@ -1,9 +1,9 @@
 import { bacaObjek, idDariJalur, kueri } from './permintaan.js';
 import { gagal, sukses } from './respons.js';
 import { sebagaiDosen } from './autentikasi.js';
-import { validasiSlot } from './validasi.js';
+import { sudahMulai, validasiSlot } from './validasi.js';
 
-export function pasangRuteSlot(app, db) {
+export function pasangRuteSlot(app, db, sekarang) {
   app.get('/api/slot', (req, res) => {
     const dosen = kueri(req, 'dosen');
     const baris = db
@@ -15,13 +15,13 @@ export function pasangRuteSlot(app, db) {
     sukses(res, baris.map(slot));
   });
 
-  app.post('/api/slot', (req, res) => simpan(db, req, res));
+  app.post('/api/slot', (req, res) => simpan(db, req, res, sekarang));
   app.put('/api/slot/:id', (req, res, next) => {
     const id = idDariJalur(req.params.id);
     if (id === undefined) return next('route');
     const ada = cariId(db, id);
     if (ada === null) return tidakAda(res);
-    return pemilikSlot(db, req, id) ? simpan(db, req, res, ada) : bukanPemilik(res);
+    return pemilikSlot(db, req, id) ? simpan(db, req, res, sekarang, ada) : bukanPemilik(res);
   });
   app.delete('/api/slot/:id', (req, res, next) => {
     const id = idDariJalur(req.params.id);
@@ -59,16 +59,21 @@ function hapus(db, res, id) {
 }
 
 /** Membuka (tanpa [id]) atau mengubah slot. Tidak ada jeda antara cek bentrok dan penulisan. */
-function simpan(db, req, res, id = null) {
+function simpan(db, req, res, sekarang, id = null) {
   const isi = bacaObjek(req);
   if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
   const salah = validasiSlot(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Data slot tidak valid', salah);
   if (!sebagaiDosen(req, isi.dosen.trim())) return bukanPemilik(res);
-  // Slot dengan bimbingan selesai ikut dikunci: riwayat membaca tanggal dan lokasinya dari slot.
-  if (id !== null && punyaPengajuan(db, id, ['diajukan', 'disetujui', 'selesai'])) {
-    return gagal(res, 409, 'Slot sudah dipakai pengajuan dan tidak bisa diubah');
+  // Status apa pun mengunci slot: riwayat membaca tanggal dan lokasinya dari slot.
+  if (id !== null && db.prepare('SELECT 1 FROM bimbingan WHERE slotId = ?').get(id)) {
+    return gagal(res, 409, 'Slot sudah pernah diajukan dan tidak bisa diubah. Hapus lalu buat slot baru');
   }
+
+  // Slot yang sudah mulai tetap boleh diubah selama waktu mulainya sama, misalnya ganti lokasi.
+  const lama = id !== null && db.prepare('SELECT tanggal, jamMulai FROM slot WHERE id = ?').get(id);
+  const waktuTetap = lama && lama.tanggal === isi.tanggal && lama.jamMulai === isi.jamMulai;
+  if (!waktuTetap && sudahMulai(isi, sekarang)) return gagal(res, 409, 'Slot sudah lewat');
 
   const nilai = [isi.dosen.trim(), isi.tanggal, isi.jamMulai, isi.jamSelesai, isi.lokasi.trim()];
   const bentrok = db

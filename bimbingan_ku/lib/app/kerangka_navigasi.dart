@@ -22,6 +22,7 @@ class KerangkaNavigasi extends StatefulWidget {
 class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
   int _indeks = 0;
   bool _pengajuanTerkirim = false;
+  bool _slotDibuka = false;
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +30,8 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     final peran = context.watch<Pengaturan>().peran;
     final tab = peran == PeranPengguna.mahasiswa ? _tabMahasiswa() : _tabDosen();
     final indeksAktif = _indeks >= tab.length ? 0 : _indeks;
+    final diSlot = peran == PeranPengguna.dosen && indeksAktif == _indeksSlot;
+    _slotDibuka = peran == PeranPengguna.dosen && (_slotDibuka || diSlot);
 
     return PopScope(
       canPop: indeksAktif == 0,
@@ -37,7 +40,20 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       },
       child: Scaffold(
         backgroundColor: latarBeranda(tema),
-        body: tab[indeksAktif].halaman,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Tetap hidup di belakang tab lain supaya isian slot yang belum disimpan tidak hilang.
+            if (_slotDibuka)
+              Visibility(
+                key: const ValueKey('tab-slot'),
+                visible: diSlot,
+                maintainState: true,
+                child: tab[_indeksSlot].halaman,
+              ),
+            if (!diSlot) tab[indeksAktif].halaman,
+          ],
+        ),
         bottomNavigationBar: SafeArea(
           top: false,
           child: DecoratedBox(
@@ -72,6 +88,8 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
       ),
     );
   }
+
+  static const _indeksSlot = 1;
 
   void _pilihTab(int indeks) => setState(() {
     _indeks = indeks;
@@ -109,12 +127,15 @@ class _KerangkaNavigasiState extends State<KerangkaNavigasi> {
     _TabNavigasi(
       label: 'Beranda',
       ikon: Icons.home_outlined,
-      halaman: BerandaDosen(onKelolaSlot: () => _pilihTab(1), onPengaturan: () => _pilihTab(3)),
+      halaman: BerandaDosen(
+        onKelolaSlot: () => _pilihTab(_indeksSlot),
+        onPengaturan: () => _pilihTab(3),
+      ),
     ),
-    const _TabNavigasi(
+    _TabNavigasi(
       label: 'Slot Saya',
       ikon: Icons.calendar_today_outlined,
-      halaman: KelolaSlotBimbingan(),
+      halaman: KelolaSlotBimbingan(aktif: _indeks == _indeksSlot),
     ),
     const _TabNavigasi(
       label: 'Riwayat',

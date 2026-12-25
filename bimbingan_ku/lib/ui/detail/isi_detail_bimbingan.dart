@@ -11,18 +11,24 @@ class IsiDetailBimbingan extends StatelessWidget {
     super.key,
     required this.bimbingan,
     required this.dosen,
+    required this.lewat,
     required this.membatalkan,
     required this.onBatalkan,
     required this.onBatalDisetujui,
     required this.onAjukanUlang,
+    this.onUbah,
   });
 
   final Bimbingan bimbingan;
   final String? dosen;
+
+  /// Belum diputuskan dosen sampai jam mulainya.
+  final bool lewat;
   final bool membatalkan;
   final VoidCallback? onBatalkan;
   final ValueChanged<String>? onBatalDisetujui;
   final VoidCallback onAjukanUlang;
+  final VoidCallback? onUbah;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +37,10 @@ class IsiDetailBimbingan extends StatelessWidget {
     final status = bimbingan.status;
     final alasan = bimbingan.alasanTolak?.trim();
     final (judulStatus, pesanStatus) = switch (status) {
+      StatusBimbingan.diajukan when lewat => (
+        'Jadwal sudah lewat',
+        'Dosen belum memutuskan sampai jam mulai. Kamu bisa membatalkan atau mengajukan slot lain.',
+      ),
       StatusBimbingan.diajukan => (
         'Menunggu persetujuan dosen',
         'Status akan berubah setelah dosen menyetujui atau menolak.',
@@ -71,7 +81,7 @@ class IsiDetailBimbingan extends StatelessWidget {
           judul: 'Jadwal',
           isi: formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai),
         ),
-        KartuInfo(judul: 'Lokasi', isi: jadwal.lokasi),
+        KartuInfo(judul: 'Lokasi', isi: jadwal.lokasi, bisaDisalin: true),
         KartuInfo(judul: 'Dosen Pembimbing', isi: dosen ?? 'Data dosen tidak tersedia.'),
         KartuInfo(judul: 'Topik', isi: bimbingan.topik),
         KartuInfo(
@@ -85,6 +95,16 @@ class IsiDetailBimbingan extends StatelessWidget {
         ),
         if (status == StatusBimbingan.disetujui)
           FormBatalBimbingan(jadwal: jadwal, onBatalkan: onBatalDisetujui),
+        if (status == StatusBimbingan.diajukan && onUbah != null)
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              shape: bentukAksi,
+              textStyle: gayaAksi,
+            ),
+            onPressed: membatalkan ? null : onUbah,
+            child: const Text('Ubah Topik dan Tautan'),
+          ),
         if (status == StatusBimbingan.diajukan)
           OutlinedButton(
             style: OutlinedButton.styleFrom(

@@ -2,8 +2,10 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/beranda/navigasi_beranda.dart';
+import 'package:bimbingan_ku/ui/detail/dialog_ubah_pengajuan.dart';
 import 'package:bimbingan_ku/ui/detail/isi_detail_bimbingan.dart';
 import 'package:bimbingan_ku/ui/form/form_ajukan.dart';
+import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -36,6 +38,29 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
     });
   }
 
+  Future<void> _konfirmasiBatalkan(BimbinganStore store) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('Batalkan pengajuan?'),
+        content: const Text('Slot akan dibuka kembali untuk mahasiswa lain.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Tidak')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Ya, batalkan'),
+          ),
+        ],
+      ),
+    );
+    if (yakin == true && mounted) await _batalkan(store);
+  }
+
+  Future<void> _ubah(BimbinganStore store, Bimbingan bimbingan) => showDialog<bool>(
+    context: context,
+    builder: (_) => DialogUbahPengajuan(store: store, bimbingan: bimbingan),
+  );
+
   Future<void> _ajukanUlang(Bimbingan bimbingan, String? dosen) async {
     final navigator = Navigator.of(context);
     final rute = MaterialPageRoute<bool>(
@@ -43,7 +68,7 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
         topikAwal: bimbingan.topik,
         tautanAwal: bimbingan.tautanDokumen,
         dosenAwal: dosen,
-        onPilihTab: widget.onPilihTab == null ? null : _pindahTab,
+        onPilihTab: widget.onPilihTab == null ? null : _keluar,
       ),
     );
     final terkirim = await navigator.push(rute);
@@ -52,9 +77,13 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
     if (mounted) navigator.pop(true);
   }
 
-  void _pindahTab(int indeks) {
+  /// Menutup layar, dengan konfirmasi bila ada isian yang menahan rute; [tab] dibuka sesudahnya.
+  Future<void> _keluar([int? tab]) async {
+    final tertahan = ModalRoute.of(context)?.popDisposition == RoutePopDisposition.doNotPop;
+    if (tertahan && !await konfirmasiBuang(context)) return;
+    if (!mounted) return;
     Navigator.of(context).pop();
-    widget.onPilihTab!(indeks);
+    if (tab != null) widget.onPilihTab!(tab);
   }
 
   @override
@@ -63,7 +92,7 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
     final bimbingan = store.daftar
         .where((item) => item.id == widget.id && item.nim == store.nim)
         .firstOrNull;
-    final dosen = store.slot.where((item) => item.id == bimbingan?.slotId).firstOrNull?.dosen;
+    final dosen = bimbingan?.dosen;
     final tema = Theme.of(context);
     final status = bimbingan?.status;
     final error = status == StatusBimbingan.diajukan
@@ -81,8 +110,8 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
       ),
       bottomNavigationBar: NavigasiBeranda(
         indeksAktif: widget.indeksTab,
-        onBeranda: () => Navigator.of(context).pop(),
-        onPilihTab: widget.onPilihTab == null ? null : _pindahTab,
+        onBeranda: _keluar,
+        onPilihTab: widget.onPilihTab == null ? null : _keluar,
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
       ),
       body: SafeArea(
@@ -107,14 +136,18 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
                     IsiDetailBimbingan(
                       bimbingan: bimbingan,
                       dosen: dosen,
+                      lewat: store.pengajuanLewat(bimbingan),
                       membatalkan: _membatalkan,
                       onBatalkan: store.memuat || store.menyimpan || _membatalkan
                           ? null
-                          : () => _batalkan(store),
+                          : () => _konfirmasiBatalkan(store),
                       onBatalDisetujui: store.memuat || store.menyimpan || _membatalkan
                           ? null
                           : (alasan) => _batalkan(store, alasan),
                       onAjukanUlang: () => _ajukanUlang(bimbingan, dosen),
+                      onUbah: store.memuat || store.menyimpan
+                          ? null
+                          : () => _ubah(store, bimbingan),
                     ),
                   if (error != null) ...[
                     const SizedBox(height: 8),

@@ -37,7 +37,7 @@ test('SCRUM-40 password salah atau username tak dikenal ditolak 401 dengan pesan
   const [s1, salah] = await masuk({ username: '0000000000', password: 'keliru' });
   const [s2, takAda] = await masuk({ username: 'tidak-ada', password: sandiDemo });
   assert.deepEqual([s1, s2], [401, 401]);
-  assert.equal(salah.error, 'Username atau password salah');
+  assert.equal(salah.error, 'NIM/NIP atau kata sandi salah');
   assert.deepEqual(takAda, salah);
 });
 

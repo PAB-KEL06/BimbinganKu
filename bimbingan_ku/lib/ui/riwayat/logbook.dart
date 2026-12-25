@@ -30,35 +30,36 @@ class _LayarLogbookState extends State<LayarLogbook> {
   Widget build(BuildContext context) {
     final store = context.watch<BimbinganStore>();
     final sesi = sesiLogbook(store.daftar, nim: store.nim);
-    final dosenPerSlot = {for (final s in store.slot) s.id: s.dosen};
     return Scaffold(
       appBar: HeaderLayar(
         judul: 'Logbook Bimbingan',
         tampilkanBrand: true,
         actions: [
-          IconButton(
-            tooltip: 'Ekspor PDF',
-            icon: const Icon(Icons.picture_as_pdf_outlined),
-            onPressed: sesi.isEmpty
-                ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => LayarPratinjauLogbook(
-                        nama: store.mahasiswa,
-                        nim: store.nim,
-                        sesi: sesi,
-                        dosenPerSlot: dosenPerSlot,
+          Padding(
+            padding: const EdgeInsets.only(right: Ruang.l),
+            child: TextButton.icon(
+              label: const Text('Ekspor PDF'),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              onPressed: sesi.isEmpty
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => LayarPratinjauLogbook(
+                          nama: store.mahasiswa,
+                          nim: store.nim,
+                          sesi: sesi,
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
         ],
       ),
-      body: SafeArea(child: _isi(store, sesi, dosenPerSlot)),
+      body: SafeArea(child: _isi(store, sesi)),
     );
   }
 
-  Widget _isi(BimbinganStore store, List<Bimbingan> sesi, Map<int, String> dosenPerSlot) {
+  Widget _isi(BimbinganStore store, List<Bimbingan> sesi) {
     final error = store.error;
     if (sesi.isEmpty) {
       if (store.memuat) return const TampilanMemuat(keyWidget: Key('logbook-memuat'));
@@ -94,7 +95,7 @@ class _LayarLogbookState extends State<LayarLogbook> {
           for (final (i, b) in sesi.indexed)
             Padding(
               padding: const EdgeInsets.only(bottom: Ruang.l),
-              child: _EntriLogbook(nomor: i + 1, bimbingan: b, dosen: dosenPerSlot[b.slotId]),
+              child: _EntriLogbook(nomor: i + 1, bimbingan: b),
             ),
         ],
       ),
@@ -103,11 +104,10 @@ class _LayarLogbookState extends State<LayarLogbook> {
 }
 
 class _EntriLogbook extends StatelessWidget {
-  const _EntriLogbook({required this.nomor, required this.bimbingan, this.dosen});
+  const _EntriLogbook({required this.nomor, required this.bimbingan});
 
   final int nomor;
   final Bimbingan bimbingan;
-  final String? dosen;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +128,7 @@ class _EntriLogbook extends StatelessWidget {
             Text('$nomor. ${bimbingan.topik}', style: tema.textTheme.titleSmall),
             const SizedBox(height: Ruang.s),
             Text(formatJadwal(jadwal.tanggal, jadwal.jamMulai, jadwal.jamSelesai), style: teksIsi),
-            Text([?dosen, jadwal.lokasi].join(' • '), style: teksIsi),
+            Text([?bimbingan.dosen, jadwal.lokasi].join(' • '), style: teksIsi),
             const SizedBox(height: Ruang.l),
             Text('Catatan dosen', style: tema.textTheme.labelLarge),
             Text(bimbingan.catatan ?? '-', style: tema.textTheme.bodyMedium),

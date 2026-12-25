@@ -10,6 +10,7 @@ import 'package:bimbingan_ku/ui/dosen/detail_permintaan.dart';
 import 'package:bimbingan_ku/ui/dosen/input_catatan_bimbingan.dart';
 import 'package:bimbingan_ku/ui/dosen/kartu_slot_dosen.dart';
 import 'package:bimbingan_ku/ui/dosen/permintaan_bimbingan.dart';
+import 'package:bimbingan_ku/ui/form/slot_tersedia.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -30,7 +31,9 @@ class _BerandaDosenState extends State<BerandaDosen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<BimbinganStore>().muatPermintaanDosen();
+      if (!mounted) return;
+      context.read<BimbinganStore>().muatPermintaanDosen();
+      context.read<SlotStore>().periksa();
     });
   }
 
@@ -42,19 +45,25 @@ class _BerandaDosenState extends State<BerandaDosen> {
             Navigator.of(rute).pop();
             widget.onKelolaSlot();
           },
-          onBuka: (b) => Navigator.of(rute).push(
-            MaterialPageRoute<void>(
-              builder: (detail) => LayarDetailPermintaan(
-                id: b.id,
-                onIsiCatatan: (id) => Navigator.of(
-                  detail,
-                ).push(MaterialPageRoute<void>(builder: (_) => LayarInputCatatanBimbingan(id: id))),
-              ),
-            ),
-          ),
+          onBuka: (b) => _bukaDetail(Navigator.of(rute), b),
         ),
       ),
     );
+  }
+
+  Future<void> _bukaDetail(NavigatorState navigator, Bimbingan b) async {
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (detail) => LayarDetailPermintaan(
+          id: b.id,
+          onIsiCatatan: (id) => Navigator.of(
+            detail,
+          ).push(MaterialPageRoute<void>(builder: (_) => LayarInputCatatanBimbingan(id: id))),
+        ),
+      ),
+    );
+    // Menolak atau membatalkan di layar detail membuka lagi slotnya.
+    if (mounted) await context.read<SlotStore>().muat();
   }
 
   Future<void> _segarkan() async {
@@ -69,17 +78,14 @@ class _BerandaDosenState extends State<BerandaDosen> {
     final bimbingan = context.watch<BimbinganStore>();
     final slot = context.watch<SlotStore>();
     final sekarang = DateTime.now();
-    final permintaan = [...bimbingan.permintaanDosen]..sort(permintaanTerbaru);
+    final permintaan = [
+      ...bimbingan.permintaanDosen.where((item) => item.status != StatusBimbingan.dibatalkan),
+    ]..sort(permintaanTerbaru);
     final menunggu = permintaan.where((item) => item.status == StatusBimbingan.diajukan).length;
-    final slotSaya =
-        slot.daftar
-            .where(
-              (item) =>
-                  item.dosen == bimbingan.dosen &&
-                  jadwalBelumBerakhir(item.tanggal, item.jamSelesai, sekarang),
-            )
-            .toList()
-          ..sort((a, b) => a.tanggal.compareTo(b.tanggal));
+    final slotSaya = jadwalDosen(
+      slot.daftar.where((item) => jadwalBelumBerakhir(item.tanggal, item.jamSelesai, sekarang)),
+      bimbingan.dosen,
+    );
     final slotTersedia = slotSaya.where((item) => slotDosenTersedia(item, sekarang)).length;
     final tema = Theme.of(context);
     final judulBagian = tema.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800);
@@ -196,8 +202,18 @@ class _BerandaDosenState extends State<BerandaDosen> {
                     for (final item in permintaan.take(2))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: _KartuPermintaan(bimbingan: item),
+                        child: _KartuPermintaan(
+                          bimbingan: item,
+                          onTap: () => _bukaDetail(Navigator.of(context), item),
+                        ),
                       ),
+                  if (!_tampilkanSlot && permintaan.isNotEmpty)
+                    Text(
+                      'Ketuk permintaan untuk melihat detail dan memberi keputusan.',
+                      style: tema.textTheme.bodySmall?.copyWith(
+                        color: tema.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   if (!_tampilkanSlot)
                     Align(
                       alignment: Alignment.centerLeft,
@@ -235,9 +251,10 @@ int permintaanTerbaru(Bimbingan a, Bimbingan b) {
 }
 
 class _KartuPermintaan extends StatelessWidget {
-  const _KartuPermintaan({required this.bimbingan});
+  const _KartuPermintaan({required this.bimbingan, required this.onTap});
 
   final Bimbingan bimbingan;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -245,29 +262,33 @@ class _KartuPermintaan extends StatelessWidget {
     final jadwal = bimbingan.slot;
     return Card.outlined(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       color: panelBeranda(tema),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: tema.colorScheme.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 4,
-          children: [
-            Text(
-              '${bimbingan.topik} • ${bimbingan.mahasiswa}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            Text(
-              formatJadwal(jadwal.tanggal, jadwal.jamMulai, null, tampilkanTahun: false),
-              style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
-            ),
-            ChipStatusBimbingan(status: bimbingan.status),
-          ],
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Text(
+                '${bimbingan.topik} • ${bimbingan.mahasiswa}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: tema.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                formatJadwal(jadwal.tanggal, jadwal.jamMulai, null, tampilkanTahun: false),
+                style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
+              ),
+              ChipStatusBimbingan(status: bimbingan.status),
+            ],
+          ),
         ),
       ),
     );

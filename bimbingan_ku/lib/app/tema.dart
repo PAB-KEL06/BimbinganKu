@@ -9,6 +9,7 @@ class Warna {
 
   static const putih = Color(0xFFFFFFFF);
   static const merahUtama = Color(0xFFE4002B); // tombol utama, aksen
+  static const merahTerang = Color(0xFFFF6B74); // teks dan ikon merah di mode gelap (4,5:1)
   static const merahTua = Color(0xFFA6192E); // tombol ditekan
   static const abuTua = Color(0xFF55565B); // teks isi
   // Di Figma abu redup bernilai #959597 (kontras 2,99:1 di putih). Dipakai #6B6C70 (5,24:1)
@@ -126,10 +127,12 @@ ChipThemeData _temaChip(ColorScheme skema, {required bool gelap}) {
 ThemeData buatTema(Brightness kecerahan) {
   final gelap = kecerahan == Brightness.dark;
   final skema = ColorScheme.fromSeed(seedColor: Warna.merahUtama, brightness: kecerahan).copyWith(
-    primary: Warna.merahUtama,
-    onPrimary: Warna.putih,
-    error: Warna.ditolakTeks,
+    primary: gelap ? Warna.merahTerang : Warna.merahUtama,
+    onPrimary: gelap ? null : Warna.putih,
+    error: gelap ? null : Warna.ditolakTeks,
     surface: gelap ? null : Warna.putih,
+    // Latar dialog bawaan kemerahan membuat tombol merah hanya 3,95:1.
+    surfaceContainerHigh: gelap ? null : Warna.putih,
     onSurface: gelap ? null : Warna.abuTua,
     onSurfaceVariant: gelap ? null : Warna.abuRedup,
   );
@@ -139,6 +142,12 @@ ThemeData buatTema(Brightness kecerahan) {
     textTheme: Tipografi.teks,
     scaffoldBackgroundColor: skema.surface,
     chipTheme: _temaChip(skema, gelap: gelap),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: Warna.merahUtama,
+        foregroundColor: Warna.putih,
+      ),
+    ),
     inputDecorationTheme: const InputDecorationTheme(
       border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(Ruang.sudut))),
     ),
