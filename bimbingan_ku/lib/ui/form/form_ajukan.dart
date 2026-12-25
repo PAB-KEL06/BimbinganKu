@@ -75,10 +75,8 @@ class _FormAjukanState extends State<FormAjukan> {
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.pesan;
-        if (e.statusCode == 409) _idSlot = null;
-      });
+      setState(() => _error = e.pesan);
+      // Slot yang ternyata terisi hilang dari pilihan setelah dimuat ulang.
       if (e.statusCode == 409) await slotStore.muat();
       if (mounted) setState(() => _mengirim = false);
     } catch (_) {
@@ -207,7 +205,7 @@ class _FormAjukanState extends State<FormAjukan> {
                               ? AutovalidateMode.onUserInteraction
                               : null,
                           decoration: dekorasiAjukan(tema, petunjuk: 'Tulis topik bimbingan'),
-                          validator: (nilai) => nilai!.trim().isEmpty ? 'Topik wajib diisi' : null,
+                          validator: validasiTopik,
                         ),
                       ),
                       BidangAjukan(

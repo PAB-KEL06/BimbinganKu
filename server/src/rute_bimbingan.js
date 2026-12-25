@@ -5,6 +5,7 @@ import { gagal, sukses } from './respons.js';
 import {
   fieldPelaku,
   statusAsal,
+  sudahMulai,
   validasiBimbingan,
   validasiCentang,
   validasiPerubahan,
@@ -47,10 +48,6 @@ export function pasangRuteBimbingan(app, db, sekarang) {
     return centang ? centangButir(db, req, res, isi, id) : ubahStatus(db, req, res, isi, id, sekarang);
   });
 }
-
-// shortcut: jam slot dianggap WIB (UTC+7) tetap, ubah bila kampus lain zona waktu.
-const sudahMulai = (slot, sekarang) =>
-  new Date(`${slot.tanggal}T${slot.jamMulai.replace('.', ':')}:00+07:00`) <= sekarang();
 
 /** Tidak ada jeda antara cek slot dan penulisan, jadi satu slot tidak bisa terisi dua kali. */
 function ajukan(db, req, res, sekarang) {

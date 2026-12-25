@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/state/slot_store.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -28,7 +29,12 @@ class _PenyegarNotifikasiState extends State<PenyegarNotifikasi> {
     _siklus = AppLifecycleListener(onResume: _periksa);
   }
 
-  void _periksa() => context.read<BimbinganStore>().periksaNotifikasi();
+  void _periksa() {
+    final store = context.read<BimbinganStore>();
+    store.periksaNotifikasi();
+    // Pengajuan baru mengisi slot dosen, jadi kartunya ikut disegarkan.
+    if (store.akunDosen) context.read<SlotStore>().periksa();
+  }
 
   @override
   void dispose() {

@@ -131,6 +131,7 @@ class _DetailBimbinganState extends State<DetailBimbingan> {
                     IsiDetailBimbingan(
                       bimbingan: bimbingan,
                       dosen: dosen,
+                      lewat: store.pengajuanLewat(bimbingan),
                       membatalkan: _membatalkan,
                       onBatalkan: store.memuat || store.menyimpan || _membatalkan
                           ? null

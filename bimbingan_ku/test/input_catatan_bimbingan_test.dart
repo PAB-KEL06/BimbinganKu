@@ -57,6 +57,44 @@ BimbinganStore _storeApi(MockClient client) =>
     BimbinganStore(ApiBimbingan(Uri.parse('http://127.0.0.1:8080'), client: client));
 
 void main() {
+  testWidgets('SCRUM-33 isian yang belum disimpan tidak hilang tanpa konfirmasi', (tester) async {
+    await _buka(tester, await _storeContoh(), 104);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LayarInputCatatanBimbingan), findsNothing);
+
+    await tester.tap(find.text('buka layar 11'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ Tambah tindak lanjut'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('tindak-lanjut-0')), 'Revisi diagram');
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Buang perubahan?'), findsOneWidget);
+    await tester.tap(find.text('Tetap di sini'));
+    await tester.pumpAndSettle();
+    expect(find.text('Revisi diagram'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buang'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LayarInputCatatanBimbingan), findsNothing);
+  });
+
+  testWidgets('SCRUM-33 catatan lebih dari 2000 huruf ditolak dan isian tetap utuh', (
+    tester,
+  ) async {
+    final store = await _storeContoh();
+    await _buka(tester, store, 104);
+    await tester.enterText(find.byKey(const Key('isian-catatan')), 'a' * 2001);
+    await tester.tap(find.widgetWithText(FilledButton, 'Simpan Catatan & Selesaikan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Catatan bimbingan maksimal 2000 huruf.'), findsOneWidget);
+    expect(find.text('a' * 2001), findsOneWidget);
+  });
+
   testWidgets('SCRUM-33 menampilkan judul, mahasiswa, isian catatan, dan tombol simpan', (
     tester,
   ) async {
@@ -245,6 +283,8 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
       expect(find.byType(LayarInputCatatanBimbingan), findsNothing);
     },
   );
@@ -269,6 +309,8 @@ void main() {
     expect(find.text('Catatan gagal disimpan. Coba lagi.'), findsOneWidget);
     expect(find.text('Catatan A'), findsOneWidget);
     await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buang'));
     await tester.pumpAndSettle();
     expect(find.byType(LayarInputCatatanBimbingan), findsNothing);
   });

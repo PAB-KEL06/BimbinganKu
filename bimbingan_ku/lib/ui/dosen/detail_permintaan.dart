@@ -108,6 +108,7 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
   List<Widget> _isi(BimbinganStore store, Bimbingan b, ThemeData tema) {
     final jadwal = b.slot;
     final aktif = !_mengirim && !store.menyimpan;
+    final lewat = store.pengajuanLewat(b);
     final bentuk = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.sudut));
     final tinggi = const Size.fromHeight(Ruang.tinggiTombol);
     final (judulStatus, pesanStatus) = switch (b.status) {
@@ -181,7 +182,9 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
             Expanded(
               child: FilledButton(
                 style: FilledButton.styleFrom(minimumSize: tinggi, shape: bentuk),
-                onPressed: aktif ? () => _putuskan(store, StatusBimbingan.disetujui) : null,
+                onPressed: aktif && !lewat
+                    ? () => _putuskan(store, StatusBimbingan.disetujui)
+                    : null,
                 child: const Text('Setuju'),
               ),
             ),
@@ -189,7 +192,9 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
         ),
         const SizedBox(height: Ruang.m),
         Text(
-          'Keputusan dosen akan memperbarui status pengajuan mahasiswa.',
+          lewat
+              ? 'Jadwal sudah lewat. Pengajuan ini hanya bisa ditolak.'
+              : 'Keputusan dosen akan memperbarui status pengajuan mahasiswa.',
           style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant),
         ),
       ] else ...[
