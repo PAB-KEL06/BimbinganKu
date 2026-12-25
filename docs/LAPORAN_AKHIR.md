@@ -12,7 +12,7 @@ Pengembangan Aplikasi Bergerak · Kelompok 06 · S1 Sistem Informasi, Fakultas R
 | 102022300404 | Bahaa Azzikra Azhar Arma |
 | 102022300312 | Muhammad Rasyadan Agung Sedayu |
 
-Tautan repositori: **[isi tautan repositori tim]**
+Tautan repositori: <https://github.com/PAB-KEL06/BimbinganKu>
 
 ## 1. Pendahuluan
 
