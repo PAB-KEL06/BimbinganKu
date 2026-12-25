@@ -105,7 +105,7 @@ Pengujian di perangkat nyata dan tangkapan layar notifikasi: **[isi hasil uji di
 
 | Butir | Status |
 |---|---|
-| Semua layar MVP ada dan bisa dinavigasi | Terpenuhi (12 layar, 29 varian di Figma) |
+| Semua layar MVP ada dan bisa dinavigasi | Terpenuhi (18 layar: 12 di Figma dengan 29 varian, 6 tambahan di `docs/figma/`) |
 | Tema, warna, dan font konsisten | Terpenuhi (token di `app/tema.dart`) |
 | Daftar punya keadaan memuat, error, kosong | Terpenuhi pada layar daftar; dicakup tes widget |
 | Form punya validasi dengan pesan jelas | Terpenuhi (form ajukan dan form slot) |

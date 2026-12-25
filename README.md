@@ -35,9 +35,9 @@ Di luar lingkup: obrolan, unggah berkas langsung, sinkronisasi kalender, notifik
 
 ## Tampilan
 
-Desain dibuat di Figma (12 layar, 29 varian status). Gambar di bawah diekspor dari frame prototype
+Desain mencakup 18 layar. Layar 01 sampai 12 dibuat di Figma (29 varian status); gambarnya diekspor dari frame prototype
 dan tersimpan di [`docs/figma/`](docs/figma/).
-Layar 13 sampai 18 menyusul dan dibuat di luar Figma, lihat [Layar tambahan](#layar-tambahan).
+Layar 13 sampai 18 dibuat di luar Figma, lihat [Layar tambahan](#layar-tambahan).
 
 ### Mahasiswa
 
