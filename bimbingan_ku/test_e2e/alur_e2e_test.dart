@@ -229,7 +229,10 @@ void main() {
     expect(find.text('Alasan penolakan wajib diisi.'), findsOneWidget);
     expect((await _bimbinganById(tester, id))['status'], 'diajukan');
 
-    await tester.enterText(find.byType(TextField), 'Lengkapi dokumen dulu.');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Alasan penolakan (wajib saat Tolak)'),
+      'Lengkapi dokumen dulu.',
+    );
     await tester.tap(find.widgetWithText(OutlinedButton, 'Tolak'));
     await tunggu(tester, find.text('Pengajuan ditolak'));
 

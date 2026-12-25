@@ -5,6 +5,7 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/ui/dosen/cari_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/dosen/perkembangan_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,13 +31,23 @@ class LayarRiwayatBimbinganDosen extends StatefulWidget {
 
 class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen> {
   FilterRiwayatDosen _filter = FilterRiwayatDosen.semua;
+  final _cari = TextEditingController();
+
+  @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
 
   List<Bimbingan> _terapkanFilter(List<Bimbingan> sumber) {
-    final terurut = [...sumber]
-      ..sort((a, b) {
-        final urutan = b.slot.tanggal.compareTo(a.slot.tanggal);
-        return urutan != 0 ? urutan : b.slot.jamMulai.compareTo(a.slot.jamMulai);
-      });
+    final terurut =
+        [
+          for (final b in sumber)
+            if (cocokCariMahasiswa(b, _cari.text)) b,
+        ]..sort((a, b) {
+          final urutan = b.slot.tanggal.compareTo(a.slot.tanggal);
+          return urutan != 0 ? urutan : b.slot.jamMulai.compareTo(a.slot.jamMulai);
+        });
     if (_filter == FilterRiwayatDosen.semua) return terurut;
     final status = _filter == FilterRiwayatDosen.disetujui
         ? StatusBimbingan.disetujui
@@ -57,6 +68,7 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          KolomCariMahasiswa(pengendali: _cari, onUbah: () => setState(() {})),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Ruang.xl, vertical: Ruang.s),
             child: Wrap(
@@ -105,7 +117,9 @@ class _LayarRiwayatBimbinganDosenState extends State<LayarRiwayatBimbinganDosen>
                 ? IsiBisaDitarik(
                     child: TampilanKosong(
                       key: const Key('riwayat-dosen-kosong'),
-                      pesan: _filter == FilterRiwayatDosen.semua
+                      pesan: _cari.text.trim().isNotEmpty
+                          ? 'Tidak ada hasil untuk "${_cari.text.trim()}".'
+                          : _filter == FilterRiwayatDosen.semua
                           ? 'Belum ada riwayat bimbingan.'
                           : 'Tidak ada riwayat pada filter ${_filter.label}.',
                     ),

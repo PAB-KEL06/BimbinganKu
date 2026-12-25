@@ -4,6 +4,7 @@ import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
 import 'package:bimbingan_ku/ui/dosen/beranda_dosen.dart';
+import 'package:bimbingan_ku/ui/dosen/cari_mahasiswa.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -40,6 +41,7 @@ class LayarPermintaanBimbingan extends StatefulWidget {
 
 class _LayarPermintaanBimbinganState extends State<LayarPermintaanBimbingan> {
   FilterPermintaan _filter = FilterPermintaan.diajukan;
+  final _cari = TextEditingController();
 
   @override
   void initState() {
@@ -50,12 +52,18 @@ class _LayarPermintaanBimbinganState extends State<LayarPermintaanBimbingan> {
   }
 
   @override
+  void dispose() {
+    _cari.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final store = context.watch<BimbinganStore>();
     final terurut = [...store.permintaanDosen]..sort(permintaanTerbaru);
     final tampil = [
       for (final b in terurut)
-        if (_filter.cocok(b.status)) b,
+        if (_filter.cocok(b.status) && cocokCariMahasiswa(b, _cari.text)) b,
     ];
     final menunggu = terurut.where((b) => FilterPermintaan.diajukan.cocok(b.status)).length;
 
@@ -63,6 +71,7 @@ class _LayarPermintaanBimbinganState extends State<LayarPermintaanBimbingan> {
       appBar: AppBar(title: const Text('Permintaan Bimbingan')),
       body: Column(
         children: [
+          KolomCariMahasiswa(pengendali: _cari, onUbah: () => setState(() {})),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Ruang.xl, vertical: Ruang.m),
             child: Align(
@@ -142,7 +151,9 @@ class _LayarPermintaanBimbinganState extends State<LayarPermintaanBimbingan> {
             child: tampil.isEmpty
                 ? IsiBisaDitarik(
                     child: TampilanKosong(
-                      pesan: 'Tidak ada permintaan pada filter ${_filter.label}.',
+                      pesan: _cari.text.trim().isNotEmpty
+                          ? 'Tidak ada hasil untuk "${_cari.text.trim()}".'
+                          : 'Tidak ada permintaan pada filter ${_filter.label}.',
                     ),
                   )
                 : ListView.separated(

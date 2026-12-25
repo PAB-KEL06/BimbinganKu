@@ -59,6 +59,8 @@ void main() {
 
   testWidgets('Menampilkan judul, chip filter, dan chip status tiap riwayat', (tester) async {
     _ukuranLayar(tester);
+    // Kolom cari menambah tinggi; layar lebih tinggi agar kelima kartu terbangun.
+    tester.view.physicalSize = const Size(400, 1100);
     final store = BimbinganStore.contoh();
     await store.muatPermintaanDosen();
     await tester.pumpWidget(_bungkus(store));
