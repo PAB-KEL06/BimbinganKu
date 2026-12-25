@@ -34,6 +34,7 @@ Future<List<Object?>> _buka(
   WidgetTester tester, {
   required bool dosen,
   String tanggal = '2099-12-17',
+  ValueChanged<int>? onPilihTab,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(412, 915);
@@ -67,11 +68,18 @@ Future<List<Object?>> _buka(
   await tester.pumpWidget(
     ChangeNotifierProvider.value(
       value: store,
-      child: MaterialApp(
-        home: dosen ? const LayarDetailPermintaan(id: 1) : const DetailBimbingan(id: 1),
-      ),
+      child: MaterialApp(home: const Scaffold(body: Text('Layar awal'))),
     ),
   );
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .push(
+        MaterialPageRoute<void>(
+          builder: (_) => dosen
+              ? const LayarDetailPermintaan(id: 1)
+              : DetailBimbingan(id: 1, onPilihTab: onPilihTab),
+        ),
+      );
   await tester.pumpAndSettle();
   return dikirim;
 }
@@ -104,6 +112,58 @@ void main() {
       ]);
       expect(find.textContaining(keterangan), findsOneWidget);
       expect(tombol, findsNothing);
+    });
+
+    testWidgets('SCRUM-14 $peran: alasan pembatalan tidak hilang tanpa konfirmasi', (tester) async {
+      final tab = <int>[];
+      final keluar = <(List<int>, Future<void> Function())>[
+        ([], () => tester.binding.handlePopRoute()),
+        if (!dosen) ...[
+          ([], () => tester.tap(find.text('‹ Kembali'))),
+          ([0], () => tester.tap(find.text('Beranda'))),
+          ([2], () => tester.tap(find.text('Logbook'))),
+        ],
+      ];
+      for (final (tujuan, aksi) in keluar) {
+        tab.clear();
+        final dikirim = await _buka(tester, dosen: dosen, onPilihTab: tab.add);
+        final isian = find.byKey(const Key('isian-alasan-batal'));
+        await tester.scrollUntilVisible(isian, 200, scrollable: find.byType(Scrollable).first);
+        await tester.enterText(isian, 'Sakit');
+        await tester.pumpAndSettle();
+        await aksi();
+        await tester.pumpAndSettle();
+        expect(find.text('Buang perubahan?'), findsOneWidget);
+        await tester.tap(find.text('Tetap di sini'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sakit'), findsOneWidget);
+        expect(tab, isEmpty);
+
+        await aksi();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Buang'));
+        await tester.pumpAndSettle();
+        expect(find.text('Layar awal'), findsOneWidget);
+        expect(dikirim, isEmpty);
+        expect(tab, tujuan);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('SCRUM-14 $peran: pembaca layar membaca kolom alasan terpisah', (tester) async {
+      await _buka(tester, dosen: dosen);
+      final isian = find.byKey(const Key('isian-alasan-batal'));
+      await tester.scrollUntilVisible(isian, 200, scrollable: find.byType(Scrollable).first);
+      final label = tester.getSemantics(isian).label;
+      expect(label, contains('Alasan pembatalan'));
+      expect(label, isNot(contains('Bab 1')));
+    });
+
+    testWidgets('SCRUM-14 $peran tanpa alasan keluar tanpa konfirmasi', (tester) async {
+      await _buka(tester, dosen: dosen);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Layar awal'), findsOneWidget);
     });
 
     testWidgets('SCRUM-14 $peran tidak melihat pembatalan setelah jam mulai', (tester) async {

@@ -94,6 +94,37 @@ void main() {
       expect(find.text('Ubah Topik dan Tautan'), findsOneWidget);
     });
 
+    testWidgets('SCRUM-26 isian dialog ubah tidak hilang saat layar di luarnya tersentuh', (
+      tester,
+    ) async {
+      await buka(tester, await _store(), 105);
+      final tombol = find.text('Ubah Topik dan Tautan');
+      await tester.ensureVisible(tombol);
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Ubah Pengajuan'), findsNothing);
+
+      await tester.tap(tombol);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'Topik baru');
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Buang perubahan?'), findsOneWidget);
+      await tester.tap(find.text('Tetap di sini'));
+      await tester.pumpAndSettle();
+      expect(find.text('Topik baru'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buang'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ubah Pengajuan'), findsNothing);
+      expect(find.byType(DetailBimbingan), findsOneWidget);
+    });
+
     testWidgets('SCRUM-xxx mengubah topik lewat dialog dan topik kosong ditolak', (tester) async {
       final store = await _store();
       await buka(tester, store, 105);
