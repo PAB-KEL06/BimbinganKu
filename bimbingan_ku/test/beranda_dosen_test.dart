@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/ui/beranda/ringkasan_beranda.dart';
@@ -43,6 +44,53 @@ void main() {
     await tester.pumpAndSettle();
     expect(_angkaKartu('Slot tersedia', '01'), findsOneWidget);
   });
+
+  for (final gelap in [false, true]) {
+    testWidgets('SCRUM-31 Beranda dosen mengikuti desain 07, mode ${gelap ? 'gelap' : 'terang'}', (
+      tester,
+    ) async {
+      _ukuranPonsel(tester);
+      tester.platformDispatcher.platformBrightnessTestValue = gelap
+          ? Brightness.dark
+          : Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      final klien = _klienDosen(
+        (_) async => _respons([_permintaan(1, dibuat: '2099-12-14T09:00:00Z', topik: 'Revisi')]),
+      );
+      await tester.pumpWidget(BimbinganKuApp(client: klien, peranAwal: PeranPengguna.dosen));
+      await tester.pumpAndSettle();
+
+      final sapaan = find.textContaining('Halo, ');
+      expect(tester.widget<Text>(sapaan).data, endsWith('! 👋'));
+      final tema = Theme.of(tester.element(sapaan));
+      expect(tema.brightness, gelap ? Brightness.dark : Brightness.light);
+      expect(
+        find.byWidgetPredicate((w) => w is CustomPaint && w.painter is PitaBeranda),
+        findsOneWidget,
+      );
+
+      final angka = tester.widget<Material>(
+        find
+            .descendant(of: find.byType(KartuStatistikBeranda), matching: find.byType(Material))
+            .first,
+      );
+      expect((angka.shape! as RoundedRectangleBorder).side, BorderSide.none);
+
+      void periksaKartu(Finder isi) {
+        final kartu = tester.widget<Card>(find.ancestor(of: isi, matching: find.byType(Card)));
+        expect(kartu.color, permukaanAplikasi(tema));
+        expect((kartu.shape! as RoundedRectangleBorder).side.color, garisAplikasi(tema));
+      }
+
+      periksaKartu(find.text('Revisi • Mahasiswa 1'));
+      for (final chip in tester.widgetList<ChoiceChip>(find.byType(ChoiceChip))) {
+        expect(chip.shape, isNull, reason: 'sudut chip diambil dari tema');
+      }
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Slot Saya'));
+      await tester.pumpAndSettle();
+      periksaKartu(find.text('Ruang A'));
+    });
+  }
 
   testWidgets('Beranda menghitung permintaan menunggu dan menampilkan dua permintaan terbaru', (
     tester,

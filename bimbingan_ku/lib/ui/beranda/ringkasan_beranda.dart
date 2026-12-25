@@ -28,7 +28,7 @@ class RingkasanBeranda extends StatelessWidget {
           right: 0,
           width: 148,
           height: tampilkanKartu ? 154 : 58,
-          child: const CustomPaint(painter: _Pita(Warna.merahUtama)),
+          child: const CustomPaint(painter: PitaBeranda(Warna.merahUtama)),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,14 +86,12 @@ class KartuStatistikBeranda extends StatelessWidget {
     required this.label,
     required this.jumlah,
     this.labelSemantik,
-    this.bergaris = false,
     this.onTap,
   });
 
   final String label;
   final int? jumlah;
   final String? labelSemantik;
-  final bool bergaris;
   final VoidCallback? onTap;
 
   @override
@@ -109,10 +107,7 @@ class KartuStatistikBeranda extends StatelessWidget {
       child: Material(
         color: panelBeranda(tema),
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Ruang.sudut),
-          side: bergaris ? BorderSide(color: warna.outlineVariant) : BorderSide.none,
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.sudut)),
         child: InkWell(
           onTap: onTap,
           child: Container(
@@ -153,8 +148,9 @@ class KartuStatistikBeranda extends StatelessWidget {
 /// Kompatibel untuk pemanggil lama; warna diambil dari tema terpusat.
 Color panelBeranda(ThemeData tema) => panelAplikasi(tema);
 
-class _Pita extends CustomPainter {
-  const _Pita(this.warna);
+/// Pita merah di kanan atas Beranda mahasiswa dan dosen (desain 01 dan 07).
+class PitaBeranda extends CustomPainter {
+  const PitaBeranda(this.warna);
 
   final Color warna;
 
@@ -186,5 +182,5 @@ class _Pita extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Pita oldDelegate) => warna != oldDelegate.warna;
+  bool shouldRepaint(PitaBeranda oldDelegate) => warna != oldDelegate.warna;
 }

@@ -150,10 +150,10 @@ class KartuSlotDosen extends StatelessWidget {
     final status = statusSlotDosen(slot, sekarang);
     return Card.outlined(
       margin: EdgeInsets.zero,
-      color: panelBeranda(tema),
+      color: permukaanAplikasi(tema),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: tema.colorScheme.outlineVariant),
+        side: BorderSide(color: garisAplikasi(tema)),
       ),
       child: ListTile(
         title: Text(

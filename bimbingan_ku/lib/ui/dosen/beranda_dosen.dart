@@ -1,4 +1,5 @@
 import 'package:bimbingan_ku/app/format_jadwal.dart';
+import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/bimbingan.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
@@ -115,45 +116,71 @@ class _BerandaDosenState extends State<BerandaDosen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
                 children: [
-                  Text(
-                    'Halo, ${bimbingan.dosen}!',
-                    style: tema.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Kelola permintaan dan jadwal bimbingan.',
-                    style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 10),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 10,
-                      children: [
-                        Expanded(
-                          child: KartuStatistikBeranda(
-                            label: 'Permintaan',
-                            labelSemantik: 'Permintaan menunggu',
-                            bergaris: true,
-                            jumlah:
-                                permintaan.isEmpty &&
-                                    (bimbingan.memuatPermintaanDosen ||
-                                        bimbingan.errorPermintaanDosen != null)
-                                ? null
-                                : menunggu,
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Positioned(
+                        top: 0,
+                        right: 0,
+                        width: 148,
+                        height: 154,
+                        child: CustomPaint(painter: PitaBeranda(Warna.merahUtama)),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: 0.78,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Halo, ${bimbingan.dosen}! 👋',
+                                  style: tema.textTheme.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  'Kelola permintaan dan jadwal bimbingan.',
+                                  style: TextStyle(color: tema.colorScheme.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: KartuStatistikBeranda(
-                            label: 'Slot tersedia',
-                            bergaris: true,
-                            jumlah: slotSaya.isEmpty && (slot.memuat || slot.error != null)
-                                ? null
-                                : slotTersedia,
+                          const SizedBox(height: 10),
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 10,
+                              children: [
+                                Expanded(
+                                  child: KartuStatistikBeranda(
+                                    label: 'Permintaan',
+                                    labelSemantik: 'Permintaan menunggu',
+                                    jumlah:
+                                        permintaan.isEmpty &&
+                                            (bimbingan.memuatPermintaanDosen ||
+                                                bimbingan.errorPermintaanDosen != null)
+                                        ? null
+                                        : menunggu,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: KartuStatistikBeranda(
+                                    label: 'Slot tersedia',
+                                    jumlah: slotSaya.isEmpty && (slot.memuat || slot.error != null)
+                                        ? null
+                                        : slotTersedia,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -161,14 +188,12 @@ class _BerandaDosenState extends State<BerandaDosen> {
                     children: [
                       ChoiceChip(
                         label: const Text('Permintaan'),
-                        shape: const StadiumBorder(),
                         showCheckmark: false,
                         selected: !_tampilkanSlot,
                         onSelected: (_) => setState(() => _tampilkanSlot = false),
                       ),
                       ChoiceChip(
                         label: const Text('Slot Saya'),
-                        shape: const StadiumBorder(),
                         showCheckmark: false,
                         selected: _tampilkanSlot,
                         onSelected: (_) => setState(() => _tampilkanSlot = true),
@@ -263,10 +288,10 @@ class _KartuPermintaan extends StatelessWidget {
     return Card.outlined(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      color: panelBeranda(tema),
+      color: permukaanAplikasi(tema),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: tema.colorScheme.outlineVariant),
+        side: BorderSide(color: garisAplikasi(tema)),
       ),
       child: InkWell(
         onTap: onTap,
