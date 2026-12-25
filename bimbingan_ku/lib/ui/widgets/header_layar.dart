@@ -36,13 +36,10 @@ class HeaderLayar extends StatelessWidget implements PreferredSizeWidget {
                 height: 38,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: warna.primary,
+                  color: Warna.merahUtama,
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Text(
-                  'BK',
-                  style: tema.textTheme.labelMedium?.copyWith(color: warna.onPrimary),
-                ),
+                child: Text('BK', style: tema.textTheme.labelMedium?.copyWith(color: Warna.putih)),
               ),
               const SizedBox(width: 9),
               Flexible(

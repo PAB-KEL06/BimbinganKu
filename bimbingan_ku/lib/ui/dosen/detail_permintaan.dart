@@ -72,7 +72,8 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
     return PopScope(
       canPop: !_mengirim && !adaIsian,
       onPopInvokedWithResult: (didPop, _) async {
-        if (didPop || _mengirim) return;
+        // Alasan pembatalan dijaga oleh FormBatalBimbingan sendiri.
+        if (didPop || _mengirim || !adaIsian) return;
         if (await konfirmasiBuang(context) && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(

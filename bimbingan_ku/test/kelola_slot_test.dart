@@ -55,6 +55,7 @@ class _Server {
     List<Map<String, Object>> tambahan = const [],
     this.bimbingan = const [],
     this.tundaBimbingan,
+    this.tundaSimpan,
   }) {
     slot.addAll(tambahan);
   }
@@ -62,6 +63,7 @@ class _Server {
   final String? tolakSimpan;
   final List<Map<String, Object?>> bimbingan;
   final Future<void>? tundaBimbingan;
+  final Future<void>? tundaSimpan;
   int muatBimbingan = 0;
   final slot = <Map<String, Object>>[
     _slot(1, 'Ruang A'),
@@ -69,10 +71,14 @@ class _Server {
   ];
   final permintaan = <http.Request>[];
 
+  bool putus = false;
+
   MockClient get klien => MockClient((request) async {
+    if (putus) throw http.ClientException('putus');
     if (request.url.path == '/api/slot' && request.method == 'GET') return _ok(slot);
     if (request.url.path.startsWith('/api/slot')) {
       permintaan.add(request);
+      await tundaSimpan;
       if (tolakSimpan != null && request.method != 'DELETE') {
         return http.Response(jsonEncode({'error': tolakSimpan}), 409);
       }
@@ -107,6 +113,17 @@ Future<void> _bukaKelolaSlot(WidgetTester tester, _Server server) async {
   await tester.tap(find.text('Slot Saya').last);
   await tester.pumpAndSettle();
 }
+
+Future<void> _pindahTab(WidgetTester tester, String nama) async {
+  await tester.tap(find.text(nama).last);
+  await tester.pumpAndSettle();
+}
+
+bool _tanggalKosong(WidgetTester tester) => tester
+    .widget<InputDecorator>(
+      find.descendant(of: find.byKey(const Key('tanggal')), matching: find.byType(InputDecorator)),
+    )
+    .isEmpty;
 
 Future<void> _isiForm(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('tanggal')));
@@ -184,6 +201,104 @@ void main() {
     expect(isi['jamSelesai'], '10.00');
     expect(isi['lokasi'], 'Ruang Baru');
     expect(find.text('Ruang Baru'), findsOneWidget);
+  });
+
+  testWidgets('SCRUM-30 isian slot tetap ada setelah pindah tab', (tester) async {
+    await _bukaKelolaSlot(tester, _Server());
+    await tester.tap(find.byKey(const Key('tanggal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OKE'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('jamMulai')), '08.00');
+    await tester.enterText(find.byKey(const Key('lokasi')), 'Ruang draf');
+    await _pindahTab(tester, 'Riwayat');
+    // Papan ketik tidak boleh tetap terbuka untuk kolom yang tersembunyi.
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('Ruang draf'), findsNothing);
+    await _pindahTab(tester, 'Slot Saya');
+    expect(find.text('08.00'), findsOneWidget);
+    expect(find.text('Ruang draf'), findsOneWidget);
+    expect(_tanggalKosong(tester), isFalse);
+
+    // Mode ubah juga dipertahankan supaya simpan tidak membuat slot baru.
+    await tester.tap(find.text('Ubah').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('lokasi')), 'Ruang ubah');
+    await _pindahTab(tester, 'Beranda');
+    await _pindahTab(tester, 'Slot Saya');
+    expect(find.text('Ruang ubah'), findsOneWidget);
+    expect(find.text('Batal ubah'), findsOneWidget);
+    await tester.tap(find.text('Batal ubah'));
+    await tester.pumpAndSettle();
+    await _pindahTab(tester, 'Beranda');
+    await _pindahTab(tester, 'Slot Saya');
+    expect(find.text('Ruang ubah'), findsNothing);
+    expect(_tanggalKosong(tester), isTrue);
+  });
+
+  testWidgets('SCRUM-30 daftar slot dimuat ulang setiap kembali ke tab Slot Saya', (tester) async {
+    final server = _Server();
+    await _bukaKelolaSlot(tester, server);
+    await _pindahTab(tester, 'Riwayat');
+    server.slot.add(_slot(5, 'Ruang susulan', jam: '16.00', selesai: '17.00'));
+    await _pindahTab(tester, 'Slot Saya');
+    expect(find.text('Ruang susulan'), findsOneWidget);
+  });
+
+  for (final (cara, muatUlang) in [
+    (
+      'kembali ke tab',
+      (WidgetTester tester) async {
+        await _pindahTab(tester, 'Riwayat');
+        await _pindahTab(tester, 'Slot Saya');
+      },
+    ),
+    (
+      'tarik-segarkan',
+      (WidgetTester tester) async {
+        await tester.fling(find.text('Slot saya'), const Offset(0, 500), 1000);
+        await tester.pumpAndSettle();
+      },
+    ),
+  ]) {
+    testWidgets('SCRUM-30 galat muat daftar tampil saat $cara setelah simpan gagal luring', (
+      tester,
+    ) async {
+      final server = _Server();
+      await _bukaKelolaSlot(tester, server);
+      await tester.tap(find.text('Ubah').first);
+      await tester.pumpAndSettle();
+      server.putus = true;
+      await tester.tap(find.text('Simpan Slot'));
+      await tester.pumpAndSettle();
+      expect(find.text('Coba lagi'), findsNothing);
+      await muatUlang(tester);
+      expect(find.text('Coba lagi'), findsOneWidget);
+      expect(find.text('Batal ubah'), findsOneWidget);
+    });
+  }
+
+  testWidgets('SCRUM-30 isian kosong setelah tersimpan walau dosen pindah tab saat menyimpan', (
+    tester,
+  ) async {
+    final tunda = Completer<void>();
+    final server = _Server(tundaSimpan: tunda.future);
+    await _bukaKelolaSlot(tester, server);
+    await tester.tap(find.text('Ubah').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('lokasi')), 'Ruang baru');
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pump();
+    await tester.tap(find.text('Riwayat').last);
+    await tester.pump();
+    tunda.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Slot Saya').last);
+    await tester.pumpAndSettle();
+    expect(server.permintaan, hasLength(1));
+    expect(find.text('Ruang baru'), findsOneWidget);
+    expect(find.text('Batal ubah'), findsNothing);
+    expect(_tanggalKosong(tester), isTrue);
   });
 
   testWidgets('SCRUM-30 08a: bentrok 409 tampil di form dan slot tidak tersimpan', (tester) async {

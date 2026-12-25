@@ -12,7 +12,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class KelolaSlotBimbingan extends StatefulWidget {
-  const KelolaSlotBimbingan({super.key});
+  const KelolaSlotBimbingan({super.key, this.aktif = true});
+
+  /// False saat layar tersimpan di belakang tab lain; daftar dimuat ulang ketika kembali aktif.
+  final bool aktif;
 
   @override
   State<KelolaSlotBimbingan> createState() => _KelolaSlotBimbinganState();
@@ -35,10 +38,26 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
   @override
   void initState() {
     super.initState();
-    // Pengajuan, penolakan, dan pembatalan mengubah status slot di server.
+    _muatUlang();
+  }
+
+  @override
+  void didUpdateWidget(KelolaSlotBimbingan lama) {
+    super.didUpdateWidget(lama);
+    if (widget.aktif && !lama.aktif) _muatUlang();
+  }
+
+  // Pengajuan, penolakan, dan pembatalan mengubah status slot di server.
+  void _muatUlang() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.read<SlotStore>().muat();
+      if (mounted) _muatDaftar();
     });
+  }
+
+  Future<void> _muatDaftar() {
+    // Galat muat yang teksnya sama dengan galat simpan sebelumnya harus tetap tampil di daftar.
+    _galatStore = null;
+    return context.read<SlotStore>().muat();
   }
 
   @override
@@ -215,7 +234,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 600),
             child: RefreshIndicator(
-              onRefresh: () => Future.wait([store.muat(), bimbingan.muatPermintaanDosen()]),
+              onRefresh: () => Future.wait([_muatDaftar(), bimbingan.muatPermintaanDosen()]),
               child: ListView(
                 controller: _gulir,
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -223,7 +242,7 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
                 children: [
                   Text(
                     'Tentukan waktu yang dapat dipilih mahasiswa.',
-                    style: tema.textTheme.bodyMedium?.copyWith(color: Warna.abuTua),
+                    style: tema.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: Ruang.l),
                   FormSlot(

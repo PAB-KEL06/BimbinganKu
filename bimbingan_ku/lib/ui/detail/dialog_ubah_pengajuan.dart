@@ -30,6 +30,10 @@ class _DialogUbahPengajuanState extends State<DialogUbahPengajuan> {
     super.dispose();
   }
 
+  bool get _adaIsian =>
+      _topik.text.trim() != widget.bimbingan.topik.trim() ||
+      _tautan.text.trim() != (widget.bimbingan.tautanDokumen ?? '').trim();
+
   Future<void> _simpan() async {
     if (_menyimpan) return;
     if (!_kunci.currentState!.validate()) return setState(() => _error = null);
@@ -53,58 +57,67 @@ class _DialogUbahPengajuanState extends State<DialogUbahPengajuan> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-    return AlertDialog(
-      // Mode gelap memakai latar bawaan agar dialog tidak menyatu dengan layar.
-      backgroundColor: tema.brightness == Brightness.light ? latarAplikasi(tema) : null,
-      insetPadding: const EdgeInsets.all(Ruang.xxl),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.xxl)),
-      titleTextStyle: tema.textTheme.titleLarge,
-      title: const Text('Ubah Pengajuan'),
-      content: SingleChildScrollView(
-        child: Form(
-          key: _kunci,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              BidangAjukan(
-                label: 'Topik Bimbingan *',
-                input: TextFormField(
-                  controller: _topik,
-                  readOnly: _menyimpan,
-                  textInputAction: TextInputAction.next,
-                  validator: validasiTopik,
+    return PopScope(
+      canPop: !_menyimpan && !_adaIsian,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _menyimpan) return;
+        if (await konfirmasiBuang(context) && context.mounted) Navigator.of(context).pop(false);
+      },
+      child: AlertDialog(
+        // Mode gelap memakai latar bawaan agar dialog tidak menyatu dengan layar.
+        backgroundColor: tema.brightness == Brightness.light ? latarAplikasi(tema) : null,
+        insetPadding: const EdgeInsets.all(Ruang.xxl),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.xxl)),
+        titleTextStyle: tema.textTheme.titleLarge,
+        title: const Text('Ubah Pengajuan'),
+        content: SingleChildScrollView(
+          child: Form(
+            key: _kunci,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                BidangAjukan(
+                  label: 'Topik Bimbingan *',
+                  input: TextFormField(
+                    controller: _topik,
+                    readOnly: _menyimpan,
+                    textInputAction: TextInputAction.next,
+                    validator: validasiTopik,
+                    onChanged: (_) => setState(() {}),
+                  ),
                 ),
-              ),
-              BidangAjukan(
-                label: 'Tautan Dokumen (opsional)',
-                input: TextFormField(
-                  controller: _tautan,
-                  readOnly: _menyimpan,
-                  keyboardType: TextInputType.url,
-                  validator: validasiTautan,
+                BidangAjukan(
+                  label: 'Tautan Dokumen (opsional)',
+                  input: TextFormField(
+                    controller: _tautan,
+                    readOnly: _menyimpan,
+                    keyboardType: TextInputType.url,
+                    validator: validasiTautan,
+                    onChanged: (_) => setState(() {}),
+                  ),
                 ),
-              ),
-              if (_error case final pesan?) PesanGalat(pesan),
-            ],
+                if (_error case final pesan?) PesanGalat(pesan),
+              ],
+            ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _menyimpan ? null : () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.sudut)),
+            ),
+            onPressed: _menyimpan ? null : _simpan,
+            child: const Text('Simpan'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _menyimpan ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Batal'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Ruang.sudut)),
-          ),
-          onPressed: _menyimpan ? null : _simpan,
-          child: const Text('Simpan'),
-        ),
-      ],
     );
   }
 }

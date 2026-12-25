@@ -28,7 +28,7 @@ class RingkasanBeranda extends StatelessWidget {
           right: 0,
           width: 148,
           height: tampilkanKartu ? 154 : 58,
-          child: CustomPaint(painter: _Pita(tema.colorScheme.primary)),
+          child: const CustomPaint(painter: _Pita(Warna.merahUtama)),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

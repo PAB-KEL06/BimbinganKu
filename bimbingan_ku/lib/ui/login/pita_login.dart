@@ -6,10 +6,8 @@ class PitaLogin extends StatelessWidget {
   const PitaLogin({super.key});
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: const Size(218, 200),
-    painter: _Pita(Theme.of(context).colorScheme.primary),
-  );
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(218, 200), painter: const _Pita(Warna.merahUtama));
 }
 
 class _Pita extends CustomPainter {
