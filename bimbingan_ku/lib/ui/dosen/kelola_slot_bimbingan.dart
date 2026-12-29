@@ -108,10 +108,13 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
 
   String _hariIni() => DateTime.now().toIso8601String().substring(0, 10);
 
+  /// Papan ketik angka lazim memakai titik dua; server hanya menerima HH.mm.
+  String _jam(TextEditingController isian) => isian.text.trim().replaceFirst(':', '.');
+
   // Cermin validasiSlot di server; server tetap menjadi penentu akhir.
   Map<String, String> _periksa() {
-    final mulai = _jamMulai.text.trim();
-    final selesai = _jamSelesai.text.trim();
+    final mulai = _jam(_jamMulai);
+    final selesai = _jam(_jamSelesai);
     final salah = <String, String>{};
     if (_tanggal == null) {
       salah['tanggal'] = 'Pilih tanggal.';
@@ -152,16 +155,16 @@ class _KelolaSlotBimbinganState extends State<KelolaSlotBimbingan> {
         ? await store.buka(
             dosen: dosen,
             tanggal: _tanggal!,
-            jamMulai: _jamMulai.text.trim(),
-            jamSelesai: _jamSelesai.text.trim(),
+            jamMulai: _jam(_jamMulai),
+            jamSelesai: _jam(_jamSelesai),
             lokasi: _lokasi.text.trim(),
           )
         : await store.ubah(
             id: id,
             dosen: dosen,
             tanggal: _tanggal!,
-            jamMulai: _jamMulai.text.trim(),
-            jamSelesai: _jamSelesai.text.trim(),
+            jamMulai: _jam(_jamMulai),
+            jamSelesai: _jam(_jamSelesai),
             lokasi: _lokasi.text.trim(),
           );
     if (!mounted) return;

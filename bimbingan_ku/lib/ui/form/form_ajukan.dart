@@ -89,8 +89,8 @@ class _FormAjukanState extends State<FormAjukan> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e.pesan);
-      // Slot yang ternyata terisi hilang dari pilihan setelah dimuat ulang.
-      if (e.statusCode == 409) await slotStore.muat();
+      // Slot yang ternyata terisi (409) atau dihapus (404) hilang dari pilihan setelah dimuat ulang.
+      if (e.statusCode == 409 || e.statusCode == 404) await slotStore.muat();
       if (mounted) setState(() => _mengirim = false);
     } catch (_) {
       // Respons tak terduga (bukan ApiException) tidak boleh mengunci layar dalam keadaan mengirim.

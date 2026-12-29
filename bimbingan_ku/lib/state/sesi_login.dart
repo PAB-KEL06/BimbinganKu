@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
@@ -20,6 +21,12 @@ class SesiLogin extends ChangeNotifier {
   String _username = '';
   String _nama = '';
   PeranPengguna _peran = PeranPengguna.mahasiswa;
+  static const _pesanHabis = 'Sesi berakhir. Masuk lagi untuk melanjutkan.';
+  String? _pesanKeluar;
+
+  /// Isian catatan yang terputus karena sesi habis, per akun dan id bimbingan.
+  // shortcut: hanya di memori, simpan ke perangkat bila harus bertahan saat aplikasi ditutup.
+  final _draf = <(String, int), List<String>>{};
 
   String? get token => _token;
   bool get sudahMasuk => _token != null;
@@ -27,12 +34,24 @@ class SesiLogin extends ChangeNotifier {
   String get nama => _nama;
   PeranPengguna get peran => _peran;
 
+  /// Alasan kembali ke layar login; null bila pengguna keluar sendiri.
+  String? get pesanKeluar => _pesanKeluar;
+
+  void simpanDraf(int idBimbingan, List<String> isi) => _draf[(_username, idBimbingan)] = isi;
+
+  /// Mengambil sekaligus menghapus draf milik akun yang sedang masuk.
+  List<String>? ambilDraf(int idBimbingan) => _draf.remove((_username, idBimbingan));
+
   /// Memulihkan sesi tersimpan; sesi yang sudah kedaluwarsa diabaikan.
   Future<void> muat() async {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
     final token = prefs.getString('sesi.token');
     final habis = DateTime.tryParse(prefs.getString('sesi.kedaluwarsa') ?? '');
-    if (token == null || habis == null || !habis.isAfter(DateTime.now())) return;
+    if (token == null) return;
+    if (habis == null || !habis.isAfter(DateTime.now())) {
+      _pesanKeluar = _pesanHabis;
+      return;
+    }
     _token = token;
     _username = prefs.getString('sesi.username') ?? '';
     _nama = prefs.getString('sesi.nama') ?? '';
@@ -70,6 +89,9 @@ class SesiLogin extends ChangeNotifier {
       throw const ApiException('Server terlalu lama merespons. Coba lagi.');
     } on http.ClientException {
       throw const ApiException('Tidak dapat terhubung ke server. Coba lagi.');
+    } on IOException {
+      // Galat TLS (HandshakeException) tidak dibungkus ClientException oleh package:http.
+      throw const ApiException('Tidak dapat terhubung ke server. Coba lagi.');
     }
 
     final pengguna = data['pengguna'] as Map<String, dynamic>;
@@ -78,11 +100,18 @@ class SesiLogin extends ChangeNotifier {
     await prefs.setString('sesi.username', pengguna['username'] as String);
     await prefs.setString('sesi.nama', pengguna['nama'] as String);
     await prefs.setString('sesi.peran', pengguna['peran'] as String);
+    _pesanKeluar = null;
     _token = data['token'] as String;
     _username = pengguna['username'] as String;
     _nama = pengguna['nama'] as String;
     _peran = pengguna['peran'] == 'dosen' ? PeranPengguna.dosen : PeranPengguna.mahasiswa;
     notifyListeners();
+  }
+
+  /// Server menolak token: keluar dengan penjelasan di layar login.
+  Future<void> keluarKarenaHabis() {
+    _pesanKeluar = _pesanHabis;
+    return keluar();
   }
 
   Future<void> keluar() async {

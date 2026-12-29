@@ -90,7 +90,7 @@ erDiagram
   pengguna ||--o{ sesi : memiliki
   slot ||--o{ bimbingan : "dipesan oleh"
   pengguna { text username "NIM atau NIP" text peran "mahasiswa|dosen" }
-  slot { text dosen text tanggal int terisi int dihapus }
+  slot { text dosen text nip "dosen pemilik" text tanggal int terisi int dihapus }
   bimbingan { text nim text status text tindakLanjut "JSON" }
 ```
 

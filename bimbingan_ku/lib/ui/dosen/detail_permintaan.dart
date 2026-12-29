@@ -119,7 +119,10 @@ class _LayarDetailPermintaanState extends State<LayarDetailPermintaan> {
     final tinggi = const Size.fromHeight(Ruang.tinggiTombol);
     final (judulStatus, pesanStatus) = switch (b.status) {
       StatusBimbingan.diajukan => (null, null),
-      StatusBimbingan.disetujui => ('Bimbingan disetujui', 'Mahasiswa sudah diberi tahu.'),
+      StatusBimbingan.disetujui => (
+        'Bimbingan disetujui',
+        'Mahasiswa melihat status ini di aplikasinya.',
+      ),
       StatusBimbingan.ditolak => ('Pengajuan ditolak', 'Alasan: ${b.alasanTolak ?? '-'}'),
       StatusBimbingan.selesai => ('Bimbingan selesai', b.catatan ?? 'Catatan belum diisi.'),
       StatusBimbingan.dibatalkan => (

@@ -25,6 +25,12 @@ class _HalamanLoginState extends State<HalamanLogin> {
   String? _galat;
 
   @override
+  void initState() {
+    super.initState();
+    _galat = context.read<SesiLogin>().pesanKeluar;
+  }
+
+  @override
   void dispose() {
     _username.dispose();
     _password.dispose();

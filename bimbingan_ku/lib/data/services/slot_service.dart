@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:bimbingan_ku/data/models/slot.dart';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
@@ -112,6 +113,9 @@ class SlotService {
     } on TimeoutException {
       throw const ApiException('Server terlalu lama merespons. Coba lagi.');
     } on http.ClientException {
+      throw const ApiException('Tidak dapat terhubung ke server. Coba lagi.');
+    } on IOException {
+      // Galat TLS (HandshakeException) tidak dibungkus ClientException oleh package:http.
       throw const ApiException('Tidak dapat terhubung ke server. Coba lagi.');
     }
   }

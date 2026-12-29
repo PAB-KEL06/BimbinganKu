@@ -28,7 +28,7 @@ npm test
 - `data/seed.json`: data awal. Berkas `bimbingan.db` dibuat saat server berjalan dari folder `server/` dan tidak dilacak Git; hapus untuk mengulang dari seed
 - `test/`: tes `node:test` (`npm test`) untuk validasi, aturan 409, perpindahan status, dan login. Tiap tes menyalakan server di port bebas dengan database memori
 
-Berkas `bimbingan.db` yang dibuat server Dart lama tetap bisa dipakai: skema, format hash password, dan format token tidak berubah.
+Berkas `bimbingan.db` yang dibuat server Dart lama tetap bisa dipakai: kolom baru ditambahkan otomatis, format hash password dan format token tidak berubah.
 
 ## Hosting
 
@@ -51,8 +51,11 @@ Contoh bentuk `BIMBINGAN_AKUN` (ganti semua nilainya, password minimal 8 karakte
 
 Daftar ini dibaca setiap server menyala dan menjadi satu-satunya sumber akun:
 
-- Akun yang dihapus dari daftar tidak bisa masuk lagi. Slot dan riwayat bimbingannya tetap ada.
-- Mengganti `password` mencabut sesi lama akun itu.
+- Akun yang dihapus dari daftar tidak bisa masuk lagi. Riwayat bimbingannya tetap ada, tetapi slotnya tidak lagi ditawarkan.
+- Slot dan catatan bimbingan mengikuti NIP dosen (`username`), bukan namanya: dosen lain yang bernama sama tidak mendapat aksesnya, dan mengganti NIP berarti membuat akun baru tanpa slot lama. Mendaftarkan lagi NIP yang sama mengembalikan aksesnya.
+- Database lama yang belum mencatat NIP dilengkapi otomatis sekali. Slot dari dosen yang akunnya sudah dihapus sebelum itu tidak punya pemilik, dan jumlahnya ditulis di log. Untuk memulihkannya, jalankan `UPDATE slot SET nip = 'NIP' WHERE nip IS NULL AND dosen = 'Nama dosen'` di database.
+- Mahasiswa yang masih punya pengajuan ke dosen yang dihapus perlu membatalkannya sebelum mengajukan ke dosen lain.
+- Mengganti `password`, `peran`, atau `nama` dosen mencabut sesi lama akun itu.
 - Jangan menyimpan isi variabel ini di Git, tiket, atau obrolan.
 
 ### Langkah di Railway
@@ -67,6 +70,8 @@ Daftar ini dibaca setiap server menyala dan menjadi satu-satunya sumber akun:
 ```bash
 flutter build apk --release --dart-define=BIMBINGAN_API_URL=https://NAMA.up.railway.app
 ```
+
+APK rilis selalu memakai HTTPS. Untuk demo dengan server HTTP di jaringan lokal, buat APK dengan `--debug`.
 
 Login yang gagal 30 kali dalam 15 menit dari satu alamat IP dijawab 429, di samping batas 5 kali per username.
 
