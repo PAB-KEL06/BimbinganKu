@@ -2,6 +2,7 @@ import 'package:bimbingan_ku/app/tema.dart';
 import 'package:bimbingan_ku/data/models/status_bimbingan.dart';
 import 'package:bimbingan_ku/state/aturan_bimbingan.dart';
 import 'package:bimbingan_ku/state/bimbingan_store.dart';
+import 'package:bimbingan_ku/state/sesi_login.dart';
 import 'package:bimbingan_ku/ui/widgets/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -19,11 +20,26 @@ class LayarInputCatatanBimbingan extends StatefulWidget {
 class _LayarInputCatatanBimbinganState extends State<LayarInputCatatanBimbingan> {
   final _catatan = TextEditingController();
   final _butir = <TextEditingController>[];
+  late final SesiLogin? _sesi;
   bool _mengirim = false;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _sesi = context.read<SesiLogin?>();
+    final draf = _sesi?.ambilDraf(widget.id);
+    if (draf == null) return;
+    _catatan.text = draf.first;
+    _butir.addAll(draf.skip(1).map((teks) => TextEditingController(text: teks)));
+  }
+
+  @override
   void dispose() {
+    // Ditutup karena sesi habis, bukan oleh pengguna: isian dikembalikan setelah masuk lagi.
+    if (_sesi?.sudahMasuk == false && _adaIsian) {
+      _sesi!.simpanDraf(widget.id, [_catatan.text, for (final c in _butir) c.text]);
+    }
     _catatan.dispose();
     for (final c in _butir) {
       c.dispose();

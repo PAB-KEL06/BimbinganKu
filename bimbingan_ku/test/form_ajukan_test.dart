@@ -40,6 +40,34 @@ void main() {
     expect(find.text(pesan), findsNothing);
   });
 
+  testWidgets('SCRUM-26 slot yang dihapus dosen (404) hilang dari pilihan', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    var dihapus = false;
+    final client = MockClient((request) async {
+      if (request.method == 'POST') {
+        dihapus = true;
+        return http.Response(jsonEncode({'error': 'Slot tidak ditemukan'}), 404);
+      }
+      return _respons(
+        request.url.path == '/api/slot' && !dihapus ? [_slot(2, 'Ruang tersedia')] : [],
+      );
+    });
+    await tester.pumpWidget(BimbinganKuApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajukan Bimbingan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ruang tersedia'));
+    await tester.enterText(find.byType(TextFormField).first, 'Revisi Bab 3');
+    await tester.ensureVisible(find.text('Kirim Pengajuan'));
+    await tester.tap(find.text('Kirim Pengajuan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Slot tidak ditemukan'), findsOneWidget);
+    expect(find.text('Ruang tersedia'), findsNothing);
+    expect(find.text('Revisi Bab 3'), findsOneWidget);
+  });
+
   testWidgets('SCRUM-26 isian form tidak hilang tanpa konfirmasi', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);

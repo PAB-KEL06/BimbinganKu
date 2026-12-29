@@ -52,7 +52,7 @@ Contoh bentuk `BIMBINGAN_AKUN` (ganti semua nilainya, password minimal 8 karakte
 Daftar ini dibaca setiap server menyala dan menjadi satu-satunya sumber akun:
 
 - Akun yang dihapus dari daftar tidak bisa masuk lagi. Slot dan riwayat bimbingannya tetap ada.
-- Mengganti `password` mencabut sesi lama akun itu.
+- Mengganti `password`, `peran`, atau `nama` dosen mencabut sesi lama akun itu.
 - Jangan menyimpan isi variabel ini di Git, tiket, atau obrolan.
 
 ### Langkah di Railway

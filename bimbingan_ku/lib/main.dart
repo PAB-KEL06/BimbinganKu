@@ -98,7 +98,7 @@ class BimbinganKuApp extends StatelessWidget {
                   nim: sesi.username,
                   peran: sesi.peran,
                   token: () => sesi.token,
-                  tidakSah: sesi.keluar,
+                  tidakSah: sesi.keluarKarenaHabis,
                 ),
               )
             : ChangeNotifierProvider.value(

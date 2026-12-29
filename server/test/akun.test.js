@@ -54,3 +54,39 @@ test('SCRUM-40 mengganti nama tidak memutus slot dosen dan pengajuan mahasiswa',
   assert.equal(uji.db.prepare('SELECT COUNT(*) AS n FROM slot WHERE dosen = ?').get(dosen.nama).n, jumlah);
   assert.equal(uji.db.prepare('SELECT mahasiswa FROM bimbingan').get().mahasiswa, mhs.nama);
 });
+
+const dosenB = { username: '198101012006011002', nama: 'Dosen Lain', peran: 'dosen', password: 'sandi-uji-3' };
+const pemilikSlot = () =>
+  Object.fromEntries(uji.db.prepare('SELECT id, dosen FROM slot').all().map((s) => [s.id, s.dosen]));
+
+test('SCRUM-40 mengganti nama dosen mencabut sesinya saja, karena aplikasi mengirim nama lama', async () => {
+  selaraskanAkun(uji.db, [mhs, dosen, dosenB]);
+  const [, a] = await masuk(dosen.username, dosen.password);
+  const [, b] = await masuk(dosenB.username, dosenB.password);
+  const [, m] = await masuk(mhs.username, mhs.password);
+  selaraskanAkun(uji.db, [{ ...mhs, nama: 'Mahasiswa Baru' }, { ...dosen, nama: 'Dosen Baru, M.Kom.' }, dosenB]);
+  assert.equal(await statusToken(a.data.token), 401);
+  assert.equal(await statusToken(b.data.token), 200);
+  assert.equal(await statusToken(m.data.token), 200);
+});
+
+test('SCRUM-40 mengganti peran akun mencabut sesinya', async () => {
+  selaraskanAkun(uji.db, [mhs, dosen]);
+  const [, isi] = await masuk(mhs.username, mhs.password);
+  selaraskanAkun(uji.db, [{ ...mhs, peran: 'dosen' }, dosen]);
+  assert.equal(await statusToken(isi.data.token), 401);
+});
+
+test('SCRUM-40 menukar nama dua dosen berhasil dan slot tetap ikut akunnya', () => {
+  selaraskanAkun(uji.db, [dosen, dosenB]);
+  assert.deepEqual(pemilikSlot(), { 1: dosen.nama, 2: dosen.nama, 3: dosenB.nama });
+  selaraskanAkun(uji.db, [{ ...dosen, nama: dosenB.nama }, { ...dosenB, nama: dosen.nama }]);
+  assert.deepEqual(pemilikSlot(), { 1: dosenB.nama, 2: dosenB.nama, 3: dosen.nama });
+});
+
+test('SCRUM-40 nama lama dosen boleh langsung dipakai akun dosen baru', () => {
+  selaraskanAkun(uji.db, [dosen]);
+  const baru = { ...dosenB, username: '199001012015011003', nama: dosen.nama };
+  selaraskanAkun(uji.db, [baru, { ...dosen, nama: 'Dosen Baru, M.Kom.' }]);
+  assert.equal(pemilikSlot()[1], 'Dosen Baru, M.Kom.');
+});
