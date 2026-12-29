@@ -17,7 +17,7 @@ const atur = (id, status, daftar = []) =>
 /** Slot baru milik dosen, dengan bimbingan berstatus selesai; mengembalikan id bimbingannya. */
 function riwayat({ dosen, tanggal, jam = '09.00', nim = '0000000000', status = 'selesai', daftar = butir(0, 1) }) {
   const { lastInsertRowid: slotId } = uji.db
-    .prepare("INSERT INTO slot (dosen, tanggal, jamMulai, jamSelesai, lokasi, terisi) VALUES (?, ?, ?, '23.00', 'Lab', 1)")
+    .prepare("INSERT INTO slot (dosen, nip, tanggal, jamMulai, jamSelesai, lokasi, terisi) VALUES (?1, (SELECT username FROM pengguna WHERE nama = ?1), ?2, ?3, '23.00', 'Lab', 1)")
     .run(dosen, tanggal, jam);
   const { lastInsertRowid } = uji.db
     .prepare(

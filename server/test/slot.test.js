@@ -231,3 +231,9 @@ test('SCRUM-11 lokasi lebih dari 200 huruf ditolak 400', async () => {
   assert.equal(status, 400);
   assert.deepEqual(isi.detail, { lokasi: 'Maksimal 200 huruf' });
 });
+
+test('SCRUM-40 NIP dosen tidak ikut di respons slot', async () => {
+  const [, isi] = await uji.kirim('GET', '/api/slot');
+  assert.ok(isi.data.length > 0);
+  assert.ok(isi.data.every((s) => !Object.hasOwn(s, 'nip')));
+});

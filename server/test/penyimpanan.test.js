@@ -13,8 +13,8 @@ afterEach(() => db.close());
 const kolom = (tabel) => db.prepare(`PRAGMA table_info(${tabel})`).all().map((b) => b.name);
 const jumlah = (d, tabel) => d.prepare(`SELECT COUNT(*) AS n FROM ${tabel}`).get().n;
 
-test('SCRUM-10 kolom tabel sesuai docs/kontrak.md Bagian 1, ditambah dihapus', () => {
-  assert.deepEqual(kolom('slot'), ['id', 'dosen', 'tanggal', 'jamMulai', 'jamSelesai', 'lokasi', 'terisi', 'dihapus']);
+test('SCRUM-10 kolom tabel sesuai docs/kontrak.md Bagian 1, ditambah dihapus dan nip', () => {
+  assert.deepEqual(kolom('slot'), ['id', 'dosen', 'tanggal', 'jamMulai', 'jamSelesai', 'lokasi', 'terisi', 'dihapus', 'nip']);
   assert.deepEqual(kolom('bimbingan'), [
     'id', 'slotId', 'mahasiswa', 'nim', 'topik', 'tautanDokumen', 'status',
     'alasanTolak', 'alasanBatal', 'dibatalkanOleh', 'catatan', 'tindakLanjut', 'dibuat', 'diubah',
@@ -56,7 +56,7 @@ test('SCRUM-10 status tak dikenal dan slotId tanpa slot ditolak basis data', () 
   assert.throws(() => db.exec('UPDATE bimbingan SET slotId = 999'));
 });
 
-test('SCRUM-40 dua dosen tidak boleh bernama sama: identitas dosen dicocokkan lewat nama', async () => {
+test('SCRUM-40 dua dosen tidak boleh bernama sama: aplikasi memilih dosen lewat nama', async () => {
   const db = bukaPenyimpanan(':memory:', { seed });
   const tambah = (username, nama, peran) =>
     db.prepare('INSERT INTO pengguna (username, nama, peran, hashPassword) VALUES (?, ?, ?, ?)').run(username, nama, peran, 'x');
@@ -107,5 +107,30 @@ test('SCRUM-10 seed dengan hariIni menggeser slot mulai besok dan menjaga jarak 
     assert.deepEqual(tanggal, ['2026-12-24', '2026-12-25', '2026-12-26']);
   } finally {
     geser.close();
+  }
+});
+
+test('SCRUM-40 database lama: NIP slot diisi sekali dari nama dosen, slot tanpa akun tetap tanpa pemilik dan dilaporkan', (t) => {
+  const peringatan = t.mock.method(console, 'warn', () => {});
+  const folder = mkdtempSync(join(tmpdir(), 'bimbingan'));
+  const nip = (d) => d.prepare('SELECT nip FROM slot ORDER BY id').all().map((b) => b.nip);
+  try {
+    const jalur = join(folder, 'lama.db');
+    const lama = bukaPenyimpanan(jalur, { seed });
+    lama.exec("ALTER TABLE slot DROP COLUMN nip; DELETE FROM pengguna WHERE nama = 'Dosen Contoh B'");
+    lama.close();
+    const harapan = ['198001012005011001', '198001012005011001', null];
+    const baru = bukaPenyimpanan(jalur, { seed });
+    assert.deepEqual(nip(baru), harapan);
+    assert.match(peringatan.mock.calls[0].arguments[0], /^1 slot /);
+    // Dosen lain yang kemudian memakai nama itu tidak boleh mengambil slotnya saat server menyala lagi.
+    baru.prepare("INSERT INTO pengguna (username, nama, peran, hashPassword) VALUES ('777', 'Dosen Contoh B', 'dosen', 'x')").run();
+    baru.close();
+    const ulang = bukaPenyimpanan(jalur, { seed });
+    assert.deepEqual(nip(ulang), harapan);
+    ulang.close();
+    assert.equal(peringatan.mock.callCount(), 1);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
   }
 });

@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS slot (
   jamSelesai TEXT NOT NULL,
   lokasi TEXT NOT NULL,
   terisi INTEGER NOT NULL DEFAULT 0 CHECK (terisi IN (0, 1)),
-  dihapus INTEGER NOT NULL DEFAULT 0 CHECK (dihapus IN (0, 1)) -- riwayat bimbingan tetap merujuk
+  dihapus INTEGER NOT NULL DEFAULT 0 CHECK (dihapus IN (0, 1)), -- riwayat bimbingan tetap merujuk
+  nip TEXT -- username dosen pemilik; null = tanpa pemilik
 );
 CREATE TABLE IF NOT EXISTS bimbingan (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -41,7 +42,7 @@ CREATE TABLE IF NOT EXISTS sesi (
   penggunaId INTEGER NOT NULL REFERENCES pengguna (id),
   kedaluwarsa TEXT NOT NULL
 );
--- Identitas dosen dicocokkan lewat nama (slot.dosen), jadi nama dosen harus unik.
+-- Aplikasi memilih dan mengirim dosen lewat nama, jadi nama dosen harus unik.
 CREATE UNIQUE INDEX IF NOT EXISTS pengguna_nama_dosen ON pengguna (nama) WHERE peran = 'dosen';
 `;
 
@@ -55,6 +56,7 @@ export function bukaPenyimpanan(jalur, { seed, hariIni }) {
   tolakDosenKembar(db);
   db.exec(skema);
   tambahKolomBatal(db);
+  tambahNipSlot(db);
   if (seed && !db.prepare('SELECT 1 FROM slot LIMIT 1').get()) isiSeed(db, seed, hariIni);
   return db;
 }
@@ -65,6 +67,21 @@ function tambahKolomBatal(db) {
   for (const kolom of ['alasanBatal', 'dibatalkanOleh']) {
     if (!ada.has(kolom)) db.exec(`ALTER TABLE bimbingan ADD COLUMN ${kolom} TEXT`);
   }
+}
+
+/**
+ * Database lama hanya menyimpan nama pemilik slot. NIP diisi sekali saat kolomnya dibuat; jika diulang tiap menyala,
+ * slot dosen yang sudah dihapus akan jatuh ke dosen lain yang memakai namanya.
+ * shortcut: slot yang sudah jatuh ke dosen senama sebelum kolom ini ada tidak bisa dikenali; pindahkan NIP-nya manual.
+ */
+function tambahNipSlot(db) {
+  if (db.prepare('PRAGMA table_info(slot)').all().some((k) => k.name === 'nip')) return;
+  transaksi(db, () => {
+    db.exec('ALTER TABLE slot ADD COLUMN nip TEXT');
+    db.exec("UPDATE slot SET nip = (SELECT username FROM pengguna WHERE nama = slot.dosen AND peran = 'dosen')");
+  });
+  const { n } = db.prepare('SELECT COUNT(*) AS n FROM slot WHERE nip IS NULL').get();
+  if (n > 0) console.warn(`${n} slot tidak punya akun dosen dan tidak ditawarkan lagi. Lihat bagian Hosting di README untuk memulihkannya.`);
 }
 
 /** Database lama bisa punya dosen bernama sama; indeks unik gagal dengan galat SQL yang tidak jelas, jadi cek dulu. */

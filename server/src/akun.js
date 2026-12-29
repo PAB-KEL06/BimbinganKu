@@ -11,7 +11,7 @@ export function selaraskanAkun(db, daftar) {
     const cabutSesi = db.prepare('DELETE FROM sesi WHERE penggunaId = ?');
     const lama = new Map(db.prepare('SELECT * FROM pengguna').all().map((p) => [p.username, p]));
     const baru = new Map(daftar.map((a) => [a.username, a]));
-    const gantiPemilikSlot = db.prepare('UPDATE slot SET dosen = ? WHERE dosen = ?');
+    const gantiNamaSlot = db.prepare('UPDATE slot SET dosen = ? WHERE nip = ?');
     for (const p of lama.values()) {
       const a = baru.get(p.username);
       if (!a) {
@@ -19,18 +19,16 @@ export function selaraskanAkun(db, daftar) {
         db.prepare('DELETE FROM pengguna WHERE id = ?').run(p.id);
         continue;
       }
-      if (a.peran !== p.peran) cabutSesi.run(p.id);
-      if (p.peran !== 'dosen' || a.nama === p.nama) continue;
+      if (a.peran === p.peran && (p.peran !== 'dosen' || a.nama === p.nama)) continue;
       cabutSesi.run(p.id);
-      // Nama lama dilepas dulu agar bisa dipakai dosen lain (misalnya bertukar) tanpa mencampur slotnya.
-      const sementara = `sementara:${p.id}`;
-      db.prepare('UPDATE pengguna SET nama = ? WHERE id = ?').run(sementara, p.id);
-      gantiPemilikSlot.run(sementara, p.nama);
-      p.nama = sementara;
+      // Nama lama dilepas dulu agar bisa dipakai dosen lain (misalnya bertukar) tanpa melanggar indeks unik.
+      db.prepare('UPDATE pengguna SET nama = ? WHERE id = ?').run(`sementara:${p.id}`, p.id);
     }
 
     for (const { username, nama, peran, password } of daftar) {
       const p = lama.get(username);
+      // Aplikasi dan riwayat menampilkan nama dosen dari slot; pemiliknya tetap dicocokkan lewat NIP.
+      if (peran === 'dosen') gantiNamaSlot.run(nama, username);
       if (!p) {
         db.prepare('INSERT INTO pengguna (username, nama, peran, hashPassword) VALUES (?, ?, ?, ?)').run(
           username,
@@ -45,9 +43,7 @@ export function selaraskanAkun(db, daftar) {
         db.prepare('UPDATE pengguna SET hashPassword = ? WHERE id = ?').run(buatHash(password), p.id);
       }
       db.prepare('UPDATE pengguna SET nama = ?, peran = ? WHERE id = ?').run(nama, peran, p.id);
-      // Slot merujuk dosen lewat nama; tanpa ini slot lama tidak lagi dimiliki siapa pun.
-      if (p.peran === 'dosen') gantiPemilikSlot.run(nama, p.nama);
-      else db.prepare('UPDATE bimbingan SET mahasiswa = ? WHERE nim = ?').run(nama, username);
+      if (p.peran !== 'dosen') db.prepare('UPDATE bimbingan SET mahasiswa = ? WHERE nim = ?').run(nama, username);
     }
   });
 }

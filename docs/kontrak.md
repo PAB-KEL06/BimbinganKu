@@ -72,8 +72,10 @@ Semua endpoint `/api/...` selain `POST /api/login` wajib membawa header `Authori
 Identitas pelaku diambil dari token, bukan dari isi permintaan: field `dosen` atau `nim` yang dikirim harus sama dengan pemilik token, dan peran harus sesuai. Selain itu **403**:
 - mengajukan bimbingan hanya oleh mahasiswa dengan `nim` miliknya;
 - setujui, tolak, dan selesaikan hanya oleh dosen pemilik slot; batalkan oleh mahasiswa pengaju, atau oleh dosen pemilik slot bila sudah `disetujui`;
-- membuka, mengubah, dan menghapus slot hanya oleh dosen pemilik slot (field `dosen` slot = nama dosen pada token);
-- `GET /api/bimbingan` hanya memuat bimbingan milik pemanggil: mahasiswa menurut `nim`, dosen menurut nama pemilik slot.
+- membuka, mengubah, dan menghapus slot hanya oleh dosen pemilik slot (dicocokkan lewat NIP pada token; field `dosen` yang dikirim = nama dosen pada token);
+- `GET /api/bimbingan` hanya memuat bimbingan milik pemanggil: mahasiswa menurut `nim`, dosen menurut NIP pemilik slot.
+
+`GET /api/slot` hanya memuat slot yang pemiliknya masih punya akun dosen; mengajukan slot lainnya dijawab 404.
 
 `POST /api/login` yang salah 5 kali berturut-turut untuk satu username dalam 15 menit dijawab **429** sampai jendela berakhir (hitungan di memori proses). Hal yang sama berlaku untuk 30 kali gagal dari satu alamat IP.
 

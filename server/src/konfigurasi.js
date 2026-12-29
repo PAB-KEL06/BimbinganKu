@@ -44,7 +44,7 @@ function bacaAkun(teks) {
     return { username: a.username.trim(), nama: a.nama.trim(), peran: a.peran, password: a.password };
   });
   if (kembar(akun.map((a) => a.username))) throw new Error('BIMBINGAN_AKUN memuat username yang sama.');
-  // Slot dicocokkan ke dosen lewat nama, jadi nama dosen harus unik.
+  // Aplikasi memilih dan mengirim dosen lewat nama, jadi nama dosen harus unik.
   if (kembar(akun.filter((a) => a.peran === 'dosen').map((a) => a.nama))) {
     throw new Error('BIMBINGAN_AKUN memuat nama dosen yang sama.');
   }

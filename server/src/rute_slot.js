@@ -3,12 +3,16 @@ import { gagal, sukses } from './respons.js';
 import { sebagaiDosen } from './autentikasi.js';
 import { sudahMulai, validasiSlot } from './validasi.js';
 
+/** Syarat SQL (tabel `slot` tanpa alias) untuk slot yang bisa ditawarkan: belum dihapus dan pemiliknya masih dosen aktif. */
+export const syaratSlotAktif =
+  "dihapus = 0 AND EXISTS (SELECT 1 FROM pengguna p WHERE p.username = slot.nip AND p.peran = 'dosen')";
+
 export function pasangRuteSlot(app, db, sekarang) {
   app.get('/api/slot', (req, res) => {
     const dosen = kueri(req, 'dosen');
     const baris = db
       .prepare(
-        "SELECT * FROM slot WHERE dihapus = 0 AND (? = '' OR dosen = ?) " +
+        `SELECT * FROM slot WHERE ${syaratSlotAktif} AND (? = '' OR dosen = ?) ` +
           'AND (? = 0 OR terisi = 0) ORDER BY tanggal, jamMulai, id',
       )
       .all(dosen, dosen, kueri(req, 'terbuka') === 'true' ? 1 : 0);
@@ -35,7 +39,7 @@ const tidakAda = (res) => gagal(res, 404, 'Slot tidak ditemukan');
 const bukanPemilik = (res) => gagal(res, 403, 'Hanya dosen pemilik slot yang berhak');
 
 /** Slot milik dosen yang sedang masuk (menurut token, bukan isi permintaan). */
-const pemilikSlot = (db, req, id) => sebagaiDosen(req, db.prepare('SELECT dosen FROM slot WHERE id = ?').get(id)?.dosen);
+const pemilikSlot = (db, req, id) => sebagaiDosen(req, db.prepare('SELECT nip FROM slot WHERE id = ?').get(id)?.nip);
 
 /** Id slot yang ada dan belum dihapus, atau null. */
 function cariId(db, id) {
@@ -64,7 +68,8 @@ function simpan(db, req, res, sekarang, id = null) {
   if (isi === null) return gagal(res, 400, 'Isi harus berupa objek JSON');
   const salah = validasiSlot(isi);
   if (Object.keys(salah).length > 0) return gagal(res, 400, 'Data slot tidak valid', salah);
-  if (!sebagaiDosen(req, isi.dosen.trim())) return bukanPemilik(res);
+  const { peran, nama, username: nip } = req.pengguna;
+  if (peran !== 'dosen' || nama !== isi.dosen.trim()) return bukanPemilik(res);
   // Status apa pun mengunci slot: riwayat membaca tanggal dan lokasinya dari slot.
   if (id !== null && db.prepare('SELECT 1 FROM bimbingan WHERE slotId = ?').get(id)) {
     return gagal(res, 409, 'Slot sudah pernah diajukan dan tidak bisa diubah. Hapus lalu buat slot baru');
@@ -78,19 +83,19 @@ function simpan(db, req, res, sekarang, id = null) {
   const nilai = [isi.dosen.trim(), isi.tanggal, isi.jamMulai, isi.jamSelesai, isi.lokasi.trim()];
   const bentrok = db
     .prepare(
-      'SELECT 1 FROM slot WHERE dosen = ? AND tanggal = ? AND jamMulai < ? AND jamSelesai > ? ' +
+      'SELECT 1 FROM slot WHERE nip = ? AND tanggal = ? AND jamMulai < ? AND jamSelesai > ? ' +
         'AND id IS NOT ? AND dihapus = 0',
     )
-    .get(nilai[0], nilai[1], nilai[3], nilai[2], id);
+    .get(nip, nilai[1], nilai[3], nilai[2], id);
   if (bentrok) return gagal(res, 409, 'Waktu bentrok dengan slot lain milik dosen ini');
 
   const baris =
     id === null
       ? db
           .prepare(
-            'INSERT INTO slot (dosen, tanggal, jamMulai, jamSelesai, lokasi) VALUES (?, ?, ?, ?, ?) RETURNING *',
+            'INSERT INTO slot (dosen, tanggal, jamMulai, jamSelesai, lokasi, nip) VALUES (?, ?, ?, ?, ?, ?) RETURNING *',
           )
-          .get(...nilai)
+          .get(...nilai, nip)
       : db
           .prepare(
             'UPDATE slot SET dosen = ?, tanggal = ?, jamMulai = ?, jamSelesai = ?, lokasi = ? ' +
@@ -102,6 +107,6 @@ function simpan(db, req, res, sekarang, id = null) {
 }
 
 function slot(baris) {
-  const { dihapus, ...sisa } = baris;
+  const { dihapus, nip, ...sisa } = baris;
   return { ...sisa, terisi: baris.terisi === 1 };
 }

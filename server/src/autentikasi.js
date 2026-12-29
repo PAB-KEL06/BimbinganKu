@@ -118,7 +118,7 @@ export function pasangRuteLogin(app, db, { kepalaIp = null, batasGagalIp = 30 } 
 
 /** Identitas pelaku berasal dari token sesi (`req.pengguna`), bukan dari isi permintaan. */
 export const sebagaiMahasiswa = (req, nim) => req.pengguna.peran === 'mahasiswa' && req.pengguna.username === nim;
-export const sebagaiDosen = (req, nama) => req.pengguna.peran === 'dosen' && req.pengguna.nama === nama;
+export const sebagaiDosen = (req, nip) => req.pengguna.peran === 'dosen' && req.pengguna.username === nip;
 
 const bearer = /^Bearer\s+(\S+)\s*$/i;
 

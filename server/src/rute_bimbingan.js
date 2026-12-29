@@ -2,6 +2,7 @@ import { bacaObjek, idDariJalur, kueri } from './permintaan.js';
 import { transaksi } from './penyimpanan.js';
 import { sebagaiDosen, sebagaiMahasiswa } from './autentikasi.js';
 import { gagal, sukses } from './respons.js';
+import { syaratSlotAktif } from './rute_slot.js';
 import {
   fieldPelaku,
   statusAsal,
@@ -14,23 +15,24 @@ import {
 
 // Tanpa saringan `dihapus`: riwayat tetap membawa data slot yang sudah dihapus.
 const pilih =
-  'SELECT b.*, s.dosen, s.tanggal, s.jamMulai, s.jamSelesai, s.lokasi ' +
+  'SELECT b.*, s.dosen, s.nip, s.tanggal, s.jamMulai, s.jamSelesai, s.lokasi ' +
   'FROM bimbingan b JOIN slot s ON s.id = b.slotId';
 
 export function pasangRuteBimbingan(app, db, sekarang) {
-  // Pemanggil hanya melihat bimbingannya sendiri: mahasiswa menurut nim, dosen menurut nama pemilik slot.
+  // Pemanggil hanya melihat bimbingannya sendiri: mahasiswa menurut nim, dosen menurut nip pemilik slot.
   app.get('/api/bimbingan', (req, res) => {
-    const { peran, username, nama } = req.pengguna;
+    const { peran, username } = req.pengguna;
     const baris = db
       .prepare(
         `${pilih} WHERE (?1 = '' OR b.mahasiswa = ?1) AND (?2 = '' OR s.dosen = ?2) ` +
-          "AND (?3 = '' OR b.status = ?3) AND (?4 = '' OR b.nim = ?4) ORDER BY s.tanggal, s.jamMulai, b.id",
+          "AND (?3 = '' OR b.status = ?3) AND (?4 = '' OR b.nim = ?4) AND (?5 = '' OR s.nip = ?5) ORDER BY s.tanggal, s.jamMulai, b.id",
       )
       .all(
         peran === 'mahasiswa' ? '' : kueri(req, 'mahasiswa'),
-        peran === 'dosen' ? nama : kueri(req, 'dosen'),
+        peran === 'dosen' ? '' : kueri(req, 'dosen'),
         kueri(req, 'status'),
         peran === 'mahasiswa' ? username : '',
+        peran === 'dosen' ? username : '',
       );
     sukses(res, baris.map((b) => bimbingan(db, b)));
   });
@@ -58,7 +60,7 @@ function ajukan(db, req, res, sekarang) {
   if (!sebagaiMahasiswa(req, isi.nim.trim())) return bukanPihakTerkait(res);
 
   const slotId = isi.slotId;
-  const slot = db.prepare('SELECT terisi, tanggal, jamMulai FROM slot WHERE id = ? AND dihapus = 0').get(slotId);
+  const slot = db.prepare(`SELECT terisi, tanggal, jamMulai FROM slot WHERE id = ? AND ${syaratSlotAktif}`).get(slotId);
   if (!slot) return gagal(res, 404, 'Slot tidak ditemukan');
   if (slot.terisi === 1) return gagal(res, 409, 'Slot sudah terisi');
   if (sudahMulai(slot, sekarang)) return gagal(res, 409, 'Slot sudah lewat');
@@ -99,7 +101,7 @@ function ubahStatus(db, req, res, isi, id, sekarang) {
   const batalDisetujui = batal && lama.status === 'disetujui';
   const olehMahasiswa = batal && sebagaiMahasiswa(req, lama.nim);
   // Dosen hanya boleh membatalkan yang sudah ia setujui; pengajuan yang belum diputuskan ia tolak.
-  const dosenBerhak = sebagaiDosen(req, lama.dosen) && !(batal && lama.status === 'diajukan');
+  const dosenBerhak = sebagaiDosen(req, lama.nip) && !(batal && lama.status === 'diajukan');
   const sesiBerhak = olehMahasiswa || dosenBerhak;
   if (!sesiBerhak || !pelakuCocok(isi, lama, [fieldPelaku(status, isi)])) return bukanPihakTerkait(res);
   if (lama.status !== statusAsal[status] && !batalDisetujui) {
@@ -167,7 +169,7 @@ function centangButir(db, req, res, isi, id) {
 
   const lama = cariBimbingan(db, id);
   if (!lama) return gagal(res, 404, 'Pengajuan tidak ditemukan');
-  const sesiBerhak = sebagaiMahasiswa(req, lama.nim) || sebagaiDosen(req, lama.dosen);
+  const sesiBerhak = sebagaiMahasiswa(req, lama.nim) || sebagaiDosen(req, lama.nip);
   if (!sesiBerhak || !pelakuCocok(isi, lama, ['nim', 'dosen'])) return bukanPihakTerkait(res);
   if (lama.status !== 'selesai') {
     return gagal(res, 400, 'Tindak lanjut hanya bisa dicentang setelah bimbingan selesai');
@@ -197,17 +199,18 @@ const bukanPihakTerkait = (res) =>
 
 /**
  * Progres tindak lanjut bimbingan selesai terbaru (sebelum [b]) antara mahasiswa dan dosen sama.
+ * Nama ikut dicocokkan karena slot lama milik dosen berbeda bisa sama-sama tanpa NIP.
  * Dihitung setiap dibaca, tidak disimpan. Null jika belum ada atau tanpa tindak lanjut.
  */
 function kesiapan(db, b) {
   const sebelum = db
     .prepare(
       'SELECT p.id, p.tindakLanjut FROM bimbingan p JOIN slot ps ON ps.id = p.slotId ' +
-        "WHERE p.status = 'selesai' AND p.nim = ? AND ps.dosen = ? " +
+        "WHERE p.status = 'selesai' AND p.nim = ? AND ps.dosen = ? AND ps.nip IS ? " +
         'AND (ps.tanggal, ps.jamMulai, p.id) < (?, ?, ?) ' +
         'ORDER BY ps.tanggal DESC, ps.jamMulai DESC, p.id DESC LIMIT 1',
     )
-    .get(b.nim, b.dosen, b.tanggal, b.jamMulai, b.id);
+    .get(b.nim, b.dosen, b.nip, b.tanggal, b.jamMulai, b.id);
   if (!sebelum) return null;
   const butir = JSON.parse(sebelum.tindakLanjut);
   if (butir.length === 0) return null;
