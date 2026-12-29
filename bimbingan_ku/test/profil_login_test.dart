@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -25,6 +26,7 @@ Future<void> _bukaProfil(
   addTearDown(tester.view.resetPhysicalSize);
 
   SharedPreferences.setMockInitialValues({Pengaturan.kunciPeran: peranLama});
+  FlutterSecureStorage.setMockInitialValues({});
   final client = MockClient((r) async {
     if (r.url.path == '/api/login') {
       return _json({

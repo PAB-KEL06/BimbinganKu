@@ -14,7 +14,7 @@ flowchart LR
     UI["ui/ (layar per fitur)"] --> ST["state/ (ChangeNotifier)"]
     ST --> SV["data/services/ (http, notifikasi)"]
     ST --> MD["data/models/"]
-    PF[("shared_preferences")]
+    PF[("shared_preferences, flutter_secure_storage (token)")]
     NL["Notifikasi lokal Android"]
   end
   subgraph SRV["Server (Node.js 22 + Express 5)"]
@@ -53,7 +53,7 @@ tiap token berganti (`KeyedSubtree` dengan `ValueKey(token)`), sehingga data aku
 
 | Kelas | Tanggung jawab |
 |---|---|
-| `SesiLogin` | Login, menyimpan token dan identitas, keluar. Token tidak sah (401) memicu keluar otomatis |
+| `SesiLogin` | Login, menyimpan token (`flutter_secure_storage`) dan identitas (`shared_preferences`), keluar. Token tidak sah (401) memicu keluar otomatis |
 | `BimbinganStore` | Daftar bimbingan dan permintaan dosen; ajukan, setujui, tolak, selesaikan, batalkan, centang tindak lanjut |
 | `SlotStore` | Buka, ubah, hapus, dan muat slot |
 | `Pengaturan` | Peran, nama, dan dua preferensi notifikasi (status, pengingat H-1) di `shared_preferences` |

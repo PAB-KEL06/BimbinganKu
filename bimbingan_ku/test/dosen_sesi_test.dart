@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -13,7 +14,10 @@ http.Response _json(Object isi) =>
     http.Response(jsonEncode(isi), 200, headers: {'content-type': 'application/json'});
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+  });
 
   testWidgets('SCRUM-40 dosen yang login memuat permintaan atas namanya, bukan nama bawaan', (
     tester,

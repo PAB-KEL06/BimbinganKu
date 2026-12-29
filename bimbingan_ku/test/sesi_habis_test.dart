@@ -7,6 +7,7 @@ import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/bimbingan_contoh.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
 import 'package:bimbingan_ku/ui/dosen/input_catatan_bimbingan.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -66,7 +67,10 @@ String _isi(WidgetTester tester, Key kunci) =>
     tester.widget<TextField>(find.byKey(kunci)).controller!.text;
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+  });
 
   Future<_Server> mulai(WidgetTester tester) async {
     tester.view.physicalSize = const Size(400, 1000);
@@ -127,8 +131,8 @@ void main() {
   testWidgets('SCRUM-40 token yang kedaluwarsa saat aplikasi tertutup juga dijelaskan', (
     tester,
   ) async {
+    FlutterSecureStorage.setMockInitialValues({'sesi.token': 'lama'});
     SharedPreferences.setMockInitialValues({
-      'sesi.token': 'lama',
       'sesi.kedaluwarsa': DateTime.now().subtract(const Duration(minutes: 1)).toIso8601String(),
     });
     final sesi = SesiLogin(_alamat, client: _Server().client);

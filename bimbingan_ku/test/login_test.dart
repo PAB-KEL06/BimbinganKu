@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/data/services/slot_service.dart';
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -24,6 +27,28 @@ Object _login({String peran = 'mahasiswa', String? kedaluwarsa}) => {
   },
 };
 
+/// Isi penyimpanan aman tiruan yang selalu gagal, seperti Keystore yang rusak.
+class _KeystoreRusak extends MapBase<String, String> {
+  Never _gagal() => throw PlatformException(code: 'keystore');
+
+  @override
+  String? operator [](Object? key) => _gagal();
+  @override
+  void operator []=(String key, String value) => _gagal();
+  @override
+  String? remove(Object? key) => _gagal();
+  @override
+  void clear() => _gagal();
+  @override
+  Iterable<String> get keys => _gagal();
+}
+
+/// Token akun lama masih terbaca, tetapi tulis dan hapus gagal.
+class _KeystoreHanyaBaca extends _KeystoreRusak {
+  @override
+  String? operator [](Object? key) => 'token-lama';
+}
+
 void main() {
   test('SCRUM-40 keluar langsung berlaku walau server tidak menjawab', () async {
     final sesi = SesiLogin(
@@ -38,7 +63,7 @@ void main() {
     unawaited(sesi.keluar());
     await pumpEventQueue();
     expect(sesi.sudahMasuk, isFalse);
-    expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+    expect(await const FlutterSecureStorage().read(key: 'sesi.token'), isNull);
   });
 
   test('SCRUM-40 401 untuk token lama tidak mengeluarkan sesi baru', () async {
@@ -70,7 +95,10 @@ void main() {
     expect(ditolak, 0);
   });
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+  });
   _ujiTokenDitolak();
 
   test('SCRUM-40 login benar menyimpan token dan pengguna, lalu pulih setelah restart', () async {
@@ -86,6 +114,8 @@ void main() {
     expect(sesi.sudahMasuk, isTrue);
     expect(sesi.token, 'token-uji');
     expect(sesi.nama, 'Mahasiswa Contoh');
+    expect(await const FlutterSecureStorage().read(key: 'sesi.token'), 'token-uji');
+    expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
 
     final pulih = SesiLogin(_alamat, client: MockClient((_) async => _json(500, {})));
     await pulih.muat();
@@ -102,22 +132,43 @@ void main() {
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 401)),
     );
     expect(sesi.sudahMasuk, isFalse);
-    expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+    expect(await const FlutterSecureStorage().read(key: 'sesi.token'), isNull);
   });
 
   test('SCRUM-40 sesi kedaluwarsa tidak dipulihkan; keluar menghapus token', () async {
+    FlutterSecureStorage.setMockInitialValues({'sesi.token': 'lama'});
     SharedPreferences.setMockInitialValues({
-      'sesi.token': 'lama',
       'sesi.kedaluwarsa': DateTime.now().subtract(const Duration(minutes: 1)).toIso8601String(),
     });
     final sesi = SesiLogin(_alamat, client: MockClient((_) async => _json(200, _login())));
     await sesi.muat();
     expect(sesi.sudahMasuk, isFalse);
+    expect(await const FlutterSecureStorage().read(key: 'sesi.token'), isNull);
 
     await sesi.masuk('0000000000', 'sandi');
     await sesi.keluar();
     expect(sesi.sudahMasuk, isFalse);
-    expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+    expect(await const FlutterSecureStorage().read(key: 'sesi.token'), isNull);
+  });
+
+  test('SCRUM-40 token akun lama tidak pernah dipulihkan dengan identitas akun baru', () async {
+    FlutterSecureStorage.setMockInitialValues(_KeystoreHanyaBaca());
+    final client = MockClient((_) async => _json(200, _login()));
+    await SesiLogin(_alamat, client: client).masuk('0000000000', 'sandi');
+    final pulih = SesiLogin(_alamat, client: client);
+    await pulih.muat();
+    expect(pulih.sudahMasuk, isFalse);
+  });
+
+  test('SCRUM-40 penyimpanan aman yang rusak tidak menghalangi buka, masuk, dan keluar', () async {
+    FlutterSecureStorage.setMockInitialValues(_KeystoreRusak());
+    final sesi = SesiLogin(_alamat, client: MockClient((_) async => _json(200, _login())));
+    await sesi.muat();
+    expect(sesi.sudahMasuk, isFalse);
+    await sesi.masuk('0000000000', 'sandi');
+    expect(sesi.sudahMasuk, isTrue);
+    await sesi.keluar();
+    expect(sesi.sudahMasuk, isFalse);
   });
 
   test(
@@ -149,7 +200,7 @@ void main() {
       await mati.masuk('0000000000', 'sandi');
       await mati.keluar();
       expect(mati.sudahMasuk, isFalse);
-      expect((await SharedPreferences.getInstance()).getString('sesi.token'), isNull);
+      expect(await const FlutterSecureStorage().read(key: 'sesi.token'), isNull);
     },
   );
 
