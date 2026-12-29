@@ -93,7 +93,7 @@ Wireframe awal ada di [`docs/wireframe_01-08.png`](docs/wireframe_01-08.png) dan
 
 | Bagian | Teknologi |
 |---|---|
-| Aplikasi | Flutter, Dart, Provider (`ChangeNotifier`), `http`, `shared_preferences`, `flutter_local_notifications`, `timezone`, `pdf`, `printing` |
+| Aplikasi | Flutter, Dart, Provider (`ChangeNotifier`), `http`, `shared_preferences`, `flutter_secure_storage`, `flutter_local_notifications`, `timezone`, `pdf`, `printing` |
 | Server | Node.js 22, Express 5, SQLite (`node:sqlite`), `node:crypto` |
 | Keamanan | Login dengan token Bearer (sesi 24 jam, token disimpan sebagai hash SHA-256), kata sandi PBKDF2-SHA256 |
 | Pengujian | `flutter_test`, `node:test`, tes E2E aplikasi ke server nyata |
@@ -225,6 +225,22 @@ Tes E2E menyalakan server dengan database sementara dan menjalankan alur mahasis
 cd bimbingan_ku && flutter test test_e2e
 ```
 
+### Build rilis
+
+Kunci rilis (`.jks`) dibuat sekali dengan `keytool -genkey -v -keystore <jalur>.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`
+dan disimpan di luar repositori. Buat `bimbingan_ku/android/key.properties` (sudah diabaikan Git) berisi
+`storePassword`, `keyPassword`, `keyAlias`, dan `storeFile` (jalur lengkap). Tanpa berkas itu build rilis memakai kunci debug dan tidak bisa
+diunggah ke Google Play.
+
+```bash
+cd bimbingan_ku
+flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define=BIMBINGAN_API_URL=https://bimbinganku-production.up.railway.app
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define=BIMBINGAN_API_URL=https://bimbinganku-production.up.railway.app
+```
+
+Hasilnya di `build/app/outputs/flutter-apk/` dan `build/app/outputs/bundle/release/`. Simpan `build/symbols` tiap rilis untuk
+membaca stack trace (`flutter symbolize`). Naikkan angka setelah `+` di `pubspec.yaml` sebelum setiap unggahan ke Google Play.
+
 ## Struktur Folder
 
 ```text
@@ -259,11 +275,11 @@ Setiap folder fitur berisi `README.md` kecil yang menyebut pemilik dan isi yang 
 
 | Peran | Nama | GitHub | NIM |
 |---|---|---|---|
-| A: Server dan API | [ISI] | [ISI] | [ISI] |
-| B: Data, state, login | Arthur Budi Maharesi | [@aturrr62](https://github.com/aturrr62) | [ISI] |
-| C: Layar mahasiswa | Rezka Dwi Anggoro | [@Rezka12](https://github.com/Rezka12) | [ISI] |
-| D: Layar dosen | [ISI] | [ISI] | [ISI] |
-| E: Komponen bersama, notifikasi, pengaturan, pengujian | Rasyadan | [@Rasyadan1](https://github.com/Rasyadan1) | [ISI] |
+| A: Server dan API | Arthur Budi Maharesi | [@aturrr62](https://github.com/aturrr62) | 102022300304 |
+| B: Data, state, dan layar riwayat mahasiswa | Muhammad Althaf Arrajab | - | 102022300422 |
+| C: Layar mahasiswa dan komponen bersama | Rezka Dwi Anggoro | [@Rezka12](https://github.com/Rezka12) | 102022300254 |
+| D: Layar dosen | Bahaa Azzikra Azhar Arma | - | 102022300404 |
+| E: Notifikasi, pengaturan, tema, dan pengujian gabungan | Muhammad Rasyadan Agung Sedayu | [@Rasyadan1](https://github.com/Rasyadan1) | 102022300312 |
 
 ## Alur Kerja
 
@@ -281,8 +297,8 @@ Aturan lengkap ada di [`CONTRIBUTING.md`](CONTRIBUTING.md).
 ## Status
 
 - Alur mahasiswa (login, ajukan, detail, batal, riwayat, catatan) dan alur dosen (kelola slot, permintaan, setuju atau tolak, catatan) lengkap di aplikasi dan server, dengan tes unit dan widget. Tes E2E ke server nyata mencakup alur mahasiswa dan dosen.
-- Belum diuji di HP fisik, termasuk izin notifikasi Android 13 ke atas.
-- Token login masih disimpan di `shared_preferences`; rencana pindah ke `flutter_secure_storage`.
+- Di HP fisik (OPPO A79 5G lewat Firebase Test Lab) baru teruji sampai layar login; alur setelah login dan notifikasi teruji di emulator.
+- Token login disimpan terenkripsi di `flutter_secure_storage`; penyimpanan ini belum diuji di emulator atau HP fisik.
 - Laporan rancangan (`docs/LAPORAN_RANCANGAN_TUGAS_BESAR_PAB_revisi.docx`) belum diringkas ke PDF maksimal 5 halaman.
 
 ## Lisensi
