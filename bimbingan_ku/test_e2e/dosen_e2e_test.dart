@@ -2,6 +2,7 @@
 // Jalankan: flutter test test_e2e  (butuh `node` di PATH dan `npm install` di server/; port bebas, database sementara).
 import 'package:bimbingan_ku/main.dart';
 import 'package:bimbingan_ku/state/sesi_login.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,8 +43,12 @@ void main() {
   setUpAll(mulaiServer);
   tearDownAll(hentikanServer);
 
-  // ignore: invalid_use_of_visible_for_testing_member
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues({});
+    // ignore: invalid_use_of_visible_for_testing_member
+    FlutterSecureStorage.setMockInitialValues({});
+  });
 
   testWidgets('E2E dosen: login, setujui lalu selesaikan, tolak dengan alasan', (tester) async {
     tester.view.devicePixelRatio = 1;

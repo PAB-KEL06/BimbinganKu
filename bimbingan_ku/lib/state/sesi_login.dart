@@ -5,17 +5,21 @@ import 'dart:io';
 import 'package:bimbingan_ku/data/services/api_bimbingan.dart';
 import 'package:bimbingan_ku/state/pengaturan.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Sesi login: token Bearer dari `POST /api/login` (docs/kontrak.md Bagian 4), disimpan lokal.
-// shortcut: token disimpan di shared_preferences, pindahkan ke flutter_secure_storage (P14).
+/// Sesi login: token Bearer dari `POST /api/login` (docs/kontrak.md Bagian 4).
+/// Token disimpan terenkripsi di flutter_secure_storage; data sesi lain di shared_preferences.
 class SesiLogin extends ChangeNotifier {
   SesiLogin(this._alamat, {http.Client? client, this._prefs}) : _client = client ?? http.Client();
 
   final Uri _alamat;
   final http.Client _client;
   SharedPreferences? _prefs;
+  static const _brankas = FlutterSecureStorage();
+  static const _kunciToken = 'sesi.token';
 
   String? _token;
   String _username = '';
@@ -42,14 +46,32 @@ class SesiLogin extends ChangeNotifier {
   /// Mengambil sekaligus menghapus draf milik akun yang sedang masuk.
   List<String>? ambilDraf(int idBimbingan) => _draf.remove((_username, idBimbingan));
 
+  /// Keystore yang rusak hanya membuat sesi tidak tersimpan, bukan menggagalkan buka, masuk, atau keluar.
+  Future<T?> _aman<T>(Future<T> Function() aksi) async {
+    try {
+      return await aksi();
+    } on PlatformException catch (e) {
+      debugPrint('Penyimpanan aman gagal: ${e.code}');
+      return null;
+    }
+  }
+
+  Future<void> _hapusTersimpan(SharedPreferences prefs) async {
+    await _aman(() => _brankas.delete(key: _kunciToken));
+    for (final kunci in ['kedaluwarsa', 'username', 'nama', 'peran']) {
+      await prefs.remove('sesi.$kunci');
+    }
+  }
+
   /// Memulihkan sesi tersimpan; sesi yang sudah kedaluwarsa diabaikan.
   Future<void> muat() async {
     final prefs = _prefs ??= await SharedPreferences.getInstance();
-    final token = prefs.getString('sesi.token');
+    final token = await _aman(() => _brankas.read(key: _kunciToken));
     final habis = DateTime.tryParse(prefs.getString('sesi.kedaluwarsa') ?? '');
     if (token == null) return;
     if (habis == null || !habis.isAfter(DateTime.now())) {
       _pesanKeluar = _pesanHabis;
+      await _hapusTersimpan(prefs);
       return;
     }
     _token = token;
@@ -95,11 +117,15 @@ class SesiLogin extends ChangeNotifier {
     }
 
     final pengguna = data['pengguna'] as Map<String, dynamic>;
-    await prefs.setString('sesi.token', data['token'] as String);
-    await prefs.setString('sesi.kedaluwarsa', data['kedaluwarsa'] as String);
-    await prefs.setString('sesi.username', pengguna['username'] as String);
-    await prefs.setString('sesi.nama', pengguna['nama'] as String);
-    await prefs.setString('sesi.peran', pengguna['peran'] as String);
+    await _hapusTersimpan(prefs);
+    // Identitas hanya disimpan bila token tersimpan, agar tidak berpasangan dengan token akun lama.
+    await _aman(() async {
+      await _brankas.write(key: _kunciToken, value: data['token'] as String);
+      await prefs.setString('sesi.kedaluwarsa', data['kedaluwarsa'] as String);
+      await prefs.setString('sesi.username', pengguna['username'] as String);
+      await prefs.setString('sesi.nama', pengguna['nama'] as String);
+      await prefs.setString('sesi.peran', pengguna['peran'] as String);
+    });
     _pesanKeluar = null;
     _token = data['token'] as String;
     _username = pengguna['username'] as String;
@@ -119,9 +145,7 @@ class SesiLogin extends ChangeNotifier {
     final token = _token;
     if (token == null) return;
     _token = null;
-    for (final kunci in ['token', 'kedaluwarsa', 'username', 'nama', 'peran']) {
-      await prefs.remove('sesi.$kunci');
-    }
+    await _hapusTersimpan(prefs);
     notifyListeners();
     // Pencabutan di server dicoba sekali; gagal (offline atau token sudah ditolak) tidak boleh menahan keluar.
     try {
