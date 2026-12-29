@@ -203,6 +203,18 @@ void main() {
     expect(find.text('Ruang Baru'), findsOneWidget);
   });
 
+  testWidgets('SCRUM-30 jam dengan titik dua diterima dan dikirim sebagai HH.mm', (tester) async {
+    final server = _Server();
+    await _bukaKelolaSlot(tester, server);
+    await _isiForm(tester);
+    await tester.enterText(find.byKey(const Key('jamMulai')), '09:00');
+    await tester.enterText(find.byKey(const Key('jamSelesai')), '10:30');
+    await tester.tap(find.text('Simpan Slot'));
+    await tester.pumpAndSettle();
+    final isi = jsonDecode(server.permintaan.single.body) as Map<String, dynamic>;
+    expect([isi['jamMulai'], isi['jamSelesai']], ['09.00', '10.30']);
+  });
+
   testWidgets('SCRUM-30 isian slot tetap ada setelah pindah tab', (tester) async {
     await _bukaKelolaSlot(tester, _Server());
     await tester.tap(find.byKey(const Key('tanggal')));
@@ -472,12 +484,14 @@ void main() {
     expect(find.widgetWithText(TextField, 'Ruang B'), findsOneWidget);
     expect(find.widgetWithText(TextField, '13.00'), findsOneWidget);
 
+    await tester.enterText(find.byKey(const Key('jamMulai')), '13:15');
     await tester.enterText(find.byKey(const Key('lokasi')), 'Ruang C');
     await tester.tap(find.text('Simpan Slot'));
     await tester.pumpAndSettle();
 
     final put = server.permintaan.single;
     expect(put.method, 'PUT');
+    expect((jsonDecode(put.body) as Map<String, dynamic>)['jamMulai'], '13.15');
     expect(put.url.path, '/api/slot/2');
     expect(find.text('Ruang C'), findsOneWidget);
     expect(find.text('Ruang B'), findsNothing);

@@ -41,8 +41,14 @@ Uri _alamatApi() {
   final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
       ? '10.0.2.2'
       : '127.0.0.1';
-  return Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat);
+  return amankanAlamat(Uri.parse(alamat.isEmpty ? 'http://$host:8080' : alamat));
 }
+
+/// Build rilis tidak boleh mengirim kata sandi dan token lewat HTTP biasa.
+// dart:io mengabaikan `usesCleartextTraffic`, jadi manifest saja tidak cukup.
+@visibleForTesting
+Uri amankanAlamat(Uri alamat, {bool rilis = kReleaseMode}) =>
+    rilis ? alamat.replace(scheme: 'https') : alamat;
 
 class BimbinganKuApp extends StatelessWidget {
   const BimbinganKuApp({

@@ -115,7 +115,7 @@ Bahasa yang dipakai: Dart (aplikasi Flutter, tes), JavaScript (server dan tesnya
 
 ## Cara Kerja
 
-Status bimbingan: `diajukan` → `disetujui`, `ditolak`, atau `dibatalkan` (oleh mahasiswa pengaju); `disetujui` → `selesai`.
+Status bimbingan: `diajukan` → `disetujui`, `ditolak`, atau `dibatalkan` (oleh mahasiswa pengaju); `disetujui` → `selesai` atau `dibatalkan` (oleh mahasiswa pengaju atau dosen pemilik slot, wajib dengan alasan).
 Pembatalan memakai `PATCH`, bukan `DELETE`, agar riwayat tetap utuh.
 
 | Endpoint | Fungsi | Kode khusus |
@@ -125,7 +125,7 @@ Pembatalan memakai `PATCH`, bukan `DELETE`, agar riwayat tetap utuh.
 | `POST` `PUT` `DELETE` `/api/slot/{id}` | Buka, ubah, hapus slot | 409 jika bentrok, mengubah slot yang sudah pernah diajukan, atau menghapus slot yang punya pengajuan aktif |
 | `GET /api/bimbingan?mahasiswa=&dosen=&status=` | Daftar bimbingan | |
 | `POST /api/bimbingan` | Mahasiswa mengajukan; satu mahasiswa hanya boleh punya satu pengajuan aktif (`diajukan` atau `disetujui`, jadwal belum dimulai) | 409 jika slot terisi atau masih ada pengajuan aktif |
-| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, batalkan, ubah catatan, centang tindak lanjut | 400 jika status tidak sah |
+| `PATCH /api/bimbingan/{id}` | Setujui, tolak, selesaikan, batalkan, ubah topik atau tautan pengajuan, centang tindak lanjut | 400 jika status tidak sah |
 
 Semua endpoint `/api/*` kecuali login mewajibkan header `Authorization: Bearer <token>`.
 Rincian bentuk data ada di [`docs/kontrak.md`](docs/kontrak.md).
@@ -198,7 +198,7 @@ Pada Android 13 ke atas, pilih **Allow** saat izin notifikasi muncul. Saat `flut
 
 | Gejala | Penyebab dan perbaikan |
 |---|---|
-| "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `npm start` di folder `server/`. |
+| "Tidak dapat terhubung ke server" | Server mati. Jalankan lagi `npm start` di folder `server/`. APK rilis hanya bisa memakai server HTTPS; untuk server lokal pakai `flutter run` atau APK `--debug`. |
 | Form ajukan tidak menampilkan slot | Semua slot sudah lewat tanggalnya. Buka slot baru (langkah 2). |
 | Build gagal dengan `checkDebugAarMetadata` atau `compileSdk` | Pakai `main` terbaru, yang sudah memuat `compileSdk = 37`. |
 | Port 8080 sudah dipakai | Matikan proses lama, atau jalankan server dengan `PORT` (PowerShell: `$env:PORT = 8090`) dan beri `--dart-define=BIMBINGAN_API_URL=http://10.0.2.2:8090` pada `flutter run`. |

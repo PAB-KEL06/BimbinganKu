@@ -148,6 +148,13 @@ void main() {
     expect(find.text(_pesanHabis), findsNothing);
   });
 
+  test('SCRUM-40 build rilis selalu memakai HTTPS, build lain memakai alamat apa adanya', () {
+    final http = Uri.parse('http://server.uji:8080');
+    expect(amankanAlamat(http, rilis: true), Uri.parse('https://server.uji:8080'));
+    expect(amankanAlamat(_alamat, rilis: true), _alamat);
+    expect(amankanAlamat(http, rilis: false), http);
+  });
+
   test('SCRUM-40 galat TLS menjadi pesan koneksi di login, bimbingan, dan slot', () async {
     final client = MockClient((_) async => throw const HandshakeException('sertifikat ditolak'));
     final galatKoneksi = throwsA(

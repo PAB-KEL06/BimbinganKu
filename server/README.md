@@ -71,6 +71,8 @@ Daftar ini dibaca setiap server menyala dan menjadi satu-satunya sumber akun:
 flutter build apk --release --dart-define=BIMBINGAN_API_URL=https://NAMA.up.railway.app
 ```
 
+APK rilis selalu memakai HTTPS. Untuk demo dengan server HTTP di jaringan lokal, buat APK dengan `--debug`.
+
 Login yang gagal 30 kali dalam 15 menit dari satu alamat IP dijawab 429, di samping batas 5 kali per username.
 
 Kontrak bentuk data dan endpoint: [`../docs/kontrak.md`](../docs/kontrak.md).
